@@ -1,7 +1,5 @@
 package org.telegram.ui.Components.blur3.drawable;
 
-import static org.telegram.messenger.AndroidUtilities.dp;
-
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
@@ -13,10 +11,12 @@ import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
+import org.telegram.ui.Components.glass.GlassConfig;
 
 @RequiresApi(api = Build.VERSION_CODES.Q)
 public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawable {
@@ -53,6 +53,58 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
     }
 
     private LiquidGlassEffect liquidGlassEffect;
+    private boolean dock;
+    /** The lens is drawn: it paints the film and the edge itself. */
+    private boolean glassLens;
+    /** Transparent style: the film alone. */
+    private boolean glassPlain;
+    private int glassFilm;
+    private int glassVersion = -1;
+
+    /** This surface is the main dock: it follows the dock switch of the glass settings. */
+    public void setDock(boolean dock) {
+        this.dock = dock;
+        renderNodeInvalidated = true;
+    }
+
+    private int filmColor() {
+        return liquidGlassEffect != null && glassFilm != 0 ? glassFilm : backgroundColor;
+    }
+
+    /**
+     * Applies the glass settings. A surface whose theme color says more than "light" or "dark" (an accent
+     * button, a dark notice over a light page) keeps that color as its film.
+     */
+    @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
+    private void updateGlass() {
+        final boolean on = dock ? GlassConfig.dockEnabled : GlassConfig.barsEnabled;
+        glassPlain = on && GlassConfig.style == GlassConfig.STYLE_TRANSPARENT;
+        glassLens = on && GlassConfig.style == GlassConfig.STYLE_LIQUID;
+        glassFilm = 0;
+
+        final int r = Color.red(backgroundColor), g = Color.green(backgroundColor), b = Color.blue(backgroundColor);
+        final int alpha = Color.alpha(backgroundColor);
+        final boolean dark = alpha == 0 || ColorUtils.calculateLuminance(backgroundColor | 0xFF000000) < 0.5f;
+        final boolean colored = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 48;
+        final boolean neutral = alpha > 0 && !colored && dark == Theme.isCurrentThemeDark();
+        if (on && !glassPlain && neutral) {
+            glassFilm = GlassConfig.barTint(dark);
+        }
+        if (!glassLens) {
+            liquidGlassEffect.clear();
+            return;
+        }
+
+        final int width = boundProps.boundsWithPadding.width(), height = boundProps.boundsWithPadding.height();
+        final LiquidGlassEffect.Optics optics = LiquidGlassEffect.Optics.forBar(width, height, dark);
+        optics.lensAmount *= boundProps.liquidIntensity / 0.75f;
+        if (!neutral) {
+            optics.legibility = 0f;
+            optics.film = backgroundColor;
+        }
+        liquidGlassEffect.update(width, height,
+            boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6], optics);
+    }
 
     @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
     public void setLiquidGlassEffectAllowed() {
@@ -115,21 +167,12 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         c.save();
         c.translate(-sL, -sT);
         if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
-            final int thickness = Math.max(Math.min(
-                boundProps.liquidThickness <= 0 ? dp(11) : boundProps.liquidThickness,
-                Math.min(boundProps.boundsWithPadding.width(), boundProps.boundsWithPadding.height()) / 5), 1);
-
-            liquidGlassEffect.update(
-                0, 0, boundProps.boundsWithPadding.width(), boundProps.boundsWithPadding.height(),
-                boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
-                thickness,
-                boundProps.liquidIntensity,
-                boundProps.liquidIndex,
-                backgroundColor
-            );
+            updateGlass();
         }
-        source.draw(c, sL, sT, sR, sB);
-        c.save();
+        if (!glassPlain) {
+            source.draw(c, sL, sT, sR, sB);
+        }
+        c.restore();
         renderNodeFill.endRecording();
 
 
@@ -138,16 +181,16 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
             c.drawColor(backgroundColor);
         } else {
             c.drawRenderNode(renderNodeFill);
-            if (liquidGlassEffect == null && Color.alpha(backgroundColor) != 0) {
-                c.drawColor(backgroundColor);
+            if (!glassLens && Color.alpha(filmColor()) != 0) {
+                c.drawColor(filmColor());
             }
         }
-        if (strokeColorTop != 0) {
+        if (strokeColorTop != 0 && !glassLens) {
             drawStroke(c, 0, 0, boundProps.boundsWithPadding.width(),
                     boundProps.boundsWithPadding.height(), boundProps.radii,
                     boundProps.strokeWidthTop, true, paintStrokeTop);
         }
-        if (strokeColorBottom != 0) {
+        if (strokeColorBottom != 0 && !glassLens) {
             drawStroke(c, 0, 0, boundProps.boundsWithPadding.width(),
                     boundProps.boundsWithPadding.height(), boundProps.radii,
                     boundProps.strokeWidthBottom, false, paintStrokeBottom);
@@ -177,6 +220,10 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
             return;
         }
 
+        if (glassVersion != GlassConfig.version) {
+            glassVersion = GlassConfig.version;
+            renderNodeInvalidated = true;
+        }
         if (!renderNode.hasDisplayList()) {
             source.dispatchOnDrawablesRelativePositionChange();
             updateDisplayList();

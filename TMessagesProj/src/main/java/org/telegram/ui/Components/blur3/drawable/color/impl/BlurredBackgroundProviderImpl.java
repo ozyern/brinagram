@@ -14,6 +14,7 @@ import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.glass.GlassConfig;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
 
@@ -37,7 +38,8 @@ public class BlurredBackgroundProviderImpl {
             // iOS-style floating dock: bright specular top rim, faint bottom rim, soft deep shadow
             .setStrokeColorTop(0x14000000, 0x38FFFFFF)
             .setStrokeColorBottom(0x1C000000, 0x14FFFFFF)
-            .setShadowColor(0x24000000, 0x55000000)
+            // the glass itself stands off the page without one
+            .setShadowColor(GlassConfig.dock() ? 0 : 0x24000000, GlassConfig.dock() ? 0 : 0x55000000)
             .setShadowLayer(dpf2(10f), 0, dpf2(3f))
             .setStrokeWidth(dpf2(0.67f), dpf2(0.67f))
             .build();

@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.ui.Components.glass.GlassMenuDrawable;
+import org.telegram.ui.Components.glass.GlassConfig;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -310,6 +312,11 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         blurredNativeBackground = supportsNativeBlur() && progressViewStyle == ALERT_TYPE_MESSAGE;
         blurredBackground = (blurredNativeBackground || !supportsNativeBlur() && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_HIGH && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) && isDark;
 
+        glassDialog = progressViewStyle == ALERT_TYPE_MESSAGE && GlassConfig.dialogGlass();
+        if (glassDialog) {
+            blurredNativeBackground = blurredBackground = false;
+        }
+
         backgroundPaddings = new Rect();
         if (progressStyle != ALERT_TYPE_SPINNER || blurredBackground) {
             shadowDrawable = context.getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
@@ -319,6 +326,10 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
         withCancelDialog = progressViewStyle == ALERT_TYPE_SPINNER;
     }
+
+    /** Drawn as a pane of liquid glass (glass settings, Android 13). */
+    private final boolean glassDialog;
+    private GlassMenuDrawable glassBackground;
 
     private long shownAt;
 
@@ -333,7 +344,11 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
         super.show();
         if (popupMotion && containerView != null) {
-            org.telegram.ui.Components.glass.BrinaMotion.popupEnter(containerView).start();
+            if (glassDialog) {
+                org.telegram.ui.Components.glass.BrinaMotion.dialogMotion(containerView, true).start();
+            } else {
+                org.telegram.ui.Components.glass.BrinaMotion.popupEnter(containerView).start();
+            }
         }
         if (progressViewContainer != null && progressViewStyle == ALERT_TYPE_SPINNER) {
             progressViewContainer.setScaleX(0);
@@ -510,7 +525,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                             maxWidth = dp(356);
                         }
 
-                        final int dialogWidth = Math.min(maxWidth, calculatedWidth) + backgroundPaddings.left + backgroundPaddings.right;
+                        final int dialogWidth = glassDialog ? getDialogWidth() : Math.min(maxWidth, calculatedWidth) + backgroundPaddings.left + backgroundPaddings.right;
                         if (needStarsBalance) {
                             // the window is fullscreen here: resize the dialog inside it instead of the window
                             final ViewGroup.LayoutParams lp = getLayoutParams();
@@ -640,6 +655,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     private boolean needStarsBalance;
 
     private int getDialogWidth() {
+        if (glassDialog && brinaCentered && customView == null && items == null) {
+            return Math.min(dp(272), AndroidUtilities.displaySize.x - dp(48)) + backgroundPaddings.left + backgroundPaddings.right;
+        }
         final int calculatedWidth = AndroidUtilities.displaySize.x - dp(48) - additioanalHorizontalPadding * 2;
         int maxWidth;
         if (AndroidUtilities.isTablet()) {
@@ -696,9 +714,16 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             } else {
                 containerView.setBackground(null);
                 containerView.setPadding(0, 0, 0, 0);
-                containerView.setBackground(shadowDrawable);
+                if (glassDialog) {
+                    glassBackground = new GlassMenuDrawable(shadowDrawable);
+                    glassBackground.setGlassHost(containerView, true);
+                    glassBackground.setBaseColor(backgroundColor);
+                    containerView.setBackground(glassBackground);
+                } else {
+                    containerView.setBackground(shadowDrawable);
+                }
 
-                containerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), dp(20)));
+                containerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), glassDialog ? dp(16) : dp(20)));
                 containerView.setClipToOutline(true);
 
                 drawBackground = false;
@@ -826,7 +851,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             titleTextView.cacheType = AnimatedEmojiDrawable.CACHE_TYPE_ALERT_PREVIEW;
             titleTextView.setText(title);
             titleTextView.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, brinaCentered ? 18 : 20);
+            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, brinaCentered ? (glassDialog ? 17 : 18) : 20);
             titleTextView.setTypeface(AndroidUtilities.bold());
             titleTextView.setGravity(((topAnimationIsNew || brinaCentered) ? Gravity.CENTER_HORIZONTAL : LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
             titleContainer.addView(titleTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, ((topAnimationIsNew || brinaCentered) ? Gravity.CENTER_HORIZONTAL : LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 0, 19, 0, topAnimationIsNew ? 4 : (subtitle != null ? 2 : (items != null ? 14 : 10))));
@@ -1320,6 +1345,10 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             }
         }
 
+        if (glassDialog && brinaCentered && messageTextView != null && customView == null) {
+            messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        }
+
         Window window = getWindow();
         WindowManager.LayoutParams params = new WindowManager.LayoutParams();
         params.copyFrom(window.getAttributes());
@@ -1456,6 +1485,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         backgroundColor = color;
         if (shadowDrawable != null) {
             shadowDrawable.setColorFilter(new PorterDuffColorFilter(backgroundColor, PorterDuff.Mode.MULTIPLY));
+        }
+        if (glassBackground != null) {
+            glassBackground.setBaseColor(color);
         }
     }
 
@@ -1626,7 +1658,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             finishDismiss();
             return;
         }
-        final android.animation.ValueAnimator exit = org.telegram.ui.Components.glass.BrinaMotion.popupExit(containerView, org.telegram.ui.Components.glass.BrinaMotion.POPUP_EXIT_MS);
+        final android.animation.ValueAnimator exit = glassDialog ? org.telegram.ui.Components.glass.BrinaMotion.dialogMotion(containerView, false) : org.telegram.ui.Components.glass.BrinaMotion.popupExit(containerView, org.telegram.ui.Components.glass.BrinaMotion.POPUP_EXIT_MS);
         exit.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
@@ -1782,14 +1814,53 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             final TextView button = (TextView) child;
             final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) button.getLayoutParams();
             lp.width = LayoutHelper.MATCH_PARENT;
-            lp.height = dp(50);
+            lp.height = dp(glassDialog ? 45 : 50);
             lp.topMargin = 0;
-            button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, glassDialog ? 15 : 17);
             button.setTypeface(child == positive ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
             if (button.getCurrentTextColor() == getThemedColor(dialogButtonColorKey)) {
                 button.setTextColor(textColor); // keeps red for destructive buttons
             }
             button.setBackground(Theme.createSimpleSelectorRoundRectDrawable(0, 0, pressed, pressed));
+        }
+        if (glassDialog && layout.getChildCount() == 2) {
+            // two short answers stand side by side, split by a hairline
+            final float cell = (getDialogWidth() - backgroundPaddings.left - backgroundPaddings.right) / 2f - dp(24);
+            for (int i = 0; i < 2; i++) {
+                final View child = layout.getChildAt(i);
+                if (!(child instanceof TextView) || ((TextView) child).getPaint().measureText(((TextView) child).getText().toString()) > cell) {
+                    return;
+                }
+            }
+            layout.setOrientation(LinearLayout.HORIZONTAL);
+            layout.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+            final int thickness = Math.max(1, dp(0.5f));
+            divider.setSize(thickness, thickness);
+            final Paint line = new Paint();
+            line.setColor(hairline);
+            layout.setBackground(new Drawable() {
+                @Override
+                public void draw(@NonNull Canvas canvas) {
+                    final Rect b = getBounds();
+                    canvas.drawRect(b.left, b.top + dp(12) - thickness, b.right, b.top + dp(12), line);
+                }
+
+                @Override
+                public void setAlpha(int alpha) {}
+
+                @Override
+                public void setColorFilter(@Nullable ColorFilter colorFilter) {}
+
+                @Override
+                public int getOpacity() {
+                    return android.graphics.PixelFormat.TRANSLUCENT;
+                }
+            });
+            for (int i = 0; i < 2; i++) {
+                final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) layout.getChildAt(i).getLayoutParams();
+                lp.width = 0;
+                lp.weight = 1f;
+            }
         }
     }
 

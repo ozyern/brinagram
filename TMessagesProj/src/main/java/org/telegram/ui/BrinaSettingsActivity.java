@@ -13,6 +13,7 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
+import org.telegram.ui.Components.glass.GlassConfig;
 
 import java.util.ArrayList;
 
@@ -32,6 +33,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
     private static final int ID_PREFER_IPV6 = 11;
     private static final int ID_PLAIN_CHAT_BACKGROUND = 12;
     private static final int ID_SHOW_MESSAGE_TIME = 13;
+    private static final int ID_GLASS_SETTINGS = 14;
 
     @Override
     protected CharSequence getTitle() {
@@ -44,6 +46,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
 
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsAppearance)));
         items.add(UItem.asCheck(ID_LIQUID_GLASS, getString(R.string.BrinaLiquidGlass)).setChecked(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)));
+        items.add(UItem.asButton(ID_GLASS_SETTINGS, getString(R.string.BrinaGlassCustomize)));
         items.add(UItem.asCheck(ID_HIDE_STORIES, getString(R.string.BrinaHideStories)).setChecked(BrinaConfig.hideStories));
         items.add(UItem.asCheck(ID_NUMBER_ROUNDING, getString(R.string.BrinaDisableNumberRounding)).setChecked(BrinaConfig.disableNumberRounding));
         items.add(UItem.asShadow(getString(R.string.BrinaLiquidGlassInfo)));
@@ -76,7 +79,11 @@ public class BrinaSettingsActivity extends UniversalFragment {
         switch (item.id) {
             case ID_LIQUID_GLASS:
                 LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, !LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
+                GlassConfig.touch();
                 break;
+            case ID_GLASS_SETTINGS:
+                presentFragment(new GlassSettingsActivity());
+                return;
             case ID_HIDE_STORIES:
                 BrinaConfig.toggle("hideStories");
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.storiesEnabledUpdate);

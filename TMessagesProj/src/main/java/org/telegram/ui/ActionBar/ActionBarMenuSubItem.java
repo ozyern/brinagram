@@ -1,5 +1,6 @@
 package org.telegram.ui.ActionBar;
 
+import org.telegram.ui.Components.glass.GlassConfig;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -71,6 +72,10 @@ public class ActionBarMenuSubItem extends FrameLayout {
     public ActionBarMenuSubItem(Context context, int needCheck, boolean top, boolean bottom, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
+        glassRow = GlassConfig.menuGlass();
+        if (glassRow) {
+            itemHeight = 42;
+        }
 
         this.top = top;
         this.bottom = bottom;
@@ -95,11 +100,45 @@ public class ActionBarMenuSubItem extends FrameLayout {
         textView.setEllipsize(TextUtils.TruncateAt.END);
         textView.setTextColor(textColor);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        textView.setTypeface(org.telegram.messenger.AndroidUtilities.bold());
+        if (glassRow) {
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            textView.setLetterSpacing(-0.3f / 14f);
+            imageView.setScaleX(0.8f);
+            imageView.setScaleY(0.8f);
+        } else {
+            textView.setTypeface(org.telegram.messenger.AndroidUtilities.bold());
+        }
         addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL));
 
         checkViewLeft = LocaleController.isRTL;
         makeCheckView(needCheck);
+    }
+
+    /** A row of a liquid glass menu: 42dp, a small icon and a 14sp label that all start on one line. */
+    private final boolean glassRow;
+
+    @Override
+    public void setPadding(int left, int top, int right, int bottom) {
+        if (glassRow) {
+            final boolean rtl = LocaleController.isRTL;
+            if (left >= dp(16)) {
+                left = Math.max(left, dp(rtl ? 26 : 25));
+            }
+            if (right >= dp(16)) {
+                right = Math.max(right, dp(rtl ? 25 : 26));
+            }
+        }
+        super.setPadding(left, top, right, bottom);
+    }
+
+    @Override
+    protected int getSuggestedMinimumWidth() {
+        return glassRow ? Math.max(dp(216), super.getSuggestedMinimumWidth()) : super.getSuggestedMinimumWidth();
+    }
+
+    /** Where the label starts after the icon. */
+    private int iconSpace() {
+        return dp(glassRow ? 36 : 43);
     }
 
     public void makeCheckView(int needCheck) {
@@ -205,7 +244,7 @@ public class ActionBarMenuSubItem extends FrameLayout {
     }
 
     public void setTextAndIcon(CharSequence text, int icon, Drawable iconDrawable) {
-        if (org.telegram.ui.Components.glass.LiquidGlassStyle.MENU_TEXT_ONLY && checkView == null && !android.text.TextUtils.isEmpty(text)) {
+        if (!glassRow && checkView == null && !android.text.TextUtils.isEmpty(text)) {
             // BrinaGram: text-only context menus
             textView.setText(text);
             iconResId = icon;
@@ -223,7 +262,7 @@ public class ActionBarMenuSubItem extends FrameLayout {
                 imageView.setImageResource(icon);
             }
             imageView.setVisibility(VISIBLE);
-            textView.setPadding(checkViewLeft ? (checkView != null ? dp(43) : 0) : dp(icon != 0 || iconDrawable != null ? 43 : 0), 0, checkViewLeft ? dp(icon != 0 || iconDrawable != null ? 43 : 0) : (checkView != null ? dp(43) : 0), 0);
+            textView.setPadding(checkViewLeft ? (checkView != null ? iconSpace() : 0) : icon != 0 || iconDrawable != null ? iconSpace() : 0, 0, checkViewLeft ? (icon != 0 || iconDrawable != null ? iconSpace() : 0) : (checkView != null ? iconSpace() : 0), 0);
         } else {
             iconResId = 0;
             imageView.setVisibility(INVISIBLE);

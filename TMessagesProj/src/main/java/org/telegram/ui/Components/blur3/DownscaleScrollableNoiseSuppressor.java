@@ -19,6 +19,7 @@ import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.utils.RenderNodeEffects;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
+import org.telegram.ui.Components.glass.GlassConfig;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
 
 import java.util.ArrayList;
@@ -376,7 +377,8 @@ public class DownscaleScrollableNoiseSuppressor {
             capture.captureCalculateHash(builder, tmpRectF);
             final long hash = builder.get();
 
-            if (!builder.isUnsupported() && sourcePart.lastHash == hash && sourcePart.renderNode.hasDisplayList()) {
+            final boolean glassChanged = sourcePart.applyGlassConfig();
+            if (!glassChanged && !builder.isUnsupported() && sourcePart.lastHash == hash && sourcePart.renderNode.hasDisplayList()) {
                 continue;
             }
 
@@ -409,8 +411,7 @@ public class DownscaleScrollableNoiseSuppressor {
         private SourcePart() {
             if (isLiquidGlassEnabled) {
                 renderNodesForGlass = new DownscaledRenderNode("glass", 0, true);
-                renderNodesForGlass.setScale(4, 4);
-                renderNodesForGlass.setPrimaryEffectBlur(dpf2(6f), RenderNodeEffects.getSaturationX3RenderEffect());
+                applyGlassConfig();
                 renderNodesForBlur = new DownscaledRenderNode("blur", 0);
                 renderNodesForBlur.setScale(8, 8);
                 renderNodesForBlur.setPrimaryEffectBlur(dpf2(40 - 1.66f));
@@ -428,6 +429,27 @@ public class DownscaleScrollableNoiseSuppressor {
             }
         }
 
+
+        private int glassVersion = -1;
+
+        /** The blur and vibrancy dials of the glass settings. True if they changed since the last call. */
+        private boolean applyGlassConfig() {
+            if (renderNodesForGlass == null || glassVersion == GlassConfig.version) {
+                return false;
+            }
+            glassVersion = GlassConfig.version;
+            final float frost = GlassConfig.frostDp();
+            // clear glass is captured at full resolution, frosted glass need not be
+            final int scale = frost >= 6f ? 4 : frost >= 3f ? 2 : 1;
+            renderNodesForGlass.setScale(scale, scale);
+            final RenderEffect vibrancy = RenderNodeEffects.createSaturationXRenderEffect(GlassConfig.saturation());
+            if (frost < 0.5f) {
+                renderNodesForGlass.setPrimaryEffect(vibrancy);
+            } else {
+                renderNodesForGlass.setPrimaryEffectBlur(dpf2(frost), vibrancy);
+            }
+            return true;
+        }
 
         private void setPosition(RectF position) {
             this.position.left = roundDown(position.left, 16);

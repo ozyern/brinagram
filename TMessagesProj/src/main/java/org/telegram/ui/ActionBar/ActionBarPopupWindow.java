@@ -8,6 +8,9 @@
 
 package org.telegram.ui.ActionBar;
 
+import android.view.HapticFeedbackConstants;
+import org.telegram.ui.Components.glass.LiquidGlassStyle;
+import org.telegram.ui.Components.glass.GlassMenuDrawable;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -58,6 +61,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
 
 public class ActionBarPopupWindow extends PopupWindow {
 
@@ -164,16 +168,18 @@ public class ActionBarPopupWindow extends PopupWindow {
             if (resId != 0) {
                 backgroundDrawable = getResources().getDrawable(resId).mutate();
                 if (resId == R.drawable.popup_fixed_alert2 || resId == R.drawable.popup_fixed_alert4) {
-                    backgroundDrawable = new org.telegram.ui.Components.glass.GlassMenuDrawable(backgroundDrawable);
+                    final GlassMenuDrawable menu = new GlassMenuDrawable(backgroundDrawable);
+                    menu.setGlassHost(this, false);
+                    backgroundDrawable = menu;
                 }
                 setPadding(dp(8), dp(8), dp(8), dp(8));
             }
             if (backgroundDrawable != null) {
                 backgroundDrawable.getPadding(bgPaddings);
                 setBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
-                if (backgroundDrawable instanceof org.telegram.ui.Components.glass.GlassMenuDrawable) {
+                if (backgroundDrawable instanceof GlassMenuDrawable) {
                     // setBackgroundColor skips a color equal to its white default, as on light themes
-                    ((org.telegram.ui.Components.glass.GlassMenuDrawable) backgroundDrawable).setBaseColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
+                    ((GlassMenuDrawable) backgroundDrawable).setBaseColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
                 }
             }
 
@@ -256,13 +262,16 @@ public class ActionBarPopupWindow extends PopupWindow {
 
                 @Override
                 protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-                    if (child instanceof GapView && backgroundDrawable != null) {
+                    if (child instanceof GapView && backgroundDrawable != null && !isGlass()) {
                         return false;
                     }
                     return super.drawChild(canvas, child, drawingTime);
                 }
             };
             linearLayout.setOrientation(LinearLayout.VERTICAL);
+            if (isGlass()) {
+                linearLayout.setPadding(0, dp(12), 0, dp(12));
+            }
             if (scrollView != null) {
                 scrollView.addView(linearLayout, new ScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             } else if (swipeBackLayout != null) {
@@ -270,6 +279,38 @@ public class ActionBarPopupWindow extends PopupWindow {
             } else {
                 addView(linearLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
             }
+        }
+
+        /** A menu of liquid glass: it opens out of a droplet, and its rows come in with it. */
+        public boolean isGlass() {
+            // a menu in two parts draws its background twice, which one droplet cannot be
+            return backgroundDrawable instanceof GlassMenuDrawable && ((GlassMenuDrawable) backgroundDrawable).isGlass() && gapStartY == -1000000;
+        }
+
+        private void drawGlassContent(Canvas canvas) {
+            final GlassMenuDrawable menu = (GlassMenuDrawable) backgroundDrawable;
+            final float shown = menu.contentAlpha();
+            if (shown <= 0f) {
+                return;
+            }
+            final RectF now = menu.currentPanel(), full = menu.fullPanel();
+            final int save = shown < 1f ? canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * shown)) : canvas.save();
+            if (path == null) {
+                path = new Path();
+            } else {
+                path.rewind();
+            }
+            path.addRoundRect(now, menu.currentCorner(), menu.currentCorner(), Path.Direction.CW);
+            canvas.clipPath(path);
+            if (full.width() > 0 && full.height() > 0) {
+                final float scale = Math.min(now.width() / full.width(), now.height() / full.height());
+                canvas.translate(now.centerX(), now.centerY());
+                canvas.scale(scale, scale);
+                canvas.translate(-full.centerX(), -full.centerY());
+            }
+            drawRowPill(canvas);
+            super.dispatchDraw(canvas);
+            canvas.restoreToCount(save);
         }
 
         @Nullable
@@ -301,8 +342,8 @@ public class ActionBarPopupWindow extends PopupWindow {
         public void setBackgroundColor(int color) {
             if (backgroundColor != color && backgroundDrawable != null) {
                 backgroundDrawable.setColorFilter(new PorterDuffColorFilter(backgroundColor = color, PorterDuff.Mode.MULTIPLY));
-                if (backgroundDrawable instanceof org.telegram.ui.Components.glass.GlassMenuDrawable) {
-                    ((org.telegram.ui.Components.glass.GlassMenuDrawable) backgroundDrawable).setBaseColor(color);
+                if (backgroundDrawable instanceof GlassMenuDrawable) {
+                    ((GlassMenuDrawable) backgroundDrawable).setBaseColor(color);
                 }
             }
         }
@@ -475,7 +516,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                 return;
             }
             final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(backgroundColor | 0xFF000000) < 0.5f;
-            rowPill.drawBody(canvas, dark ? 0x40FFFFFF : 0x14000000, dark);
+            rowPill.drawBody(canvas, isGlass() ? (dark ? 0x1FFFFFFF : 0x1F000000) : dark ? 0x40FFFFFF : 0x14000000, dark);
         }
 
         @Keep
@@ -551,7 +592,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         @Override
         public void setBackground(Drawable background) {
-            if (backgroundDrawable instanceof org.telegram.ui.Components.glass.GlassMenuDrawable
+            if (backgroundDrawable instanceof GlassMenuDrawable
                     && background instanceof org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable) {
                 return;
             }
@@ -730,7 +771,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         AndroidUtilities.rectTmp2.bottom -= bgPaddings.bottom;
                         canvas.clipRect(AndroidUtilities.rectTmp2);
                     }
-                    if (hasGap) {
+                    if (hasGap && !isGlass()) {
                         canvas.save();
                         AndroidUtilities.rectTmp.set(backgroundDrawable.getBounds());
                         AndroidUtilities.rectTmp.inset(dp(8), dp(8));
@@ -739,7 +780,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         } else {
                             path.rewind();
                         }
-                        path.addRoundRect(AndroidUtilities.rectTmp, dp(org.telegram.ui.Components.glass.LiquidGlassStyle.MENU_RADIUS_DP), dp(org.telegram.ui.Components.glass.LiquidGlassStyle.MENU_RADIUS_DP), Path.Direction.CW);
+                        path.addRoundRect(AndroidUtilities.rectTmp, dp(LiquidGlassStyle.MENU_RADIUS_DP), dp(LiquidGlassStyle.MENU_RADIUS_DP), Path.Direction.CW);
                         canvas.clipPath(path);
                         for (int i = 0; i < linearLayout.getChildCount(); i++) {
                             if (linearLayout.getChildAt(i) instanceof GapView && linearLayout.getChildAt(i).getVisibility() == View.VISIBLE) {
@@ -772,6 +813,8 @@ public class ActionBarPopupWindow extends PopupWindow {
                 drawRowPill(canvas);
                 super.dispatchDraw(canvas);
                 canvas.restore();
+            } else if (isGlass()) {
+                drawGlassContent(canvas);
             } else {
                 drawRowPill(canvas);
                 super.dispatchDraw(canvas);
@@ -1029,8 +1072,12 @@ public class ActionBarPopupWindow extends PopupWindow {
     @Override
     public void showAsDropDown(View anchor, int xoff, int yoff) {
         try {
+            final boolean glass = prepareGlass();
             super.showAsDropDown(anchor, xoff, yoff);
             registerListener(anchor);
+            if (glass) {
+                openGlass();
+            }
         } catch (Exception e) {
             FileLog.e(e);
         }
@@ -1047,6 +1094,56 @@ public class ActionBarPopupWindow extends PopupWindow {
         final float alongHeight = org.telegram.ui.Components.glass.BrinaMotion.PIVOT_ALONG_HEIGHT;
         content.setPivotX(width * (anchoredRight ? 1f - alongWidth : alongWidth));
         content.setPivotY(height * (content.shownFromBottom ? 1f - alongHeight : alongHeight));
+    }
+
+    /** The droplet of {@code content} and of every other glass menu beside it. */
+    private static ArrayList<Animator> glassMorphs(ViewGroup parent, ActionBarPopupWindowLayout content, boolean open) {
+        final ArrayList<Animator> morphs = new ArrayList<>();
+        morphs.add(((GlassMenuDrawable) content.backgroundDrawable).morph(open));
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            final View child = parent.getChildAt(i);
+            if (child != content && child instanceof ActionBarPopupWindowLayout && ((ActionBarPopupWindowLayout) child).isGlass()) {
+                morphs.add(((GlassMenuDrawable) ((ActionBarPopupWindowLayout) child).backgroundDrawable).morph(open));
+            }
+        }
+        return morphs;
+    }
+
+    @Nullable
+    private ActionBarPopupWindowLayout findMenu() {
+        final View root = getContentView();
+        if (root instanceof ActionBarPopupWindowLayout) {
+            return (ActionBarPopupWindowLayout) root;
+        }
+        ActionBarPopupWindowLayout menu = null;
+        if (root instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) root).getChildCount(); i++) {
+                if (((ViewGroup) root).getChildAt(i) instanceof ActionBarPopupWindowLayout) {
+                    menu = (ActionBarPopupWindowLayout) ((ViewGroup) root).getChildAt(i);
+                }
+            }
+        }
+        return menu;
+    }
+
+    /** Glass menus open out of their droplet whichever way they are shown, not with a window animation. */
+    private boolean prepareGlass() {
+        final ActionBarPopupWindowLayout menu = animationEnabled && !isShowing() ? findMenu() : null;
+        if (menu == null || !menu.isGlass()) {
+            return false;
+        }
+        setAnimationStyle(0);
+        return true;
+    }
+
+    private void openGlass() {
+        startAnimation();
+        final View root = getContentView();
+        if (root != null) {
+            try {
+                root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            } catch (Exception ignore) {}
+        }
     }
 
     private static AnimatorSet createMenuEnterAnimation(ActionBarPopupWindowLayout content) {
@@ -1072,6 +1169,13 @@ public class ActionBarPopupWindow extends PopupWindow {
         content.setBackAlpha(255);
 
         final AnimatorSet set = new AnimatorSet();
+        if (content.isGlass()) {
+            content.setScaleX(1f);
+            content.setScaleY(1f);
+            content.setAlpha(1f);
+            set.playTogether(glassMorphs(content.getParent() instanceof ViewGroup ? (ViewGroup) content.getParent() : content, content, true));
+            return set;
+        }
         final ValueAnimator grow = org.telegram.ui.Components.glass.BrinaMotion.popupEnter(content);
         // the layout may not have had its final position yet when the animation was set up
         grow.addUpdateListener(a -> updateMenuPivot(content));
@@ -1154,8 +1258,12 @@ public class ActionBarPopupWindow extends PopupWindow {
 
     @Override
     public void showAtLocation(View parent, int gravity, int x, int y) {
+        final boolean glass = prepareGlass();
         super.showAtLocation(parent, gravity, x, y);
         unregisterListener();
+        if (glass) {
+            openGlass();
+        }
     }
 
     @Override
@@ -1202,9 +1310,23 @@ public class ActionBarPopupWindow extends PopupWindow {
                 }
             }
             windowAnimatorSet = new AnimatorSet();
+            final HashMap<View, Float> faded = new HashMap<>();
             if (outEmptyTime > 0) {
                 windowAnimatorSet.playTogether(ValueAnimator.ofFloat(0, 1f));
                 windowAnimatorSet.setDuration(outEmptyTime);
+            } else if (content != null && content.isGlass()) {
+                final ArrayList<Animator> morphs = glassMorphs(viewGroup, content, false);
+                if (viewGroup != content) {
+                    // whatever stands beside the menu fades with it
+                    for (int i = 0; i < viewGroup.getChildCount(); i++) {
+                        final View child = viewGroup.getChildAt(i);
+                        if (!(child instanceof ActionBarPopupWindowLayout) || !((ActionBarPopupWindowLayout) child).isGlass()) {
+                            faded.put(child, child.getAlpha());
+                            morphs.add(ObjectAnimator.ofFloat(child, View.ALPHA, child.getAlpha(), 0f).setDuration(150));
+                        }
+                    }
+                }
+                windowAnimatorSet.playTogether(morphs);
             } else {
                 windowAnimatorSet.play(org.telegram.ui.Components.glass.BrinaMotion.popupExit(viewGroup, dismissAnimationDuration));
             }
@@ -1224,6 +1346,15 @@ public class ActionBarPopupWindow extends PopupWindow {
                     viewGroup.setScaleX(1f);
                     viewGroup.setScaleY(1f);
                     viewGroup.setAlpha(1f);
+                    for (Map.Entry<View, Float> entry : faded.entrySet()) {
+                        entry.getKey().setAlpha(entry.getValue());
+                    }
+                    for (int i = -1; i < viewGroup.getChildCount(); i++) {
+                        final View child = i < 0 ? viewGroup : viewGroup.getChildAt(i);
+                        if (child instanceof ActionBarPopupWindowLayout && ((ActionBarPopupWindowLayout) child).isGlass()) {
+                            ((GlassMenuDrawable) ((ActionBarPopupWindowLayout) child).backgroundDrawable).reset();
+                        }
+                    }
                     unregisterListener();
                     if (pauseNotifications) {
                         notificationsLocker.unlock();

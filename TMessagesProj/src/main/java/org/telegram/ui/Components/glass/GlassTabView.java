@@ -4,6 +4,14 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
+import android.view.View;
+import androidx.dynamicanimation.animation.FloatPropertyCompat;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
+import androidx.interpolator.view.animation.FastOutLinearInInterpolator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -146,28 +154,121 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
      */
     private boolean liquidDock;
 
-    private static final int ANIMATOR_ID_INK = 3;
-    private final BoolAnimator inkAnimator = new BoolAnimator(ANIMATOR_ID_INK, this, CubicBezierInterpolator.EASE_OUT_QUINT, 260);
-
-    /** Liquid dock: lit when the dock capsule is over this tab (follows the capsule, not the page). */
-    public void setInk(boolean ink, boolean animated) {
-        inkAnimator.setValue(ink, animated);
-        if (!animated) {
-            updateColors();
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        // folded, the dock draws this tab itself
+        if (liquidDock && getParent() instanceof MainTabsLayout && ((MainTabsLayout) getParent()).isFolded()) {
+            ((MainTabsLayout) getParent()).invalidate();
         }
     }
 
-    /** Liquid dock drawing passes: 0 everything, 1 everything except avatars, 2 avatars only. */
-    public static final int DRAW_ALL = 0, DRAW_NO_AVATAR = 1, DRAW_AVATAR_ONLY = 2;
-    public static int liquidDrawMode = DRAW_ALL;
+    /** How strongly the selected tab shows its accent: it fades while the dock's drop is off the bar. */
+    private float emphasis = 1f;
 
-    @Override
-    protected boolean drawChild(@NonNull Canvas canvas, android.view.View child, long drawingTime) {
-        final boolean isAvatar = child == backupImageView && backupImageView != null;
-        if (liquidDrawMode == DRAW_NO_AVATAR && isAvatar || liquidDrawMode == DRAW_AVATAR_ONLY && !isAvatar) {
-            return false;
+    public void setEmphasis(float emphasis) {
+        if (this.emphasis != emphasis) {
+            this.emphasis = emphasis;
+            if (isTabSelected() || isSelectedAnimator.getFloatValue() > 0f) {
+                updateColors();
+            }
         }
-        return super.drawChild(canvas, child, drawingTime);
+    }
+
+    /** The tab as the dock's drop shows it: {@code accent} tints the icon and label, never a photo. */
+    public void drawLit(Canvas canvas, Paint accent) {
+        final long time = getDrawingTime();
+        final float viewWidth = hasVisualWidth ? visualWidth : getWidth();
+        canvas.saveLayer(0, 0, viewWidth, getHeight(), null);
+        canvas.saveLayer(0, 0, viewWidth, getHeight(), accent);
+        if (imageView.getVisibility() == VISIBLE) {
+            drawChild(canvas, imageView, time);
+        }
+        drawChild(canvas, textView, time);
+        canvas.restore();
+        if (hasAvatar()) {
+            drawChild(canvas, backupImageView, time);
+        }
+        drawCounter(canvas, viewWidth);
+        canvas.restore();
+    }
+
+    /** The tab alone, on its way into the circle of the folded dock; the label goes first. */
+    public void drawFolded(Canvas canvas, float cx, float cy, float fold, float scale) {
+        final View icon = hasAvatar() ? backupImageView : imageView;
+        final float iconY = icon.getTop() + icon.getHeight() / 2f;
+        final float viewWidth = hasVisualWidth ? visualWidth : getWidth();
+        canvas.saveLayerAlpha(cx - viewWidth, cy - getHeight(), cx + viewWidth, cy + getHeight(), Math.round(255 * fold));
+        canvas.translate(cx, cy);
+        canvas.scale(scale, scale);
+        canvas.translate(-viewWidth / 2f, -lerp(getHeight() / 2f, iconY, fold));
+        final long time = getDrawingTime();
+        drawChild(canvas, icon, time);
+        if (fold < 1f) {
+            canvas.saveLayerAlpha(0, 0, viewWidth, getHeight(), Math.round(255 * (1f - fold)));
+            drawChild(canvas, textView, time);
+            canvas.restore();
+        }
+        drawCounter(canvas, viewWidth);
+        canvas.restore();
+    }
+
+    private final SpringAnimation tapSpring = new SpringAnimation(this, new FloatPropertyCompat<GlassTabView>("tap") {
+        @Override
+        public float getValue(GlassTabView object) {
+            return object.getScaleX();
+        }
+
+        @Override
+        public void setValue(GlassTabView object, float value) {
+            object.setScaleX(value);
+            object.setScaleY(value);
+        }
+    }).setSpring(new SpringForce(1f).setStiffness(520f).setDampingRatio(0.42f)).setMinimumVisibleChange(0.002f);
+
+    private final SpringAnimation iconSpring = new SpringAnimation(this, new FloatPropertyCompat<GlassTabView>("icon") {
+        @Override
+        public float getValue(GlassTabView object) {
+            return object.imageView.getScaleX();
+        }
+
+        @Override
+        public void setValue(GlassTabView object, float value) {
+            object.setIconScale(value);
+        }
+    }).setSpring(new SpringForce(1f).setStiffness(420f).setDampingRatio(0.42f)).setMinimumVisibleChange(0.002f);
+
+    private void setIconScale(float scale) {
+        imageView.setScaleX(scale);
+        imageView.setScaleY(scale);
+        if (backupImageView != null) {
+            backupImageView.setScaleX(scale);
+            backupImageView.setScaleY(scale);
+        }
+        invalidate();
+    }
+
+    /** A tapped tab squeezes and springs back. */
+    public void bounce() {
+        tapSpring.cancel();
+        animate().scaleX(0.8f).scaleY(0.8f).setDuration(90)
+            .setInterpolator(new FastOutLinearInInterpolator())
+            .withEndAction(() -> tapSpring.animateToFinalPosition(1f)).start();
+    }
+
+    /** The icon of a tab that was just selected, or folded into the circle, does the same. */
+    public void bounceIcon() {
+        iconSpring.cancel();
+        final ValueAnimator squeeze = ValueAnimator.ofFloat(1f, 0.84f);
+        squeeze.addUpdateListener(a -> setIconScale((float) a.getAnimatedValue()));
+        squeeze.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                iconSpring.animateToFinalPosition(1f);
+            }
+        });
+        squeeze.setInterpolator(new FastOutLinearInInterpolator());
+        squeeze.setDuration(90).start();
     }
 
     public boolean hasAvatar() {
@@ -263,7 +364,16 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         }
 
         super.dispatchDraw(canvas);
+        drawCounter(canvas, viewWidth);
 
+        if (saveLayer) {
+            canvas.restore();
+        }
+    }
+
+    /** Needs a layer of its own under it: the badge is cut out of the icon. */
+    private void drawCounter(Canvas canvas, float viewWidth) {
+        final float hasCounter = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
         if (hasCounter > 0) {
             canvas.save();
 
@@ -304,10 +414,6 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             }
             canvas.restore();
         }
-
-        if (saveLayer) {
-            canvas.restore();
-        }
     }
 
     private Drawable premiumStarDrawable;
@@ -323,6 +429,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     public void setSelected(boolean selected, boolean animated) {
+        if (liquidDock && selected && animated && !isTabSelected()) {
+            bounceIcon();
+        }
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
@@ -335,7 +444,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     @Override
     public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
-        if (id == ANIMATOR_ID_IS_SELECTED || id == ANIMATOR_ID_INK) {
+        if (id == ANIMATOR_ID_IS_SELECTED) {
             updateColors();
         }
         invalidate();
@@ -344,9 +453,10 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private boolean needUpdateBackupViewColor;
 
     private void updateColors() {
-        final float selected = liquidDock ? inkAnimator.getFloatValue() : isSelectedAnimator.getFloatValue();
-        final int color = ColorUtils.blendARGB(colorDefault, colorSelected, selected);
-        final int colorText = ColorUtils.blendARGB(colorDefault, colorSelectedText, selected);
+        final float selected = isSelectedAnimator.getFloatValue() * (liquidDock ? emphasis : 1f);
+        final int idle = liquidDock ? Theme.multAlpha(GlassConfig.content(colorDefault, isGlassDark(resourcesProvider)), 0.82f) : colorDefault;
+        final int color = ColorUtils.blendARGB(idle, colorSelected, selected);
+        final int colorText = ColorUtils.blendARGB(idle, liquidDock ? colorSelected : colorSelectedText, selected);
 
         final PorterDuffColorFilter filter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
         if (backupImageView != null && needUpdateBackupViewColor) {
@@ -506,18 +616,24 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     /** Dock icon size (dp) for main tabs: larger, iOS-like glyphs with the label underneath. */
-    public static final int DOCK_ICON_SIZE = 27;
+    public static final int DOCK_ICON_SIZE = 30;
 
     private void applyDockLayout() {
-        imageView.setLayoutParams(LayoutHelper.createFrame(DOCK_ICON_SIZE, DOCK_ICON_SIZE, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 6, 0, 0));
-        textView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 34f, 0, 0));
+        imageView.setLayoutParams(LayoutHelper.createFrame(DOCK_ICON_SIZE, DOCK_ICON_SIZE, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 7.5f, 0, 0));
+        applyDockLabel();
+    }
+
+    private void applyDockLabel() {
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
+        defaultTextPaint.setTextSize(dp(10f));
+        textView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 40.5f, 0, 0));
     }
 
     public static GlassTabView createAvatar(Context context, Theme.ResourcesProvider resourcesProvider, int currentAccount, @StringRes int stringRes) {
         GlassTabView tab = new GlassTabView(context);
         tab.iosSelector = true;
         tab.resourcesProvider = resourcesProvider;
-        tab.textView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 34f, 0, 0));
+        tab.applyDockLabel();
         tab.textView.setText(LocaleController.getString(stringRes));
         tab.imageView.setVisibility(GONE);
 
@@ -526,10 +642,10 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
         BackupImageView backupImageView = new BackupImageView(context);
         backupImageView.setForUserOrChat(user, avatarDrawable);
-        backupImageView.setRoundRadius(dp(13));
+        backupImageView.setRoundRadius(dp(14));
         tab.backupImageView = backupImageView;
 
-        tab.addView(backupImageView, LayoutHelper.createFrame(26, 26, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 6, 0, 0));
+        tab.addView(backupImageView, LayoutHelper.createFrame(28, 28, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 8.5f, 0, 0));
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);

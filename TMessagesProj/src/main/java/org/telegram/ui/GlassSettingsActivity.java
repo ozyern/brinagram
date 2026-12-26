@@ -1,0 +1,405 @@
+package org.telegram.ui;
+
+import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.LocaleController.getString;
+
+import android.content.Context;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BottomSheet;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.ColorPicker;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.SeekBarView;
+import org.telegram.ui.Components.UItem;
+import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.Components.UniversalFragment;
+import org.telegram.ui.Components.glass.GlassConfig;
+import org.telegram.ui.Components.glass.GlassPreviewView;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
+/**
+ * Settings → Brinagram → Liquid Glass: a live preview over one slider from clear to tinted, and behind
+ * "Advanced glass settings" every dial of the material. After Exhale's glass settings.
+ */
+public class GlassSettingsActivity extends UniversalFragment {
+
+    private static final int ID_ADVANCED = 1;
+    private static final int ID_VIBRANCY = 2;
+    private static final int ID_BLUR = 3;
+    private static final int ID_MENU_RESOLUTION = 4;
+    private static final int ID_LENS_HEIGHT = 5;
+    private static final int ID_LENS_AMOUNT = 6;
+    private static final int ID_ABERRATION = 7;
+    private static final int ID_DEPTH = 8;
+    private static final int ID_SURFACE_TINT = 9;
+    private static final int ID_SURFACE_OPACITY = 10;
+    private static final int ID_STYLE_LIQUID = 11;
+    private static final int ID_STYLE_BLUR = 12;
+    private static final int ID_STYLE_TRANSPARENT = 13;
+    private static final int ID_PUCK_COLOR = 14;
+    private static final int ID_PUCK_OPACITY = 15;
+    private static final int ID_HIGHLIGHT_COLOR = 16;
+    private static final int ID_HIGHLIGHT_OPACITY = 17;
+    private static final int ID_ADAPTIVE = 18;
+    private static final int ID_TEXT_COLOR = 19;
+    private static final int ID_DOCK = 20;
+    private static final int ID_MENUS = 21;
+    private static final int ID_DIALOGS = 22;
+    private static final int ID_BARS = 23;
+
+    private final boolean advanced;
+    private GlassPreviewView preview;
+    private View intensityView;
+
+    public GlassSettingsActivity() {
+        this(false);
+    }
+
+    private GlassSettingsActivity(boolean advanced) {
+        this.advanced = advanced;
+    }
+
+    @Override
+    protected CharSequence getTitle() {
+        return getString(advanced ? R.string.BrinaGlassAdvancedTitle : R.string.BrinaGlassTitle);
+    }
+
+    @Override
+    protected boolean useLargeTitle() {
+        return false;
+    }
+
+    @Override
+    public View createView(Context context) {
+        intensityView = advanced ? null : createIntensityView(context);
+        final FrameLayout content = (FrameLayout) super.createView(context);
+        // the preview stays in sight while the dials below it are turned
+        preview = new GlassPreviewView(context);
+        content.addView(preview, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 190, Gravity.TOP, 16, 12, 16, 0));
+        ((FrameLayout.LayoutParams) listView.getLayoutParams()).topMargin = dp(12 + 190 + 8);
+        return content;
+    }
+
+    /** Shows the values as they are now, here and on every surface drawn next. */
+    private void refresh(boolean store) {
+        if (store) {
+            GlassConfig.save();
+        } else {
+            GlassConfig.touch();
+        }
+        if (preview != null) {
+            preview.invalidate();
+        }
+    }
+
+    private View createIntensityView(Context context) {
+        final LinearLayout layout = new LinearLayout(context);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        layout.setPadding(dp(21), dp(14), dp(21), dp(14));
+
+        final FrameLayout top = new FrameLayout(context);
+        final TextView title = label(context, 16, Theme.key_windowBackgroundWhiteBlackText);
+        title.setTypeface(AndroidUtilities.bold());
+        title.setText(getString(R.string.BrinaGlassIntensity));
+        final TextView value = label(context, 14, Theme.key_windowBackgroundWhiteValueText);
+        value.setText(percent(GlassConfig.intensity));
+        top.addView(title, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
+        top.addView(value, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
+        layout.addView(top, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        final SeekBarView slider = new SeekBarView(context);
+        slider.setReportChanges(true);
+        slider.setProgress(GlassConfig.intensity);
+        slider.setDelegate((stop, progress) -> {
+            GlassConfig.intensity = progress;
+            value.setText(percent(progress));
+            refresh(stop);
+        });
+        layout.addView(slider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 38, 0f, 0, -9, 4, -9, 0));
+
+        final FrameLayout bottom = new FrameLayout(context);
+        final TextView clear = label(context, 13, Theme.key_windowBackgroundWhiteGrayText);
+        clear.setText(getString(R.string.BrinaGlassClear));
+        final TextView tinted = label(context, 13, Theme.key_windowBackgroundWhiteGrayText);
+        tinted.setText(getString(R.string.BrinaGlassTinted));
+        bottom.addView(clear, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT));
+        bottom.addView(tinted, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT));
+        layout.addView(bottom, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return layout;
+    }
+
+    private static TextView label(Context context, int size, int colorKey) {
+        final TextView view = new TextView(context);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size);
+        view.setTextColor(Theme.getColor(colorKey));
+        return view;
+    }
+
+    private static String percent(float value) {
+        return Math.round(value * 100f) + "%";
+    }
+
+    private static String plain(float value) {
+        return String.format(Locale.US, "%.2f", value);
+    }
+
+    @Override
+    protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (!advanced) {
+            items.add(UItem.asCustom(intensityView));
+            items.add(UItem.asShadow(getString(GlassConfig.enabled() ? R.string.BrinaLiquidGlassInfo : R.string.BrinaGlassOff)));
+            items.add(UItem.asHeader(getString(R.string.BrinaGlassMore)));
+            items.add(UItem.asButton(ID_ADVANCED, getString(R.string.BrinaGlassAdvanced)));
+            items.add(UItem.asShadow(getString(R.string.BrinaGlassAdvancedInfo)));
+            return;
+        }
+        items.add(UItem.asHeader(getString(R.string.BrinaGlassEffects)));
+        items.add(UItem.asButton(ID_VIBRANCY, getString(R.string.BrinaGlassVibrancy), plain(GlassConfig.vibrancy)));
+        items.add(UItem.asButton(ID_BLUR, getString(R.string.BrinaGlassBlur), String.valueOf(Math.round(GlassConfig.blurRadius))));
+        items.add(UItem.asButton(ID_MENU_RESOLUTION, getString(R.string.BrinaGlassMenuResolution), percent(GlassConfig.menuResolution)));
+        items.add(UItem.asButton(ID_LENS_HEIGHT, getString(R.string.BrinaGlassLensHeight), plain(GlassConfig.lensHeight)));
+        items.add(UItem.asButton(ID_LENS_AMOUNT, getString(R.string.BrinaGlassLensAmount), plain(GlassConfig.lensAmount)));
+        items.add(UItem.asCheck(ID_ABERRATION, getString(R.string.BrinaGlassAberration)).setChecked(GlassConfig.chromaticAberration));
+        items.add(UItem.asCheck(ID_DEPTH, getString(R.string.BrinaGlassDepth)).setChecked(GlassConfig.depthEffect));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(getString(R.string.BrinaGlassStyle)));
+        items.add(UItem.asRadio(ID_STYLE_LIQUID, getString(R.string.BrinaGlassStyleLiquid)).setChecked(GlassConfig.style == GlassConfig.STYLE_LIQUID));
+        items.add(UItem.asRadio(ID_STYLE_BLUR, getString(R.string.BrinaGlassStyleBlur)).setChecked(GlassConfig.style == GlassConfig.STYLE_BLUR));
+        items.add(UItem.asRadio(ID_STYLE_TRANSPARENT, getString(R.string.BrinaGlassStyleTransparent)).setChecked(GlassConfig.style == GlassConfig.STYLE_TRANSPARENT));
+        items.add(UItem.asShadow(getString(
+            GlassConfig.style == GlassConfig.STYLE_LIQUID ? R.string.BrinaGlassStyleLiquidInfo :
+            GlassConfig.style == GlassConfig.STYLE_BLUR ? R.string.BrinaGlassStyleBlurInfo : R.string.BrinaGlassStyleTransparentInfo)));
+
+        items.add(UItem.asHeader(getString(R.string.BrinaSettingsAppearance)));
+        items.add(UItem.asButton(ID_SURFACE_TINT, getString(R.string.BrinaGlassTint), colorName(GlassConfig.surfaceTint)));
+        items.add(UItem.asButton(ID_SURFACE_OPACITY, getString(R.string.BrinaGlassTintOpacity), percent(GlassConfig.surfaceOpacity)));
+        items.add(UItem.asButton(ID_PUCK_COLOR, getString(R.string.BrinaGlassPuck), colorName(GlassConfig.puckColor)));
+        items.add(UItem.asButton(ID_PUCK_OPACITY, getString(R.string.BrinaGlassPuckOpacity), percent(GlassConfig.puckOpacity)));
+        items.add(UItem.asButton(ID_HIGHLIGHT_COLOR, getString(R.string.BrinaGlassHighlight), colorName(GlassConfig.highlightColor)));
+        items.add(UItem.asButton(ID_HIGHLIGHT_OPACITY, getString(R.string.BrinaGlassHighlightOpacity), percent(GlassConfig.highlightOpacity)));
+        items.add(UItem.asCheck(ID_ADAPTIVE, getString(R.string.BrinaGlassAdaptive)).setChecked(GlassConfig.adaptiveContrast));
+        if (!GlassConfig.adaptiveContrast) {
+            items.add(UItem.asButton(ID_TEXT_COLOR, getString(R.string.BrinaGlassText), colorName(GlassConfig.textColor)));
+        }
+        items.add(UItem.asShadow(getString(R.string.BrinaGlassAdaptiveInfo)));
+
+        items.add(UItem.asHeader(getString(R.string.BrinaGlassComponents)));
+        items.add(UItem.asCheck(ID_DOCK, getString(R.string.BrinaGlassDock)).setChecked(GlassConfig.dockEnabled));
+        items.add(UItem.asCheck(ID_MENUS, getString(R.string.BrinaGlassMenus)).setChecked(GlassConfig.menusEnabled));
+        items.add(UItem.asCheck(ID_DIALOGS, getString(R.string.BrinaGlassDialogs)).setChecked(GlassConfig.dialogsEnabled));
+        items.add(UItem.asCheck(ID_BARS, getString(R.string.BrinaGlassBars)).setChecked(GlassConfig.barsEnabled));
+        items.add(UItem.asShadow(null));
+    }
+
+    private static CharSequence colorName(int color) {
+        return color == 0 ? getString(R.string.BrinaGlassThemeColor) : String.format(Locale.US, "#%06X", color & 0xFFFFFF);
+    }
+
+    @Override
+    protected void onClick(UItem item, View view, int position, float x, float y) {
+        final boolean dark = Theme.isCurrentThemeDark();
+        switch (item.id) {
+            case ID_ADVANCED:
+                presentFragment(new GlassSettingsActivity(true));
+                return;
+            case ID_VIBRANCY:
+                slider(R.string.BrinaGlassVibrancy, R.string.BrinaGlassVibrancyInfo, 0, 2, GlassConfig.DEFAULT_VIBRANCY, () -> GlassConfig.vibrancy, v -> GlassConfig.vibrancy = v, GlassSettingsActivity::plain);
+                return;
+            case ID_BLUR:
+                slider(R.string.BrinaGlassBlur, R.string.BrinaGlassBlurInfo, 0, 100, GlassConfig.DEFAULT_BLUR, () -> GlassConfig.blurRadius, v -> GlassConfig.blurRadius = Math.round(v), v -> String.valueOf(Math.round(v)));
+                return;
+            case ID_MENU_RESOLUTION:
+                slider(R.string.BrinaGlassMenuResolution, R.string.BrinaGlassMenuResolutionInfo, 0.3f, 1, GlassConfig.DEFAULT_MENU_RESOLUTION, () -> GlassConfig.menuResolution, v -> GlassConfig.menuResolution = v, GlassSettingsActivity::percent);
+                return;
+            case ID_LENS_HEIGHT:
+                slider(R.string.BrinaGlassLensHeight, R.string.BrinaGlassLensHeightInfo, 0, 2, GlassConfig.DEFAULT_LENS_HEIGHT, () -> GlassConfig.lensHeight, v -> GlassConfig.lensHeight = v, GlassSettingsActivity::plain);
+                return;
+            case ID_LENS_AMOUNT:
+                slider(R.string.BrinaGlassLensAmount, R.string.BrinaGlassLensAmountInfo, 0, 2, GlassConfig.DEFAULT_LENS_AMOUNT, () -> GlassConfig.lensAmount, v -> GlassConfig.lensAmount = v, GlassSettingsActivity::plain);
+                return;
+            case ID_SURFACE_OPACITY:
+                slider(R.string.BrinaGlassTintOpacity, R.string.BrinaGlassTintOpacityInfo, 0, 1, GlassConfig.DEFAULT_SURFACE_OPACITY, () -> GlassConfig.surfaceOpacity, v -> GlassConfig.surfaceOpacity = v, GlassSettingsActivity::percent);
+                return;
+            case ID_PUCK_OPACITY:
+                slider(R.string.BrinaGlassPuckOpacity, R.string.BrinaGlassPuckOpacityInfo, 0, 1, GlassConfig.DEFAULT_PUCK_OPACITY, () -> GlassConfig.puckOpacity, v -> GlassConfig.puckOpacity = v, GlassSettingsActivity::percent);
+                return;
+            case ID_HIGHLIGHT_OPACITY:
+                slider(R.string.BrinaGlassHighlightOpacity, R.string.BrinaGlassHighlightOpacityInfo, 0, 1, GlassConfig.DEFAULT_HIGHLIGHT_OPACITY, () -> GlassConfig.highlightOpacity, v -> GlassConfig.highlightOpacity = v, GlassSettingsActivity::percent);
+                return;
+            case ID_SURFACE_TINT:
+                color(R.string.BrinaGlassTint, R.string.BrinaGlassTintInfo, GlassConfig.surfaceTint, GlassConfig.defaultSurfaceTint(dark), c -> GlassConfig.surfaceTint = c);
+                return;
+            case ID_PUCK_COLOR:
+                color(R.string.BrinaGlassPuck, R.string.BrinaGlassPuckInfo, GlassConfig.puckColor, dark ? 0xFF2E2E2E : 0xFFD1D1D1, c -> GlassConfig.puckColor = c);
+                return;
+            case ID_HIGHLIGHT_COLOR:
+                color(R.string.BrinaGlassHighlight, R.string.BrinaGlassHighlightInfo, GlassConfig.highlightColor, dark ? 0xFFE8E8E8 : 0xFFFFFFFF, c -> GlassConfig.highlightColor = c);
+                return;
+            case ID_TEXT_COLOR:
+                color(R.string.BrinaGlassText, R.string.BrinaGlassTextInfo, GlassConfig.textColor, dark ? 0xFFFFFFFF : 0xFF1A1A1A, c -> GlassConfig.textColor = c);
+                return;
+            case ID_ABERRATION:
+                GlassConfig.chromaticAberration = !GlassConfig.chromaticAberration;
+                break;
+            case ID_DEPTH:
+                GlassConfig.depthEffect = !GlassConfig.depthEffect;
+                break;
+            case ID_STYLE_LIQUID:
+                GlassConfig.style = GlassConfig.STYLE_LIQUID;
+                break;
+            case ID_STYLE_BLUR:
+                GlassConfig.style = GlassConfig.STYLE_BLUR;
+                break;
+            case ID_STYLE_TRANSPARENT:
+                GlassConfig.style = GlassConfig.STYLE_TRANSPARENT;
+                break;
+            case ID_ADAPTIVE:
+                GlassConfig.adaptiveContrast = !GlassConfig.adaptiveContrast;
+                break;
+            case ID_DOCK:
+                GlassConfig.dockEnabled = !GlassConfig.dockEnabled;
+                break;
+            case ID_MENUS:
+                GlassConfig.menusEnabled = !GlassConfig.menusEnabled;
+                break;
+            case ID_DIALOGS:
+                GlassConfig.dialogsEnabled = !GlassConfig.dialogsEnabled;
+                break;
+            case ID_BARS:
+                GlassConfig.barsEnabled = !GlassConfig.barsEnabled;
+                break;
+            default:
+                return;
+        }
+        changed();
+    }
+
+    private void changed() {
+        refresh(true);
+        if (listView != null && listView.adapter != null) {
+            listView.adapter.update(true);
+        }
+    }
+
+    private interface Get { float get(); }
+    private interface Set { void set(float value); }
+    private interface SetColor { void set(int color); }
+    private interface Format { String format(float value); }
+
+    /** One dial in a dialog. The glass follows it at once; Cancel puts it back. */
+    private void slider(int title, int info, float min, float max, float byDefault, Get get, Set set, Format format) {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        final float before = get.get();
+        final boolean[] kept = {false};
+        final LinearLayout layout = new LinearLayout(context);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(dp(24), 0, dp(24), dp(4));
+
+        final TextView about = label(context, 14, Theme.key_dialogTextGray2);
+        about.setText(getString(info));
+        about.setGravity(Gravity.CENTER);
+        layout.addView(about, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        final TextView value = label(context, 22, Theme.key_dialogTextBlack);
+        value.setTypeface(AndroidUtilities.bold());
+        value.setGravity(Gravity.CENTER);
+        value.setText(format.format(before));
+        layout.addView(value, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 0, 14, 0, 4));
+
+        final SeekBarView slider = new SeekBarView(context);
+        slider.setReportChanges(true);
+        slider.setProgress((before - min) / (max - min));
+        slider.setDelegate((stop, progress) -> {
+            set.set(min + (max - min) * progress);
+            value.setText(format.format(get.get()));
+            refresh(false);
+        });
+        layout.addView(slider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 38));
+
+        final AlertDialog dialog = new AlertDialog.Builder(context, getResourceProvider())
+            .setTitle(getString(title))
+            .setView(layout)
+            .setPositiveButton(getString(R.string.OK), (d, which) -> {
+                kept[0] = true;
+                changed();
+            })
+            .setNeutralButton(getString(R.string.Reset), (d, which) -> {
+                kept[0] = true;
+                set.set(byDefault);
+                changed();
+            })
+            .setNegativeButton(getString(R.string.Cancel), null)
+            .create();
+        showDialog(dialog, false, d -> {
+            if (!kept[0]) {
+                set.set(before);
+                refresh(false);
+            }
+        });
+    }
+
+    /** The theme's own color, or one from the picker. */
+    private void color(int title, int info, int current, int themed, SetColor set) {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context, getResourceProvider())
+            .setTitle(getString(title))
+            .setMessage(getString(info))
+            .setPositiveButton(getString(R.string.BrinaGlassPickColor), (d, which) -> pick(current != 0 ? current : themed, set))
+            .setNegativeButton(getString(R.string.Cancel), null);
+        if (current != 0) {
+            builder.setNeutralButton(getString(R.string.BrinaGlassThemeColor), (d, which) -> {
+                set.set(0);
+                changed();
+            });
+        }
+        showDialog(builder.create());
+    }
+
+    private void pick(int from, SetColor set) {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        final ColorPicker picker = new ColorPicker(context, false, (color, num, applyNow) -> {
+            if (num == 0) {
+                set.set(color | 0xFF000000);
+                refresh(true);
+            }
+        }) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(300), MeasureSpec.EXACTLY));
+            }
+        };
+        picker.setColor(from, 0);
+        picker.setType(-1, true, 1, 1, false, 0, false);
+        final BottomSheet sheet = new BottomSheet(context, false);
+        sheet.setCustomView(picker);
+        sheet.setDimBehind(false);
+        showDialog(sheet, d -> changed());
+    }
+
+    @Override
+    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        return false;
+    }
+}

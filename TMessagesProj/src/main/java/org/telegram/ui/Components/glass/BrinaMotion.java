@@ -63,6 +63,36 @@ public final class BrinaMotion {
         view.setAlpha(sample(EXIT_TIME, EXIT_ALPHA, ms));
     }
 
+    /** Where an underdamped spring from 0 to 1 is after {@code seconds}. */
+    public static float spring(float seconds, double stiffness, double damping) {
+        final double w = Math.sqrt(stiffness), root = Math.sqrt(1 - damping * damping), wd = w * root * seconds;
+        return (float) (1 - Math.exp(-damping * w * seconds) * (Math.cos(wd) + damping / root * Math.sin(wd)));
+    }
+
+    /** A glass dialog settles in from slightly smaller, and leaves the same way, faster. Not started. */
+    @NonNull
+    public static ValueAnimator dialogMotion(@NonNull View view, boolean enter) {
+        final float from = enter ? 0f : view.getAlpha();
+        final long duration = enter ? 320 : 150;
+        if (enter) {
+            view.setScaleX(0.92f);
+            view.setScaleY(0.92f);
+            view.setAlpha(0f);
+        }
+        final ValueAnimator animator = ValueAnimator.ofFloat(0f, duration / 1000f);
+        animator.setDuration(duration);
+        animator.setInterpolator(null);
+        animator.addUpdateListener(a -> {
+            final float t = a.getAnimatedFraction() >= 1f ? 1f : spring((float) a.getAnimatedValue(), enter ? 620 : 1400, enter ? 0.86 : 0.99);
+            final float shown = enter ? t : from * (1f - t);
+            final float scale = 0.92f + 0.08f * shown;
+            view.setScaleX(scale);
+            view.setScaleY(scale);
+            view.setAlpha(Math.max(0f, Math.min(1f, shown)));
+        });
+        return animator;
+    }
+
     /** Drives {@code view} through the opening curve. Not started. */
     @NonNull
     public static ValueAnimator popupEnter(@NonNull View view) {

@@ -132,6 +132,20 @@ public class PopupSwipeBackLayout extends FrameLayout {
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         int i = indexOfChild(child);
+        final boolean glass = getParent() instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout && ((ActionBarPopupWindow.ActionBarPopupWindowLayout) getParent()).isGlass();
+        if (glass) {
+            // nothing opaque can slide over glass: the first page fades out from under the second
+            if (i != 0 || transitionProgress <= 0) {
+                return super.drawChild(canvas, child, drawingTime);
+            }
+            if (transitionProgress >= 1f) {
+                return false;
+            }
+            final int layer = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * (1f - transitionProgress)));
+            final boolean more = super.drawChild(canvas, child, drawingTime);
+            canvas.restoreToCount(layer);
+            return more;
+        }
         int s = canvas.save();
         if (i != 0) {
             if (foregroundColor == 0) {

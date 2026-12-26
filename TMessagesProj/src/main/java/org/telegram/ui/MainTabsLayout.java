@@ -1,49 +1,100 @@
 package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import android.animation.TimeInterpolator;
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.RectF;
+import android.graphics.RecordingCanvas;
+import android.graphics.RenderEffect;
+import android.graphics.RenderNode;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.os.SystemClock;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
+import android.view.ViewConfiguration;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.dynamicanimation.animation.FloatPropertyCompat;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
-
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedLinearLayout;
 import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.blur3.LiquidGlassEffect;
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.glass.GlassConfig;
 import org.telegram.ui.Components.glass.GlassTabView;
+import org.telegram.ui.Components.glass.LiquidGlassStyle;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
 
-import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.ListAnimator;
 
+/**
+ * The dock: Exhale's folding bar (GPL-3.0, FoldingTabBar and FoldingTabGroup) on Views.
+ *
+ * <p>Equal tabs in a 68dp capsule of glass, with a plain tinted slot under the selected one. Held, or
+ * on its way to another tab, the slot lifts off as a drop of clear glass, larger than the bar, that
+ * refracts the page and shows the tabs under it magnified and in the accent. A page opens as the drop
+ * lands on its tab. Scrolling a page down folds the bar into a 48dp circle holding the selected tab.
+ */
 @SuppressLint("ViewConstructor")
 public class MainTabsLayout extends AnimatedLinearLayout {
 
+    public interface Tab {
+        float measureTextWidth();
+        default float measureTextWidth(float textSizeDp) { return measureTextWidth(); }
+        default void setTextSizeDp(float textSizeDp) {}
+    }
+
+    private static final int INSET_DP = 4;
+    private static final int FOLDED_HEIGHT_DP = 48;
+
+    private static final float SETTLE_STIFFNESS = 420f, SETTLE_DAMPING = 0.86f;
+    private static final float FOLLOW_STIFFNESS = 1100f;
+    private static final float PRESS_STIFFNESS = 800f;
+    private static final float SHAPE_STIFFNESS = 420f;
+    /** How near its tab, in tabs, the drop counts as landed. */
+    private static final float LANDED_WITHIN = 0.05f;
+    private static final float LENS_WIDTH = 1.45f, LENS_HEIGHT = 1.27f, LENS_MAGNIFY = 1.18f;
+    private static final float LENS_EDGE_DP = 16f, LENS_BEND_DP = 18f, GLYPH_BEND_DP = 5f;
+    private static final float LENS_RIM_ALPHA = 0.7f;
+    private static final float TUG_DP = 4f;
+
+    private static final long COLLAPSE_MS = 560, EXPAND_MS = 470;
+    private static final float FOLD_AFTER_DP = 40f, UNFOLD_AFTER_DP = 64f;
+    private static final float GLYPH_FOLD_SCALE = 0.6f;
+
     private final Theme.ResourcesProvider resourcesProvider;
+    private int maxWidthPx;
 
     public MainTabsLayout(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
+        setWillNotDraw(false);
+        rimPaint.setStyle(Paint.Style.STROKE);
+        for (SpringAnimation spring : new SpringAnimation[]{valueSpring, pressSpring, scaleXSpring, scaleYSpring}) {
+            spring.setMinimumVisibleChange(0.001f);
+        }
     }
-
-    private static final float[] PASS_TEXT_SIZES_DP = {12f, 12f, 10f};
-    private static final int[] PASS_PADDINGS_DP = {16, 8, 4};
-
-    private int maxWidthPx;
 
     public void setMaxWidth(int maxWidthPx) {
         if (this.maxWidthPx != maxWidthPx) {
@@ -52,168 +103,86 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
     }
 
+    // ---- glass ----
+
+    private @Nullable BlurredBackgroundDrawable glass;
+    private int glassPadding;
+
+    /** The bar's surface. The dock places it itself, since it shrinks as the bar folds. */
+    public void setGlass(@NonNull BlurredBackgroundDrawable glass) {
+        this.glass = glass;
+        glassPadding = dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f);
+        glass.setPadding(glassPadding);
+        glass.setCallback(this);
+        invalidate();
+    }
+
+    @Override
+    protected boolean verifyDrawable(@NonNull Drawable who) {
+        return who == glass || super.verifyDrawable(who);
+    }
+
+    // ---- layout ----
+
+    private final ArrayList<GlassTabView> shown = new ArrayList<>();
+
+    private void collectShown() {
+        shown.clear();
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            final View child = getChildAt(a);
+            if (child instanceof GlassTabView && isViewVisible(child)) {
+                shown.add((GlassTabView) child);
+            }
+        }
+    }
+
+    @Override
+    public void addView(View child) {
+        super.addView(child);
+        if (child instanceof GlassTabView) {
+            ((GlassTabView) child).setLiquidDock(true);
+        }
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
         final int height = MeasureSpec.getSize(heightMeasureSpec);
-        final int tabHeight = height - getPaddingTop() - getPaddingBottom();
-
         if (maxWidthPx > 0 && width > maxWidthPx) {
             width = maxWidthPx;
         }
-
-        final int maxTotalWidthForTabs = width - getPaddingLeft() - getPaddingRight();
-        final int minTotalWidthForTabs = Math.min(dp(320), maxTotalWidthForTabs);
-
-        int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
-        float lastMeasuredTextSize = -1;
-        for (int pass = 0; pass < PASS_TEXT_SIZES_DP.length; pass++) {
-            if (PASS_TEXT_SIZES_DP[pass] != lastMeasuredTextSize) {
-                measureTabTexts(PASS_TEXT_SIZES_DP[pass]);
-                lastMeasuredTextSize = PASS_TEXT_SIZES_DP[pass];
-            }
-            final int padding = dp(PASS_PADDINGS_DP[pass]);
-            float total = 0;
-            for (int a = 0, N = getChildCount(); a < N; a++) {
-                if (!isViewVisible(getChildAt(a))) continue;
-                final float withMargin = tabsTextWidth[a] + padding * 2;
-                total += withMargin;
-            }
-            final boolean fits = total <= maxTotalWidthForTabs;
-            if (fits || pass == PASS_TEXT_SIZES_DP.length - 1) {
-                chosenPass = pass;
-                break;
-            }
-        }
-
-        applyPassTextSize(chosenPass);
-
-        final int tabPadding = dp(PASS_PADDINGS_DP[chosenPass]);
-        final int maxTabTextWidthIfEq = (maxTotalWidthForTabs / Math.max(1, visibleChildCount)) - tabPadding * 2;
-
-        float totalWidth = 0;
-        int totalWeight = 0;
+        collectShown();
+        final int paddings = getPaddingLeft() + getPaddingRight();
+        final int count = Math.max(1, shown.size());
+        final int tab = Math.max(0, (width - paddings) / count);
+        final int tabHeight = Math.max(0, height - getPaddingTop() - getPaddingBottom());
+        setMeasuredDimension(tab * count + paddings, height);
         for (int a = 0, N = getChildCount(); a < N; a++) {
-            final View child = getChildAt(a);
-            if (!isViewVisible(child)) {
-                tabsTextWidth[a] = tabsTextWidthWithMargin[a] = 0;
-                tabsWeight[a] = 0;
-                continue;
-            }
-
-            tabsTextWidthWithMargin[a] = tabsTextWidth[a] + tabPadding * 2;
-            tabsWeight[a] = tabsTextWidthWithMargin[a] > (maxTabTextWidthIfEq + tabPadding * 2) ? 0 : 1;
-
-            totalWidth += tabsTextWidthWithMargin[a];
-            totalWeight += tabsWeight[a];
-        }
-
-        if (totalWeight == 0) {
-            for (int a = 0, N = getChildCount(); a < N; a++) {
-                tabsWeight[a] = isViewVisible(getChildAt(a)) ? 1 : 0;
-            }
-            totalWeight = visibleChildCount;
-        }
-
-        if (totalWidth > maxTotalWidthForTabs) {
-            final float m = maxTotalWidthForTabs / totalWidth;
-            for (int a = 0, N = getChildCount(); a < N; a++) {
-                tabsTextWidthWithMargin[a] *= m;
-            }
-        } else if (totalWidth < minTotalWidthForTabs) {
-            final float growW = minTotalWidthForTabs - totalWidth;
-            final float growP = growW / totalWeight;
-
-            for (int a = 0, N = getChildCount(); a < N; a++) {
-                tabsTextWidthWithMargin[a] += growP * tabsWeight[a];
-            }
-        }
-
-        int l = 0;
-        for (int a = 0, N = getChildCount(); a < N; a++) {
-            if (!isViewVisible(getChildAt(a))) {
-                continue;
-            }
-
-            tabsWidth[a] = Math.round(tabsTextWidthWithMargin[a]);
-            tabsLeftPos[a] = l;
-            l += tabsWidth[a];
-        }
-        setMeasuredDimension(l + getPaddingLeft() + getPaddingRight(), height);
-        for (int a = 0, N = getChildCount(); a < N; a++) {
-            final View child = getChildAt(a);
-            child.measure(
-                MeasureSpec.makeMeasureSpec(tabsWidth[a], MeasureSpec.EXACTLY),
+            getChildAt(a).measure(
+                MeasureSpec.makeMeasureSpec(tab, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(tabHeight, MeasureSpec.EXACTLY));
         }
-
         calculateTotalSizesAfterMeasure();
     }
 
-    public interface Tab {
-        float measureTextWidth();
-        default float measureTextWidth(float textSizeDp) { return measureTextWidth(); }
-        default void setTextSizeDp(float textSizeDp) {}
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        collectShown();
+        checkVisualWidth();
     }
 
-
-
-    // fills tabsTextWidth[] and return visible child count;
-
-    private float[] tabsTextWidth;
-    private float[] tabsTextWidthWithMargin;
-    private int[] tabsWeight;
-    private int[] tabsWidth;
-
-    private int[] tabsLeftPos;
-
-
-    private int visibleChildCount;
-    private int biggestTabTextWidth;
-
-    private void measureTabTexts(float textSizeDp) {
-        final int childCount = getChildCount();
-        if (tabsTextWidth == null || tabsTextWidth.length < childCount) {
-            tabsTextWidth = new float[childCount];
-            tabsTextWidthWithMargin = new float[childCount];
-            tabsWeight = new int[childCount];
-            tabsLeftPos = new int[childCount];
-            tabsWidth = new int[childCount];
-        }
-
-        float maxTabWidthF = 0;
-        int index = 0;
-
-        for (int a = 0; a < childCount; a++) {
-            final View child = getChildAt(a);
-            if (!isViewVisible(child)) {
-                tabsTextWidth[a] = -1;
-                continue;
-            }
-
-            final float tabWidth;
-            if (child instanceof MainTabsLayout.Tab) {
-                tabWidth = ((MainTabsLayout.Tab) child).measureTextWidth(textSizeDp);
-            } else {
-                tabWidth = 0;
-            }
-
-            tabsTextWidth[a] = tabWidth;
-            maxTabWidthF = Math.max(maxTabWidthF, tabWidth);
-            index++;
-        }
-
-        biggestTabTextWidth = (int) Math.ceil(maxTabWidthF);
-        visibleChildCount = index;
+    @Override
+    protected void onItemsChanged() {
+        super.onItemsChanged();
+        checkVisualWidth();
+        invalidate();
     }
 
-    private void applyPassTextSize(int pass) {
-        final float textSizeDp = PASS_TEXT_SIZES_DP[pass];
-        for (int a = 0, N = getChildCount(); a < N; a++) {
-            final View child = getChildAt(a);
-            if (child instanceof MainTabsLayout.Tab) {
-                ((MainTabsLayout.Tab) child).setTextSizeDp(textSizeDp);
-            }
+    private void checkVisualWidth() {
+        for (int a = 0, N = getEntriesCount(); a < N; a++) {
+            final ListAnimator.Entry<Holder> entry = getEntry(a);
+            ((GlassTabView) entry.item.view).setVisualWidth(entry.getRectF().width());
         }
     }
 
@@ -225,244 +194,222 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         view.setScaleY(s);
     }
 
-    @Override
-    protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        super.onLayout(changed, l, t, r, b);
-        checkVisualWidth();
+    private float tabWidth() {
+        return (getWidth() - getPaddingLeft() - getPaddingRight()) / (float) Math.max(1, shown.size());
     }
 
-    @Override
-    protected void onItemsChanged() {
-        super.onItemsChanged();
-        checkVisualWidth();
+    private float slotCenter() {
+        return getPaddingLeft() + (value + 0.5f) * tabWidth();
     }
 
-    private void checkVisualWidth() {
-        for (int a = 0, N = getEntriesCount(); a < N; a++) {
-            final ListAnimator.Entry<Holder> entry = getEntry(a);
-            final float width = entry.getRectF().width();
-            ((GlassTabView) entry.item.view).setVisualWidth(width);
+    private int lastIndex() {
+        return Math.max(0, shown.size() - 1);
+    }
+
+    private int selectedIndex() {
+        for (int i = 0; i < shown.size(); i++) {
+            if (shown.get(i).isTabSelected()) {
+                return i;
+            }
         }
+        return -1;
     }
 
-    // ---------------------------------------------------------------------------------------
-    // BrinaGram liquid dock.
-    //
-    // A capsule rests behind the selected tab: a pale/dark wash with a soft highlight, and the
-    // tab under it drawn in the accent color. Pressing anywhere swells the capsule into clear
-    // glass (78/56 of its size, jelly springs) that comes to the finger and rides it, stretching
-    // with speed, magnifying and tinting the tabs under it, while the whole bar is tugged a few dp
-    // along with the drag. On release it settles on the nearest tab, and the page switches once
-    // the capsule has arrived (capped at 180ms) so the motion is never cut off.
-    // ---------------------------------------------------------------------------------------
+    // ---- the slot ----
 
-    /** 78dp of swell on a 56dp capsule. */
-    private static final float PRESSED_SCALE = 78f / 56f;
-    /** The tab under the capsule grows with the press. */
-    private static final float PRESSED_TAB_SCALE = 1.12f;
-    /** How far the whole bar is tugged by a drag. */
-    private static final int TUG_DP = 4;
-    private static final long NAVIGATE_MAX_WAIT_MS = 180;
-
-    private final Set<View> tabsWithIgnoreClick = new HashSet<>();
-    private final android.graphics.RectF capsuleRect = new android.graphics.RectF();
-    private final android.graphics.Path capsulePath = new android.graphics.Path();
-    private final Paint accentLayerPaint = new Paint();
-    private final Paint washPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-    /** Capsule center, in px. NaN until the first layout. */
-    private float capsuleX = Float.NaN;
-    private float pressProgress;
-    private float capsuleScaleX = 1f, capsuleScaleY = 1f;
-    /** Capsule speed in tab widths per second, smoothed. */
-    private float velocity;
-    private float lastX = Float.NaN;
+    /** Where the slot is, in tabs. NaN until a tab was selected. */
+    private float value = Float.NaN;
+    private float target;
+    private float press;
+    private float scaleX = 1f, scaleY = 1f;
+    /** Speed of the slot in bar lengths per second, on a spring of its own. */
+    private float velocity, velocityRate;
+    private float lastValue = Float.NaN;
     private long lastFrameNanos;
-
-    private boolean pressed;
-    private boolean dragging;
-    private boolean longPressed;
-    private float downX;
     private float tugRaw;
-    private float tug;
-    private View downTab;
-    private View inkTab;
-    private final int tapSlop = dp(12);
 
-    {
-        rimPaint.setStyle(Paint.Style.STROKE);
-        setWillNotDraw(false);
-    }
+    private interface Getter { float get(MainTabsLayout o); }
+    private interface Setter { void set(MainTabsLayout o, float v); }
 
-    private static FloatPropertyCompat<MainTabsLayout> property(String name, java.util.function.Function<MainTabsLayout, Float> get, java.util.function.BiConsumer<MainTabsLayout, Float> set) {
+    private static FloatPropertyCompat<MainTabsLayout> property(String name, Getter get, Setter set) {
         return new FloatPropertyCompat<MainTabsLayout>(name) {
             @Override
             public float getValue(MainTabsLayout object) {
-                return get.apply(object);
+                return get.get(object);
             }
 
             @Override
             public void setValue(MainTabsLayout object, float value) {
-                set.accept(object, value);
+                set.set(object, value);
                 object.invalidate();
             }
         };
     }
 
-    // stiff and critically damped
-    private final SpringAnimation capsuleXSpring = new SpringAnimation(this, property("capsuleX", o -> o.capsuleX, (o, v) -> o.capsuleX = v))
-        .setSpring(new SpringForce().setStiffness(1000f).setDampingRatio(1f));
-    private final SpringAnimation pressSpring = new SpringAnimation(this, property("press", o -> o.pressProgress, (o, v) -> o.pressProgress = v))
-        .setSpring(new SpringForce().setStiffness(1000f).setDampingRatio(1f));
-    // jelly: spring(0.6f, 250f) / spring(0.7f, 250f)
-    private final SpringAnimation scaleXSpring = new SpringAnimation(this, property("capsuleScaleX", o -> o.capsuleScaleX, (o, v) -> o.capsuleScaleX = v))
-        .setSpring(new SpringForce(1f).setStiffness(250f).setDampingRatio(0.6f));
-    private final SpringAnimation scaleYSpring = new SpringAnimation(this, property("capsuleScaleY", o -> o.capsuleScaleY, (o, v) -> o.capsuleScaleY = v))
-        .setSpring(new SpringForce(1f).setStiffness(250f).setDampingRatio(0.7f));
-    // the bar lets go of the tug on spring(1f, 300f)
-    private final SpringAnimation tugSpring = new SpringAnimation(this, property("tug", o -> o.tug, (o, v) -> { o.tug = v; o.setTranslationX(v); }))
-        .setSpring(new SpringForce(0f).setStiffness(300f).setDampingRatio(1f));
+    private final SpringAnimation valueSpring = new SpringAnimation(this, property("slot", o -> o.value, (o, v) -> o.value = v))
+        .setSpring(new SpringForce().setStiffness(SETTLE_STIFFNESS).setDampingRatio(SETTLE_DAMPING));
+    private final SpringAnimation pressSpring = new SpringAnimation(this, property("press", o -> o.press, (o, v) -> o.press = v))
+        .setSpring(new SpringForce().setStiffness(PRESS_STIFFNESS).setDampingRatio(1f));
+    private final SpringAnimation scaleXSpring = new SpringAnimation(this, property("lensWidth", o -> o.scaleX, (o, v) -> o.scaleX = v))
+        .setSpring(new SpringForce(1f).setStiffness(SHAPE_STIFFNESS).setDampingRatio(0.6f));
+    private final SpringAnimation scaleYSpring = new SpringAnimation(this, property("lensHeight", o -> o.scaleY, (o, v) -> o.scaleY = v))
+        .setSpring(new SpringForce(1f).setStiffness(SHAPE_STIFFNESS).setDampingRatio(0.7f));
+    private final SpringAnimation tugSpring = new SpringAnimation(this, property("tug", o -> o.tugRaw, (o, v) -> o.tugRaw = v))
+        .setSpring(new SpringForce(0f).setStiffness(90f).setDampingRatio(0.8f));
 
-    {
-        pressSpring.setMinimumVisibleChange(0.001f);
-        scaleXSpring.setMinimumVisibleChange(0.001f);
-        scaleYSpring.setMinimumVisibleChange(0.001f);
-    }
-
-    private final Runnable longPressRunnable = () -> {
-        if (!pressed || dragging || downTab == null) {
-            return;
-        }
-        if (downTab.isLongClickable() && downTab.performLongClick()) {
-            longPressed = true;
-            pressed = false;
-            unpress();
-            final View selected = findSelectedTab();
-            if (selected != null) {
-                moveCapsule(centerX(selected));
-            }
-        }
-    };
-
-    private void press() {
+    private void swell() {
         pressSpring.animateToFinalPosition(1f);
-        scaleXSpring.animateToFinalPosition(PRESSED_SCALE);
-        scaleYSpring.animateToFinalPosition(PRESSED_SCALE);
+        scaleXSpring.animateToFinalPosition(LENS_WIDTH);
+        scaleYSpring.animateToFinalPosition(LENS_HEIGHT);
     }
 
-    private void unpress() {
+    private void drain() {
         pressSpring.animateToFinalPosition(0f);
         scaleXSpring.animateToFinalPosition(1f);
         scaleYSpring.animateToFinalPosition(1f);
     }
 
-    @Override
-    public void addView(View child) {
-        super.addView(child);
-        if (child instanceof GlassTabView) {
-            ((GlassTabView) child).setLiquidDock(true);
-        }
+    private void moveTo(float to, boolean following) {
+        target = to;
+        valueSpring.getSpring()
+            .setStiffness(following ? FOLLOW_STIFFNESS : SETTLE_STIFFNESS)
+            .setDampingRatio(following ? 1f : SETTLE_DAMPING);
+        valueSpring.animateToFinalPosition(to);
     }
 
-    /** Kept for API compatibility; the liquid dock resolves taps for every tab itself. */
-    public void addTabToIgnoreClick(View v) {
-        tabsWithIgnoreClick.add(v);
+    private void snapTo(float to) {
+        valueSpring.cancel();
+        value = target = to;
+        invalidate();
+    }
+
+    private int glideId;
+
+    /** Sends the slot to a tab; {@code open} is clicked as it lands. */
+    private void glide(int index, boolean pressed, @Nullable GlassTabView open) {
+        final int id = ++glideId;
+        final long start = SystemClock.uptimeMillis();
+        if (pressed) {
+            swell();
+        }
+        moveTo(index, false);
+        postOnAnimation(new Runnable() {
+            private boolean drained = !pressed;
+            private boolean opened = open == null;
+
+            @Override
+            public void run() {
+                if (id != glideId) {
+                    return;
+                }
+                final long waited = SystemClock.uptimeMillis() - start;
+                final float left = Math.abs(value - index);
+                if (!drained && (left < lastIndex() * 0.025f || waited > 400)) {
+                    drained = true;
+                    drain();
+                }
+                if (!opened && (left < LANDED_WITHIN || waited > 400)) {
+                    open.performClick();
+                    // the pager ignores clicks while it is still on its way to another page
+                    opened = open.isTabSelected();
+                    if (!opened && waited > 1000) {
+                        opened = true;
+                        final int selected = selectedIndex();
+                        if (selected >= 0 && id == glideId) {
+                            glide(selected, false, null);
+                        }
+                    }
+                }
+                if (id == glideId && !(drained && opened)) {
+                    postOnAnimation(this);
+                }
+            }
+        });
     }
 
     public void setTabSelected(View tab, boolean animated) {
+        final int before = selectedIndex();
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
             if (child instanceof GlassTabView) {
                 ((GlassTabView) child).setSelected(child == tab, animated);
             }
         }
-        if (tab != null && !pressed) {
-            final float cx = centerX(tab);
-            if (!animated || Float.isNaN(capsuleX) || getWidth() == 0) {
-                capsuleXSpring.cancel();
-                capsuleX = cx;
-                springTarget = cx;
-            } else if (gestureActive) {
-                // a page swipe is driving the capsule; it settles when the swipe ends
-            } else if (Math.abs(capsuleX - cx) < tabPitch() * 0.5f) {
-                // a page swipe already carried the capsule here: just settle
-                moveCapsule(cx);
-            } else if (Math.abs(getSpringTarget() - cx) > 0.5f) {
-                // a change that did not come from this bar (page swipe, back stack):
-                // the same press, slide and settle a tap gets
-                press();
-                moveCapsule(cx);
-                releaseWhenArrived(cx, null);
-            }
+        collectShown();
+        final int index = tab instanceof GlassTabView ? shown.indexOf(tab) : -1;
+        if (index < 0) {
+            return;
+        }
+        if (before >= 0 && before != index) {
+            setFolded(false);
+        }
+        if (Float.isNaN(value) || !animated || getWidth() == 0) {
+            glideId++;
+            drain();
+            snapTo(index);
+        } else if (!touching && !swiping && Math.abs(target - index) > 0.01f) {
+            // changed from outside the bar, e.g. by the back button
+            glide(index, Math.abs(value - index) > 0.5f, null);
         }
         invalidate();
     }
 
-    private float springTarget = Float.NaN;
-
-    /** Page swipe in progress: the capsule follows between {@code from} and {@code to}. */
-    private boolean gestureActive;
-    private boolean gesturePressed;
+    /** A page swipe is under way: the slot rides it, held, between {@code from} and {@code to}. */
+    private boolean swiping, swipeSwelled;
 
     public void setGestureCapsule(@Nullable View from, @Nullable View to, float fraction, boolean active) {
         if (!active) {
-            if (gestureActive) {
-                gestureActive = false;
-                final boolean wasPressed = gesturePressed;
-                gesturePressed = false;
-                // the swipe ended: settle on whichever tab is selected now, then let go of the swell
-                final View selected = findSelectedTab();
-                if (selected != null && !pressed) {
-                    final float cx = centerX(selected);
-                    moveCapsule(cx);
-                    if (wasPressed) {
-                        releaseWhenArrived(cx, null);
-                    }
-                } else if (wasPressed && !pressed) {
-                    unpress();
+            if (swiping) {
+                swiping = false;
+                if (swipeSwelled && !touching) {
+                    drain();
+                }
+                swipeSwelled = false;
+                final int selected = selectedIndex();
+                if (selected >= 0 && !touching) {
+                    glide(selected, false, null);
                 }
             }
             return;
         }
-        if (pressed || from == null || from.getVisibility() != View.VISIBLE) {
+        final int a = from instanceof GlassTabView ? shown.indexOf(from) : -1;
+        if (touching || a < 0) {
             return;
         }
-        gestureActive = true;
-        // a swipe under the dock is the same press, slide and settle a drag on it gets
-        if (!gesturePressed && fraction > 0.001f && fraction < 0.999f) {
-            gesturePressed = true;
-            press();
+        final int b = to instanceof GlassTabView ? shown.indexOf(to) : -1;
+        if (!swiping) {
+            swiping = true;
+            glideId++;
+            setFolded(false);
         }
-        final float target = to == null || to.getVisibility() != View.VISIBLE ? centerX(from) : lerp(centerX(from), centerX(to), fraction);
-        capsuleXSpring.cancel();
-        capsuleX = springTarget = target;
-        invalidate();
-    }
-
-    private float getSpringTarget() {
-        return Float.isNaN(springTarget) ? capsuleX : springTarget;
-    }
-
-    private void moveCapsule(float x) {
-        springTarget = x;
-        capsuleXSpring.animateToFinalPosition(x);
-    }
-
-    @Nullable
-    private View findSelectedTab() {
-        for (int a = 0, N = getChildCount(); a < N; a++) {
-            final View child = getChildAt(a);
-            if (child.getVisibility() == View.VISIBLE && child instanceof GlassTabView && ((GlassTabView) child).isTabSelected()) {
-                return child;
-            }
+        if (!swipeSwelled && fraction > 0.001f && fraction < 0.999f) {
+            swipeSwelled = true;
+            swell();
         }
-        return null;
+        snapTo(b < 0 ? a : lerp((float) a, (float) b, fraction));
     }
 
     // ---- touch: the gesture belongs to the whole bar ----
+
+    private boolean touching;
+    private boolean onSlot, onCircle, longPressed;
+    private int downIndex, tickedIndex;
+    private float downX, lastTouchX;
+    private final int slop = dp(12);
+
+    private final Runnable longPress = () -> {
+        if (!touching || onCircle || downIndex >= shown.size()) {
+            return;
+        }
+        final GlassTabView tab = shown.get(downIndex);
+        if (tab.isLongClickable() && tab.performLongClick()) {
+            longPressed = true;
+            touching = false;
+            if (onSlot) {
+                drain();
+            }
+        }
+    };
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
@@ -473,399 +420,485 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         // MainTabsActivity keeps the dock "disabled" at all times; what matters is whether it is shown
-        if (getVisibility() != View.VISIBLE || getAlpha() < 0.5f) {
+        if (getVisibility() != View.VISIBLE || getAlpha() < 0.5f || shown.isEmpty() || Float.isNaN(value)) {
             return false;
         }
-        final float x = e.getX();
+        final float x = e.getX(), tabWidth = tabWidth();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
-                downTab = findChildUnder(this, x, e.getY());
-                if (downTab == null) {
-                    downTab = findNearestVisibleChildByX(x, this);
-                }
-                if (downTab == null) {
-                    return false;
-                }
-                downX = x;
-                tugRaw = 0f;
-                tugSpring.cancel();
-                pressed = true;
-                dragging = false;
                 longPressed = false;
+                onSlot = false;
+                onCircle = folded;
+                if (folded) {
+                    final float m = dp(DialogsActivity.MAIN_TABS_MARGIN);
+                    if (x > m * 2f + dp(FOLDED_HEIGHT_DP) || e.getY() < getHeight() - m * 2f - dp(FOLDED_HEIGHT_DP)) {
+                        return false; // the page shows beside the circle
+                    }
+                    touching = true;
+                    return true;
+                }
+                touching = true;
+                downX = lastTouchX = x;
+                downIndex = Math.max(0, Math.min(lastIndex(), (int) ((x - getPaddingLeft()) / tabWidth)));
+                onSlot = Math.abs(x - slotCenter()) <= tabWidth / 2f;
                 getParent().requestDisallowInterceptTouchEvent(true);
-                if (Float.isNaN(capsuleX)) {
-                    capsuleX = centerX(downTab);
+                if (onSlot) {
+                    glideId++;
+                    tugSpring.cancel();
+                    tugRaw = 0f;
+                    tickedIndex = Math.round(value);
+                    moveTo(value, true);
+                    swell();
                 }
-                press();
-                // pressed on the capsule: it stays; pressed elsewhere: it flows to the finger's tab
-                if (Math.abs(x - capsuleX) >= tabPitch() / 2f) {
-                    moveCapsule(clampXToChildrenCenters(x, this));
-                }
-                AndroidUtilities.runOnUIThread(longPressRunnable, android.view.ViewConfiguration.getLongPressTimeout());
+                AndroidUtilities.runOnUIThread(longPress, ViewConfiguration.getLongPressTimeout());
                 return true;
             }
             case MotionEvent.ACTION_MOVE: {
-                if (!pressed) {
+                if (!touching) {
                     return longPressed;
                 }
-                if (!dragging && Math.abs(x - downX) > tapSlop) {
-                    dragging = true;
-                    AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
+                if (onCircle) {
+                    return true;
                 }
-                if (dragging) {
-                    final float before = getSpringTarget();
-                    final float after = clampXToChildrenCenters(x, this);
-                    if (findNearestVisibleChildByX(before, this) != findNearestVisibleChildByX(after, this)) {
-                        try {
-                            performHapticFeedback(android.view.HapticFeedbackConstants.TEXT_HANDLE_MOVE);
-                        } catch (Exception ignored) {}
+                if (Math.abs(x - downX) > slop) {
+                    AndroidUtilities.cancelRunOnUIThread(longPress);
+                }
+                if (onSlot) {
+                    final float dx = x - lastTouchX;
+                    lastTouchX = x;
+                    final float next = Math.max(0f, Math.min(lastIndex(), target + dx / tabWidth));
+                    moveTo(next, true);
+                    if (Math.round(next) != tickedIndex) {
+                        tickedIndex = Math.round(next);
+                        tick();
                     }
-                    moveCapsule(after);
-                    tugRaw = x - downX;
-                    applyTug();
+                    tugRaw += dx;
+                    invalidate();
                 }
                 return true;
             }
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
-                AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
-                if (longPressed || !pressed) {
+                AndroidUtilities.cancelRunOnUIThread(longPress);
+                final boolean cancelled = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
+                if (!touching) {
+                    if (longPressed && onSlot) {
+                        tugSpring.animateToFinalPosition(0f);
+                        glide(Math.max(0, selectedIndex()), false, null);
+                    }
                     longPressed = false;
                     return true;
                 }
-                pressed = false;
-                tugSpring.animateToFinalPosition(0f);
-                final boolean cancel = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
-                final View selected = findSelectedTab();
-                final View landed = cancel ? selected : findNearestVisibleChildByX(getSpringTarget(), this);
-                if (landed == null) {
-                    unpress();
+                touching = false;
+                if (onCircle) {
+                    if (!cancelled) {
+                        setFolded(false);
+                    }
                     return true;
                 }
-                final float cx = centerX(landed);
-                moveCapsule(cx);
-                if (cancel) {
-                    releaseWhenArrived(cx, null);
-                } else if (landed != selected) {
-                    // let the capsule travel before the (heavy) page switch starts
-                    releaseWhenArrived(cx, landed);
-                } else {
-                    releaseWhenArrived(cx, null);
-                    if (!dragging || Math.abs(x - downX) < tapSlop) {
-                        landed.performClick(); // re-tap: the page scrolls to top
+                final int selected = selectedIndex();
+                if (onSlot) {
+                    drain();
+                    tugSpring.animateToFinalPosition(0f);
+                    final int landed = cancelled ? Math.max(0, selected) : Math.max(0, Math.min(lastIndex(), Math.round(target)));
+                    // released on its own tab it still clicks: the page scrolls to the top
+                    if (landed == selected) {
+                        glide(landed, false, null);
+                        if (!cancelled) {
+                            shown.get(landed).performClick();
+                        }
+                    } else {
+                        glide(landed, false, shown.get(landed));
+                    }
+                } else if (!cancelled && (int) ((x - getPaddingLeft()) / tabWidth) == downIndex) {
+                    final GlassTabView tab = shown.get(downIndex);
+                    tab.bounce();
+                    if (downIndex == selected) {
+                        tab.performClick();
+                    } else {
+                        glide(downIndex, true, tab);
                     }
                 }
-                dragging = false;
                 return true;
             }
         }
-        return pressed;
+        return touching;
     }
 
-    /** Unpresses once the capsule is (nearly) at {@code targetX}, then optionally clicks {@code tab}. */
-    private void releaseWhenArrived(float targetX, @Nullable View tab) {
-        final long start = android.os.SystemClock.elapsedRealtime();
-        final boolean[] clicked = {false};
-        final Runnable[] check = new Runnable[1];
-        check[0] = () -> {
-            if (pressed) {
-                return; // a new gesture took over
-            }
-            final long waited = android.os.SystemClock.elapsedRealtime() - start;
-            final boolean arrived = Math.abs(capsuleX - targetX) < tabPitch() * 0.05f;
-            if (tab != null && !clicked[0] && (Math.abs(capsuleX - targetX) < tabPitch() * 0.3f || waited >= NAVIGATE_MAX_WAIT_MS)) {
-                clicked[0] = true;
-                tab.performClick();
-            }
-            if (arrived || waited >= 600) {
-                unpress();
-                if (tab != null && !clicked[0]) {
-                    tab.performClick();
-                }
-            } else {
-                postOnAnimation(check[0]);
-            }
-        };
-        postOnAnimation(check[0]);
+    private void tick() {
+        try {
+            performHapticFeedback(Build.VERSION.SDK_INT >= 34 ? HapticFeedbackConstants.SEGMENT_TICK : HapticFeedbackConstants.CLOCK_TICK);
+        } catch (Exception ignore) {}
     }
 
-    private void applyTug() {
-        final float width = getWidth();
-        if (width == 0f || tugRaw == 0f) {
-            tug = 0f;
-        } else {
-            final float fraction = Math.max(-1f, Math.min(1f, tugRaw / width));
-            tug = dp(TUG_DP) * Math.signum(fraction) * CubicBezierInterpolator.EASE_OUT.getInterpolation(Math.abs(fraction));
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        AndroidUtilities.cancelRunOnUIThread(longPress);
+        touching = false;
+    }
+
+    // ---- folding ----
+
+    private boolean folded;
+    private float fold;
+    private float scrolled;
+    private @Nullable ValueAnimator foldAnimator;
+    private @Nullable Runnable onFoldChanged;
+
+    public void setOnFoldChanged(@Nullable Runnable onFoldChanged) {
+        this.onFoldChanged = onFoldChanged;
+    }
+
+    public boolean isFolded() {
+        return folded;
+    }
+
+    /** A page behind the dock was scrolled; positive is towards its end. */
+    public void onPageScroll(int consumed, int unconsumed) {
+        if (folded && unconsumed < -1) {
+            setFolded(false); // pulled past the top
+            return;
         }
-        setTranslationX(tug);
-    }
-
-    private float tabPitch() {
-        final int n = getVisibleCount();
-        return n == 0 ? getWidth() : (getWidth() - getPaddingLeft() - getPaddingRight()) / (float) n;
-    }
-
-    private int getVisibleCount() {
-        int n = 0;
-        for (int i = 0; i < getChildCount(); i++) {
-            if (getChildAt(i).getVisibility() == View.VISIBLE) n++;
+        if (consumed == 0) {
+            return;
         }
-        return n;
+        if (Math.signum(scrolled) != Math.signum(consumed)) {
+            scrolled = 0;
+        }
+        scrolled += consumed;
+        if (!folded && scrolled >= dpf2(FOLD_AFTER_DP)) {
+            setFolded(true);
+        } else if (folded && scrolled <= -dpf2(UNFOLD_AFTER_DP)) {
+            setFolded(false);
+        }
+    }
+
+    public void setFolded(boolean folded) {
+        scrolled = 0;
+        if (this.folded == folded) {
+            return;
+        }
+        // folded, only the selected tab is within reach
+        if (folded && (touching || swiping || getVisibility() != VISIBLE || AndroidUtilities.isAccessibilityTouchExplorationEnabled())) {
+            return;
+        }
+        this.folded = folded;
+        if (foldAnimator != null) {
+            foldAnimator.cancel();
+        }
+        foldAnimator = ValueAnimator.ofFloat(fold, folded ? 1f : 0f);
+        foldAnimator.addUpdateListener(a -> {
+            fold = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        foldAnimator.setInterpolator(folded ? CRITICAL : SPRING);
+        foldAnimator.setDuration(folded ? COLLAPSE_MS : EXPAND_MS);
+        foldAnimator.start();
+        final int selected = selectedIndex();
+        if (selected >= 0) {
+            shown.get(selected).bounceIcon();
+        }
+        if (onFoldChanged != null) {
+            onFoldChanged.run();
+        }
+    }
+
+    private static final float OMEGA = 7.8f;
+
+    /** A critically damped spring over a fixed time: lands without passing the end. */
+    private static final TimeInterpolator CRITICAL = t -> t >= 1f ? 1f : critical(t) + (1f - critical(1f)) * t;
+    /** An underdamped one (0.74): passes it by about 3%. */
+    private static final TimeInterpolator SPRING = t -> t >= 1f ? 1f : spring(t) + (1f - spring(1f)) * t;
+
+    private static float critical(float t) {
+        return 1f - (1f + OMEGA * t) * (float) Math.exp(-OMEGA * t);
+    }
+
+    private static float spring(float t) {
+        final double zeta = 0.74, root = Math.sqrt(1 - zeta * zeta), w = OMEGA * root * t;
+        return (float) (1 - Math.exp(-zeta * OMEGA * t) * (Math.cos(w) + zeta / root * Math.sin(w)));
     }
 
     // ---- drawing ----
 
+    private final RectF lens = new RectF();
+    private final Path lensPath = new Path();
+    private final Path foldPath = new Path();
+    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint accentPaint = new Paint();
+    private int accentColor;
+    private int glassVersion = GlassConfig.version;
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        final View selected = findSelectedTab();
-        if (Float.isNaN(capsuleX) && selected != null) {
-            capsuleX = centerX(selected);
+        final int selected = selectedIndex();
+        if (Float.isNaN(value) && selected >= 0) {
+            value = target = selected;
         }
-        // follow layout changes (tabs appearing/disappearing) while idle
-        if (!pressed && !gestureActive && selected != null && !capsuleXSpring.isRunning() && pressProgress <= 0.001f) {
-            capsuleX = springTarget = centerX(selected);
+        if (glassVersion != GlassConfig.version) {
+            glassVersion = GlassConfig.version;
+            for (GlassTabView tab : shown) {
+                tab.updateColorsLottie();
+            }
         }
-        if (Float.isNaN(capsuleX)) {
+        if (Float.isNaN(value)) {
             super.dispatchDraw(canvas);
             return;
         }
-
         trackVelocity();
-        updateInk();
 
-        final float press = Math.max(0f, Math.min(1f, pressProgress));
-        final boolean dark = GlassTabView.isGlassDark(resourcesProvider);
-        final float tabHeight = getHeight() - getPaddingTop() - getPaddingBottom();
-        // the tab's own width, so the resting capsule never spills onto its neighbours
-        final float baseWidth = getInterpolatedWidthByX(capsuleX, this);
-        // longer and flatter the faster it travels, round again as it slows
-        final float v = velocity / 10f;
-        final float sx = capsuleScaleX / (1f - clamp(v * 0.75f, -0.2f, 0.2f));
-        final float sy = capsuleScaleY * (1f - clamp(v * 0.25f, -0.2f, 0.2f));
-        final float w = baseWidth * sx;
-        final float h = tabHeight * sy;
-        final float cy = getHeight() / 2f;
-        capsuleRect.set(capsuleX - w / 2f, cy - h / 2f, capsuleX + w / 2f, cy + h / 2f);
-        final float r = Math.min(w, h) / 2f;
-        capsulePath.rewind();
-        capsulePath.addRoundRect(capsuleRect, r, r, android.graphics.Path.Direction.CW);
-
-        // the pane lights up a little while held, with a glow following the capsule
-        if (press > 0.01f) {
-            glowPaint.setShader(new android.graphics.RadialGradient(capsuleX, cy, getHeight() * 1.5f,
-                Theme.multAlpha(0xFFFFFFFF, 0.16f * press), 0, android.graphics.Shader.TileMode.CLAMP));
-            final float m = dp(org.telegram.ui.DialogsActivity.MAIN_TABS_MARGIN);
-            final float dockR = (getHeight() - m * 2f) / 2f;
-            canvas.drawRoundRect(m, m, getWidth() - m, getHeight() - m, dockR, dockR, glowPaint);
+        final float held = clamp(press, 0f, 1f);
+        for (int i = 0; i < shown.size(); i++) {
+            shown.get(i).setEmphasis(1f - held);
         }
 
-        // 1. the bar's tabs, in their own ink — but not under the capsule: there only the
-        //    accent copy is drawn, otherwise the magnified copy and the original both show
-        canvas.save();
-        org.telegram.ui.Components.glass.LiquidGlassStyle.clipOut(canvas, capsulePath);
-        super.dispatchDraw(canvas);
-        canvas.restore();
+        final float m = dp(DialogsActivity.MAIN_TABS_MARGIN);
+        final float barWidth = getWidth() - m * 2f, barHeight = getHeight() - m * 2f, bottom = getHeight() - m;
+        final float p = clamp(fold, 0f, 1f);
+        final float rowHeight = lerp(barHeight, (float) dp(FOLDED_HEIGHT_DP), fold);
+        final float surfaceWidth = Math.min(barWidth, lerp(barWidth, rowHeight, fold));
+        final float top = bottom - rowHeight, cy = bottom - rowHeight / 2f;
 
-        // 2. capsule shadow (0.35 at rest, 1 held) and wash (0.8, clearing to 0.2 when held)
-        shadowPaint.setColor(0);
-        shadowPaint.setShadowLayer(dp(8), 0, dp(2), Theme.multAlpha(0x40000000, lerp(0.35f, 1f, press)));
-        canvas.save();
-        org.telegram.ui.Components.glass.LiquidGlassStyle.clipOut(canvas, capsulePath);
-        canvas.drawRoundRect(capsuleRect, r, r, shadowPaint);
-        canvas.restore();
-        // near-opaque at rest so the plain label under the capsule doesn't ghost through the accent copy
-        washPaint.setColor(Theme.multAlpha(dark ? 0xFF1C1B1C : 0xFFF2F2F2, 0.94f * (1f - 0.75f * press)));
-        canvas.drawRoundRect(capsuleRect, r, r, washPaint);
-
-        // 3. through the glass: every tab in the accent ink, magnified as the capsule is held
-        final int accent = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        accentLayerPaint.setColorFilter(new android.graphics.PorterDuffColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN));
-        canvas.save();
-        canvas.clipPath(capsulePath);
-        canvas.saveLayer(capsuleRect, accentLayerPaint);
-        final float magnify = lerp(1f, PRESSED_TAB_SCALE, press);
-        canvas.scale(magnify, magnify, capsuleX, cy);
-        // photos (the profile avatar) are not tinted: they are drawn as they are, below
-        GlassTabView.liquidDrawMode = GlassTabView.DRAW_NO_AVATAR;
-        super.dispatchDraw(canvas);
-        GlassTabView.liquidDrawMode = GlassTabView.DRAW_ALL;
-        canvas.restore();
-        if (hasAvatarTab()) {
-            canvas.save();
-            canvas.scale(magnify, magnify, capsuleX, cy);
-            GlassTabView.liquidDrawMode = GlassTabView.DRAW_AVATAR_ONLY;
-            super.dispatchDraw(canvas);
-            GlassTabView.liquidDrawMode = GlassTabView.DRAW_ALL;
-            canvas.restore();
+        if (glass != null) {
+            glass.setBounds(Math.round(m) - glassPadding, Math.round(top) - glassPadding,
+                Math.round(m + surfaceWidth) + glassPadding, Math.round(bottom) + glassPadding);
+            if (glassRadius != rowHeight / 2f) {
+                glassRadius = rowHeight / 2f;
+                glass.setRadius(glassRadius);
+            }
+            glass.draw(canvas);
         }
-        // inner shadow while held
-        if (press > 0.01f) {
-            rimPaint.setShader(null);
-            rimPaint.setStrokeWidth(dp(8) * press);
-            rimPaint.setColor(Theme.multAlpha(0x22000000, press));
-            rimPaint.setMaskFilter(new android.graphics.BlurMaskFilter(dp(8) * press, android.graphics.BlurMaskFilter.Blur.NORMAL));
-            canvas.drawRoundRect(capsuleRect, r, r, rimPaint);
-            rimPaint.setMaskFilter(null);
+
+        final float groupAlpha = clamp(1f - p * 3f, 0f, 1f);
+        if (p == 0f && groupAlpha == 1f) {
+            drawGroup(canvas);
+        } else if (groupAlpha > 0f) {
+            foldPath.rewind();
+            foldPath.addRoundRect(m, top, m + surfaceWidth, bottom, rowHeight / 2f, rowHeight / 2f, Path.Direction.CW);
+            final int save = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * groupAlpha));
+            canvas.clipPath(foldPath);
+            final float s = 1f - (1f - GLYPH_FOLD_SCALE) * Math.min(p * 3f, 1f);
+            canvas.translate(0, cy - (m + barHeight / 2f));
+            canvas.scale(s, s, m, m + barHeight / 2f);
+            drawGroup(canvas);
+            canvas.restoreToCount(save);
         }
-        canvas.restore();
+        if (p > 0f && selected >= 0) {
+            final float from = getPaddingLeft() + tabWidth() * (selected + 0.5f);
+            final float cx = lerp(from, m + rowHeight / 2f, p);
+            shown.get(selected).drawFolded(canvas, cx, cy, p, lerp(GLYPH_FOLD_SCALE, 1f, p));
+        }
 
-        // 4. specular highlight (white, lit from 45deg; 0.5 at rest -> 1 held)
-        drawHighlight(canvas, capsuleRect, r, lerp(0.5f, 1f, press));
-
-        if (pressed || press > 0.001f || capsuleXSpring.isRunning() || Math.abs(velocity) > 0.01f) {
+        if (touching && onSlot || held > 0.001f || velocity != 0f || velocityRate != 0f) {
             invalidate();
         }
     }
 
-    private boolean hasAvatarTab() {
-        for (int i = 0; i < getChildCount(); i++) {
-            final View child = getChildAt(i);
-            if (child instanceof GlassTabView && child.getVisibility() == View.VISIBLE && ((GlassTabView) child).hasAvatar()) {
-                return true;
-            }
+    private float glassRadius = -1f;
+
+    /** The tabs with their slot, in the coordinates of the open bar. */
+    private void drawGroup(Canvas canvas) {
+        final float tug = tugOffset();
+        final boolean dark = GlassTabView.isGlassDark(resourcesProvider);
+        final float tabWidth = tabWidth();
+        final float slotHeight = getHeight() - getPaddingTop() - getPaddingBottom();
+        final float cx = slotCenter(), cy = getPaddingTop() + slotHeight / 2f;
+        final float held = clamp(press, 0f, 1f);
+
+        canvas.save();
+        canvas.translate(tug, 0);
+        if (held <= 0.001f) {
+            lens.set(cx - tabWidth / 2f, cy - slotHeight / 2f, cx + tabWidth / 2f, cy + slotHeight / 2f);
+            fillPaint.setColor(GlassConfig.puckFill(dark));
+            canvas.drawRoundRect(lens, slotHeight / 2f, slotHeight / 2f, fillPaint);
+            super.dispatchDraw(canvas);
+            canvas.restore();
+            return;
         }
-        return false;
+
+        // pulled along, the drop stretches and thins by about the same volume
+        final float stretch = clamp(Math.abs(velocity / 10f) * 0.5f, 0f, 0.16f);
+        final float w = tabWidth * scaleX * (1f + stretch), h = slotHeight * scaleY * (1f - stretch * 0.6f);
+        final float r = Math.min(w, h) / 2f;
+        lens.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
+        lensPath.rewind();
+        lensPath.addRoundRect(lens, r, r, Path.Direction.CW);
+
+        final int accent = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
+        if (accentColor != accent) {
+            accentColor = accent;
+            accentPaint.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
+        }
+
+        final boolean refracts = GlassConfig.shaders() && glass != null && GlassConfig.dock()
+            && GlassConfig.style == GlassConfig.STYLE_LIQUID && canvas.isHardwareAccelerated();
+        if (refracts) {
+            super.dispatchDraw(canvas);
+        } else {
+            // nothing hides the tabs under a drop that cannot show the page: they are left out
+            canvas.save();
+            LiquidGlassStyle.clipOut(canvas, lensPath);
+            super.dispatchDraw(canvas);
+            canvas.restore();
+        }
+
+        canvas.save();
+        LiquidGlassStyle.clipOut(canvas, lensPath);
+        shadowPaint.setColor(0xFF000000);
+        shadowPaint.setShadowLayer(dp(24), 0, dp(4), Theme.multAlpha(0xFF000000, 0.06f * held));
+        shadowPaint.setAlpha(Math.round(255 * 0.06f * held));
+        canvas.drawRoundRect(lens, r, r, shadowPaint);
+        canvas.restore();
+
+        final float magnify = lerp(1f, LENS_MAGNIFY, held);
+        if (refracts && Build.VERSION.SDK_INT >= 33) {
+            drawLens(canvas, cx, cy, w, h, held, tug, magnify, dark);
+        } else {
+            canvas.save();
+            canvas.clipPath(lensPath);
+            drawFilms(canvas, held, dark);
+            drawLitTabs(canvas, magnify);
+            canvas.restore();
+            rimPaint.setMaskFilter(null);
+            rimPaint.setStrokeWidth(dpf2(0.75f));
+            rimPaint.setColor(Theme.multAlpha(GlassConfig.rimColor(), 0.35f * held));
+            canvas.drawRoundRect(lens, r, r, rimPaint);
+        }
+
+        // the edge's own shade
+        canvas.save();
+        canvas.clipPath(lensPath);
+        rimPaint.setStrokeWidth(dp(8) * held);
+        rimPaint.setColor(Theme.multAlpha(0xFF000000, 0.18f * held * 0.5f));
+        rimPaint.setMaskFilter(new BlurMaskFilter(Math.max(0.5f, dp(8) * held), BlurMaskFilter.Blur.NORMAL));
+        canvas.drawRoundRect(lens, r, r, rimPaint);
+        rimPaint.setMaskFilter(null);
+        canvas.restore();
+        canvas.restore();
+    }
+
+    private void drawFilms(Canvas canvas, float held, boolean dark) {
+        fillPaint.setColor(Theme.multAlpha(GlassConfig.puckFill(dark), 1f - held));
+        canvas.drawRect(lens, fillPaint);
+        fillPaint.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.04f : 0.10f) * held));
+        canvas.drawRect(lens, fillPaint);
+    }
+
+    /** The tabs once more, in the accent: what the drop shows. */
+    private void drawLitTabs(Canvas canvas, float magnify) {
+        for (int i = 0; i < shown.size(); i++) {
+            final GlassTabView tab = shown.get(i);
+            final float x = tab.getX(), y = tab.getY();
+            if (x + tab.getWidth() * 1.3f < lens.left || x - tab.getWidth() * 0.3f > lens.right) {
+                continue;
+            }
+            final float s = magnify * tab.getScaleX();
+            canvas.save();
+            canvas.translate(x, y);
+            canvas.scale(s, s, tab.getWidth() / 2f, tab.getHeight() / 2f);
+            tab.drawLit(canvas, accentPaint);
+            canvas.restore();
+        }
+    }
+
+    private RenderNode lensNode, glyphNode;
+    private LiquidGlassEffect lensEffect, glyphEffect;
+    private LiquidGlassEffect.Optics lensOptics, glyphOptics;
+    private RenderEffect lensBlur;
+    private float lensBlurRadius = -1f;
+
+    @RequiresApi(api = 33)
+    private void drawLens(Canvas canvas, float cx, float cy, float w, float h, float held, float tug, float magnify, boolean dark) {
+        if (lensNode == null) {
+            lensNode = new RenderNode("dockLens");
+            glyphNode = new RenderNode("dockGlyphs");
+            lensEffect = new LiquidGlassEffect(lensNode);
+            glyphEffect = new LiquidGlassEffect(glyphNode);
+            lensOptics = new LiquidGlassEffect.Optics();
+            glyphOptics = new LiquidGlassEffect.Optics();
+        }
+        // one size for the whole gesture, so a drag does not reallocate the buffers every frame
+        final int nodeWidth = (int) Math.ceil(tabWidth() * LENS_WIDTH * 1.3f);
+        final int nodeHeight = (int) Math.ceil((getHeight() - getPaddingTop() - getPaddingBottom()) * LENS_HEIGHT * 1.15f);
+        final int left = (int) Math.floor(cx - nodeWidth / 2f), top = (int) Math.floor(cy - nodeHeight / 2f);
+
+        lensNode.setPosition(0, 0, nodeWidth, nodeHeight);
+        RecordingCanvas c = lensNode.beginRecording(nodeWidth, nodeHeight);
+        // the page, and over it the bar as it stands; neither is tugged along with the tabs
+        c.translate(-left - tug, -top);
+        final float ox = glass.getSourceOffsetX(), oy = glass.getSourceOffsetY();
+        c.save();
+        c.translate(-ox, -oy);
+        glass.getSource().draw(c, left + tug + ox, top + oy, left + tug + ox + nodeWidth, top + oy + nodeHeight);
+        c.restore();
+        glass.draw(c);
+        lensNode.endRecording();
+
+        final float depth = GlassConfig.lensHeightRatio(), pull = GlassConfig.lensAmountRatio();
+        lensOptics.lensHeight = dpf2(LENS_EDGE_DP) * depth * held;
+        lensOptics.lensAmount = dpf2(LENS_BEND_DP) * pull * held;
+        lensOptics.dispersion = GlassConfig.chromaticAberration ? 0.8f : 0.25f;
+        lensOptics.saturation = 1.5f;
+        lensOptics.rim = Theme.multAlpha(GlassConfig.rimColor(), 0.5f * clamp(LENS_RIM_ALPHA * GlassConfig.rimRatio() * held, 0f, 1f));
+        lensOptics.rimWidth = dpf2(0.75f);
+        final float blur = Math.round(dpf2(8f) * (1f - held));
+        if (blur != lensBlurRadius) {
+            lensBlurRadius = blur;
+            lensBlur = blur < 1f ? null : RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP);
+        }
+        final float r = Math.min(w, h) / 2f;
+        lensEffect.update(cx - left, cy - top, w, h, r, r, r, r, lensOptics, lensBlur);
+
+        glyphNode.setPosition(0, 0, nodeWidth, nodeHeight);
+        c = glyphNode.beginRecording(nodeWidth, nodeHeight);
+        c.translate(-left, -top);
+        drawLitTabs(c, magnify);
+        glyphNode.endRecording();
+        // bent less than the glass around them: never enough to fold a label back on itself
+        glyphOptics.lensHeight = lensOptics.lensHeight;
+        glyphOptics.lensAmount = dpf2(GLYPH_BEND_DP) * pull * held;
+        glyphEffect.update(cx - left, cy - top, w, h, r, r, r, r, glyphOptics, null);
+
+        canvas.save();
+        canvas.clipPath(lensPath);
+        canvas.save();
+        canvas.translate(left, top);
+        canvas.drawRenderNode(lensNode);
+        canvas.restore();
+        drawFilms(canvas, held, dark);
+        canvas.translate(left, top);
+        canvas.drawRenderNode(glyphNode);
+        canvas.restore();
+    }
+
+    /** A drag tugs the tabs a little way along. */
+    private float tugOffset() {
+        if (tugRaw == 0f || getWidth() == 0) {
+            return 0f;
+        }
+        final float f = clamp(tugRaw / getWidth(), -1f, 1f);
+        return dpf2(TUG_DP) * Math.signum(f) * CubicBezierInterpolator.EASE_OUT.getInterpolation(Math.abs(f));
     }
 
     private void trackVelocity() {
         final long now = System.nanoTime();
-        final float pitch = Math.max(1f, tabPitch());
-        if (!Float.isNaN(lastX) && lastFrameNanos != 0) {
-            final float dt = Math.max(1e-3f, Math.min(1f / 30f, (now - lastFrameNanos) / 1e9f));
-            final float raw = (capsuleX - lastX) / pitch / dt;
-            // eased towards the raw figure at the rate a 300-stiffness spring would
-            velocity += (raw - velocity) * (1f - (float) Math.exp(-dt * 17f));
-            if (Math.abs(velocity) < 0.01f && Math.abs(raw) < 0.01f) {
-                velocity = 0f;
+        if (!Float.isNaN(lastValue) && lastFrameNanos != 0) {
+            final float dt = clamp((now - lastFrameNanos) / 1e9f, 1e-3f, 1f / 30f);
+            final float raw = (value - lastValue) / dt / Math.max(1, lastIndex());
+            velocityRate += ((raw - velocity) * 300f - velocityRate * 2f * 0.5f * (float) Math.sqrt(300f)) * dt;
+            velocity += velocityRate * dt;
+            if (raw == 0f && Math.abs(velocity) < 0.01f && Math.abs(velocityRate) < 0.1f) {
+                velocity = velocityRate = 0f;
             }
         }
-        lastX = capsuleX;
+        lastValue = value;
         lastFrameNanos = now;
     }
 
-    /** The lit tab is the one the capsule is over, not the route. */
-    private void updateInk() {
-        final View under = findNearestVisibleChildByX(capsuleX, this);
-        if (under != inkTab) {
-            final boolean animated = inkTab != null;
-            for (int i = 0; i < getChildCount(); i++) {
-                final View child = getChildAt(i);
-                if (child instanceof GlassTabView) {
-                    ((GlassTabView) child).setInk(child == under, animated);
-                }
-            }
-            inkTab = under;
-        }
-    }
-
-    private void drawHighlight(Canvas canvas, android.graphics.RectF rect, float r, float alpha) {
-        final float stroke = AndroidUtilities.dpf2(1f);
-        rimPaint.setStrokeWidth(stroke);
-        rimPaint.setColor(0xFFFFFFFF);
-        rimPaint.setShader(new android.graphics.LinearGradient(
-            rect.left, rect.top, rect.right, rect.bottom,
-            new int[] {
-                Theme.multAlpha(0xFFFFFFFF, 0.5f * alpha),
-                Theme.multAlpha(0xFFFFFFFF, 0.04f * alpha),
-                Theme.multAlpha(0xFFFFFFFF, 0.04f * alpha),
-                Theme.multAlpha(0xFFFFFFFF, 0.5f * alpha)
-            },
-            new float[] {0f, 0.35f, 0.65f, 1f},
-            android.graphics.Shader.TileMode.CLAMP));
-        final float inset = stroke / 2f;
-        rect.inset(inset, inset);
-        canvas.drawRoundRect(rect, r - inset, r - inset, rimPaint);
-        rect.inset(-inset, -inset);
-        rimPaint.setShader(null);
-    }
-
     private static float clamp(float v, float min, float max) {
-        return v < min ? min : (v > max ? max : v);
-    }
-
-    @Override
-    public void setScaleY(float scaleY) {
-        super.setScaleY(scaleY);
-        checkLayerType();
-    }
-
-    @Override
-    public void setScaleX(float scaleX) {
-        super.setScaleX(scaleX);
-        checkLayerType();
-    }
-
-    private void checkLayerType() {
-        final int layerType = Math.abs(getScaleX() - 1f) < 0.0001f && Math.abs(getScaleY() - 1f) < 0.0001f ?
-            View.LAYER_TYPE_NONE : View.LAYER_TYPE_HARDWARE;
-        if (getLayerType() != layerType) {
-            setLayerType(layerType, null);
-            invalidate();
-        }
-    }
-
-    // ---- geometry helpers ----
-
-    private static float centerX(View v) {
-        return v.getX() + v.getWidth() * 0.5f;
-    }
-
-    public static View findChildUnder(ViewGroup parent, float x, float y) {
-        for (int i = parent.getChildCount() - 1; i >= 0; i--) {
-            View child = parent.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE) continue;
-            if (x >= child.getLeft() && x <= child.getRight() && y >= child.getTop() && y <= child.getBottom()) {
-                return child;
-            }
-        }
-        return null;
-    }
-
-    private static float clampXToChildrenCenters(float x, ViewGroup parent) {
-        float min = Float.MAX_VALUE, max = -Float.MAX_VALUE;
-        boolean found = false;
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View view = parent.getChildAt(i);
-            if (view == null || view.getVisibility() != View.VISIBLE) continue;
-            float c = centerX(view);
-            min = Math.min(min, c);
-            max = Math.max(max, c);
-            found = true;
-        }
-        if (!found) return x;
-        return Math.max(min, Math.min(max, x));
-    }
-
-    @Nullable
-    private static View findNearestVisibleChildByX(float x, ViewGroup parent) {
-        View nearest = null;
-        float nearestDistance = Float.MAX_VALUE;
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View view = parent.getChildAt(i);
-            if (view == null || view.getVisibility() != View.VISIBLE) continue;
-            float distance = Math.abs(centerX(view) - x);
-            if (distance < nearestDistance) {
-                nearestDistance = distance;
-                nearest = view;
-            }
-        }
-        return nearest;
-    }
-
-    private static float getInterpolatedWidthByX(float x, ViewGroup parent) {
-        View left = null, right = null;
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View view = parent.getChildAt(i);
-            if (view == null || view.getVisibility() != View.VISIBLE) continue;
-            float c = centerX(view);
-            if (c <= x && (left == null || c > centerX(left))) left = view;
-            if (c >= x && (right == null || c < centerX(right))) right = view;
-        }
-        if (left == null && right == null) return 0f;
-        if (left == null) return right.getWidth();
-        if (right == null || left == right) return left.getWidth();
-        float lx = centerX(left), rx = centerX(right);
-        if (lx == rx) return left.getWidth();
-        return lerp(left.getWidth(), right.getWidth(), (x - lx) / (rx - lx));
+        return v < min ? min : Math.min(v, max);
     }
 }

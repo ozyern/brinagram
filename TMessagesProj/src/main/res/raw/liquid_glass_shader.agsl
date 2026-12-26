@@ -1,26 +1,24 @@
-// BrinaGram liquid glass.
-// Lens / dispersion / highlight math ported from Kyant0/AndroidLiquidGlass (Apache-2.0, Copyright 2025 Kyant).
+// Brinagram liquid glass: the lens, legibility, film and lit edge of one rounded surface.
+// Lens, dispersion and highlight math from Kyant0/backdrop (Apache-2.0, Copyright 2025 Kyant), as
+// tuned in Exhale (GPL-3.0).
 
 uniform shader img;
 
-uniform float2 resolution;
 uniform float2 center;
 uniform float2 size;            // half size of the glass rect
-uniform float4 radius;          // (rightBottom, rightTop, leftBottom, leftTop)
-uniform float thickness;        // refraction height (px)
-uniform float refract_index;
-uniform float refract_intensity;
-uniform float4 foreground_color_premultiplied;
-uniform float dispersion;       // 0..1 chromatic aberration
-uniform float highlight;        // 0..1 specular rim strength
-uniform float rim_width;        // px
-uniform float saturation;       // vibrancy, 1 = unchanged
+uniform float4 radius;          // (leftTop, rightTop, rightBottom, leftBottom)
+uniform float2 lens;            // refraction height and amount, px
+uniform float depth;            // 1: the bend also leans to the middle
+uniform float dispersion;       // chromatic aberration, 0 = none
+uniform float saturation;       // 1 = unchanged
+uniform float legibility;       // > 0 dims glare (dark glass), < 0 lifts shade (light glass)
+uniform float4 film;            // premultiplied tint
+uniform float4 rim;             // color of the lit edge, opacity in a (not premultiplied)
+uniform float2 rim_shape;       // width px, falloff
 
 float radiusAt(float2 p) {
-    if (p.x >= 0.0) {
-        return p.y >= 0.0 ? radius.x : radius.y;
-    }
-    return p.y >= 0.0 ? radius.z : radius.w;
+    if (p.x >= 0.0) return p.y <= 0.0 ? radius.y : radius.z;
+    return p.y <= 0.0 ? radius.x : radius.w;
 }
 
 float sdRoundedRect(float2 p, float2 halfSize, float r) {
@@ -37,66 +35,47 @@ float2 gradSdRoundedRect(float2 p, float2 halfSize, float r) {
     return sign(p) * float2(gx, 1.0 - gx);
 }
 
-float circleMap(float x) {
-    return 1.0 - sqrt(max(1.0 - x * x, 0.0));
+half4 settle(half4 c) {
+    float l = dot(float3(c.rgb), float3(0.2126, 0.7152, 0.0722));
+    if (legibility >= 0.0) return half4(c.rgb * half(1.0 - legibility * smoothstep(0.3, 0.9, l)), c.a);
+    return half4(mix(c.rgb, half3(c.a), half(-legibility * (1.0 - smoothstep(0.15, 0.75, l)))), c.a);
 }
 
-half3 vibrancy(half3 c) {
-    half l = dot(c, half3(0.213, 0.715, 0.072));
-    return clamp(mix(half3(l), c, half(saturation)), 0.0, 1.0);
-}
+half4 main(float2 coord) {
+    float2 p = coord - center;
+    float minHalf = min(size.x, size.y);
+    float r = min(radiusAt(p), minHalf);
+    float inside = max(-sdRoundedRect(p, size, r), 0.0);
+    float2 grad = gradSdRoundedRect(p, size, min(r * 1.5, minHalf));
 
-half4 sampleLens(float2 coord, float2 offset, float2 p, float2 halfSize) {
-    if (dispersion <= 0.0) {
-        return img.eval(coord + offset);
-    }
-    float k = dispersion * (p.x * p.y) / max(halfSize.x * halfSize.y, 1.0);
-    float2 dc = offset * k;
-    float2 base = coord + offset;
-    half4 c = half4(0.0);
-    half4 s;
-    s = img.eval(base + dc);                  c.r += s.r / 3.5;                    c.a += s.a / 7.0;
-    s = img.eval(base + dc * (2.0 / 3.0));    c.r += s.r / 3.5; c.g += s.g / 7.0;  c.a += s.a / 7.0;
-    s = img.eval(base + dc * (1.0 / 3.0));    c.r += s.r / 3.5; c.g += s.g / 3.5;  c.a += s.a / 7.0;
-    s = img.eval(base);                       c.g += s.g / 3.5;                    c.a += s.a / 7.0;
-    s = img.eval(base - dc * (1.0 / 3.0));    c.g += s.g / 3.5; c.b += s.b / 3.0;  c.a += s.a / 7.0;
-    s = img.eval(base - dc * (2.0 / 3.0));    c.b += s.b / 3.0;                    c.a += s.a / 7.0;
-    s = img.eval(base - dc);                  c.r += s.r / 7.0; c.b += s.b / 3.0;  c.a += s.a / 7.0;
-    return c;
-}
-
-half4 main(in float2 fragCoord) {
-    float2 p = fragCoord - center;
-    float r = min(radiusAt(p), min(size.x, size.y));
-    float sd = sdRoundedRect(p, size, r);
-
-    half4 content;
-    float2 grad = float2(0.0);
-    bool inEdge = sd < 0.0 && -sd < thickness;
-
-    if (inEdge) {
-        float amount = thickness * refract_intensity * 4.0 * (refract_index - 1.0);
-        float d = circleMap(1.0 - (-sd) / thickness) * amount;
-        float gradRadius = min(r * 1.5, min(size.x, size.y));
-        grad = normalize(gradSdRoundedRect(p, size, gradRadius) + 0.25 * normalize(p + float2(0.0001)));
-        content = sampleLens(fragCoord, -d * grad, p, size);
+    half4 c;
+    if (lens.x > 0.5 && inside < lens.x) {
+        float x = 1.0 - inside / lens.x;
+        float bend = (1.0 - sqrt(max(1.0 - x * x, 0.0))) * lens.y;
+        float2 pull = depth > 0.5 ? normalize(grad + normalize(p + float2(0.0001)) + float2(0.0001)) : grad;
+        float2 at = coord - bend * pull;
+        c = img.eval(at);
+        if (dispersion > 0.0) {
+            float2 split = bend * pull * dispersion * (p.x * p.y) / max(size.x * size.y, 1.0);
+            c.r = img.eval(at - split).r;
+            c.b = img.eval(at + split).b;
+        }
     } else {
-        content = img.eval(fragCoord);
+        c = img.eval(coord);
     }
-    content.rgb = vibrancy(content.rgb);
-
-    half4 color = half4(foreground_color_premultiplied) + content * (1.0 - half(foreground_color_premultiplied.a));
-
-    if (highlight > 0.0 && sd < 0.0) {
-        float gradRadius = min(r * 1.5, min(size.x, size.y));
-        float2 n = gradSdRoundedRect(p, size, gradRadius);
-        // light from top-left (45deg) and a weaker bounce from bottom-right
-        float lit = dot(n, normalize(float2(-1.0, -1.0)));
-        float spec = lit > 0.0 ? lit : -lit * 0.55;
-        float rim = 1.0 - smoothstep(0.0, rim_width, -sd);
-        float glow = 1.0 - smoothstep(0.0, thickness * 1.6, -sd);
-        float a = highlight * (rim * (0.35 + 0.65 * spec) * 0.75 + glow * glow * spec * 0.14);
-        color.rgb = min(color.rgb + half3(a) * color.a, half3(1.0));
+    if (saturation != 1.0) {
+        half l = dot(c.rgb, half3(0.213, 0.715, 0.072));
+        c.rgb = clamp(mix(half3(l), c.rgb, half(saturation)), half3(0.0), half3(c.a));
     }
-    return color;
+    if (legibility != 0.0) c = settle(c);
+    c = half4(film) + c * half(1.0 - film.a);
+
+    if (rim.a > 0.0) {
+        // light from the top left, its reflection at the bottom right
+        float facing = pow(abs(dot(grad, float2(0.7071, 0.7071))), rim_shape.y);
+        float line = 1.0 - smoothstep(rim_shape.x * 0.4, rim_shape.x * 1.6, inside);
+        half a = half(rim.a * facing * line);
+        c = half4(min(c.rgb + half3(rim.rgb) * a, half3(1.0)), max(c.a, a));
+    }
+    return c;
 }

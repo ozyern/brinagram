@@ -15,5 +15,12 @@ dispersion and highlight math adapted from AndroidLiquidGlass
 licensed under the Apache License, Version 2.0:
 https://www.apache.org/licenses/LICENSE-2.0
 
+The liquid glass material and its settings (ui/Components/glass, the two
+liquid_*_shader.agsl files) and the dock (ui/MainTabsLayout.java) are ported
+from Exhale, Copyright (C) 2026 ozyern, which includes work of the Convx
+Project, Copyright (C) 2026; both under the GNU General Public License,
+version 3. The dock's selector follows the Backdrop catalog by Kyant
+(AndroidLiquidGlass, Apache License 2.0, as above).
+
 Brinagram uses its own Telegram API credentials (api_id). It is an
 unofficial client and is not affiliated with Telegram.
