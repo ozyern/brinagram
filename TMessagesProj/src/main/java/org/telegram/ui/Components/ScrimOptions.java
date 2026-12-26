@@ -157,7 +157,7 @@ public class ScrimOptions extends Dialog {
         windowView.addView(containerView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
         iBlur3SourceBitmap = new BlurredBackgroundSourceBitmap();
-        iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceBitmap);
+        iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceBitmap).withMenuLens();
         iBlur3Factory.setSourceRootView(new ViewPositionWatcher(windowView), windowView);
 
         ViewCompat.setOnApplyWindowInsetsListener(windowView, new OnApplyWindowInsetsListener() {

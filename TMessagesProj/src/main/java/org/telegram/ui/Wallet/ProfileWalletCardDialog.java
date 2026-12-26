@@ -223,7 +223,7 @@ public class ProfileWalletCardDialog extends Dialog {
         stickers = new WalletGiftStickers(fragment, card, profileCard);
         root.addView(stickers, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
-        buttonBlurFactory = new BlurredBackgroundDrawableViewFactory(buttonBlur);
+        buttonBlurFactory = new BlurredBackgroundDrawableViewFactory(buttonBlur).withLens();
         buttonBlurFactory.setSourceRootView(new ViewPositionWatcher(root), root);
         sendPill = new ProfileActivity.Button2(getContext());
         BlurredBackgroundDrawable background = buttonBlurFactory.create(sendPill,

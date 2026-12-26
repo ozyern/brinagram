@@ -34,6 +34,9 @@ import androidx.annotation.Keep;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.glass.GlassConfig;
+import org.telegram.ui.Components.glass.GlassDrop;
+import org.telegram.ui.Components.glass.GlassTabView;
 import org.telegram.ui.Cells.BaseCell;
 
 import me.vkryl.android.animator.BoolAnimator;
@@ -222,8 +225,14 @@ public class Switch extends View {
         return super.verifyDrawable(who) || rippleDrawable != null && who == rippleDrawable;
     }
 
-    private static final float IOS_TRACK_RATIO = 51f / 31f;
-    private final android.graphics.Paint thumbShadowPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    /** The track and thumb of Exhale's glass toggle, as far as a 37dp wide view allows. */
+    private static final float TRACK_RATIO = 64f / 28f;
+    private static final float THUMB_SHARE = 40f / 64f;
+
+    private final GlassDrop drop = new GlassDrop();
+    private final RectF thumbRect = new RectF();
+    private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Runnable drawTrack = () -> drop.canvas().drawRoundRect(rectF, rectF.height() / 2f, rectF.height() / 2f, trackPaint);
 
     /**
      * Uses iOS system colors for the standard switch color keys (green when on, translucent gray
@@ -397,12 +406,14 @@ public class Switch extends View {
         }
 
         // iOS proportions: pill track (51:31) with an inset white thumb.
-        final float trackHeight = Math.min(AndroidUtilities.dpf2(22), getMeasuredHeight());
-        final float trackWidth = Math.min(getMeasuredWidth(), trackHeight * IOS_TRACK_RATIO);
-        final float thumbRadius = trackHeight / 2f - AndroidUtilities.dpf2(1.75f);
+        final float trackHeight = Math.min(AndroidUtilities.dpf2(20), getMeasuredHeight());
+        final float trackWidth = Math.min(getMeasuredWidth(), trackHeight * TRACK_RATIO);
+        final float thumbInset = AndroidUtilities.dpf2(1.75f);
+        final float thumbHeight = trackHeight - thumbInset * 2f;
+        final float thumbWidth = trackWidth * THUMB_SHARE;
         int x = (int) ((getMeasuredWidth() - trackWidth) / 2);
         float y = (getMeasuredHeight() - trackHeight) / 2;
-        int tx = (int) (x + trackHeight / 2f + (trackWidth - trackHeight) * progress);
+        int tx = (int) (x + thumbInset + thumbWidth / 2f + (trackWidth - thumbInset * 2f - thumbWidth) * progress);
         int ty = getMeasuredHeight() / 2;
 
 
@@ -468,6 +479,9 @@ public class Switch extends View {
 
             rectF.set(x, y, x + trackWidth, y + trackHeight);
             canvasToDraw.drawRoundRect(rectF, trackHeight / 2f, trackHeight / 2f, paint);
+            if (a == 0) {
+                trackPaint.setColor(color);
+            }
 
             if (a == 0 && rippleDrawable != null) {
                 rippleDrawable.setBounds(tx - AndroidUtilities.dp(18), ty - AndroidUtilities.dp(18), tx + AndroidUtilities.dp(18), ty + AndroidUtilities.dp(18));
@@ -515,17 +529,11 @@ public class Switch extends View {
             paint.setColor(((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff));
 
             final int thumbColor = paint.getColor();
-            thumbShadowPaint.setColor(Theme.multAlpha(0x26000000, Color.alpha(thumbColor) / 255f));
-            // the thumb stretches like a drop of liquid while it travels
-            final float thumbStretch = checkAnimator != null ? AndroidUtilities.dpf2(5f) * 4f * progress * (1f - progress) : 0f;
-            final float thumbSquash = thumbStretch * 0.12f;
-            AndroidUtilities.rectTmp.set(tx - thumbRadius - thumbStretch / 2f, ty - thumbRadius + thumbSquash, tx + thumbRadius + thumbStretch / 2f, ty + thumbRadius - thumbSquash);
-            final float thumbCorner = AndroidUtilities.rectTmp.height() / 2f;
-            AndroidUtilities.rectTmp.offset(0, AndroidUtilities.dpf2(1f));
-            canvasToDraw.drawRoundRect(AndroidUtilities.rectTmp, thumbCorner, thumbCorner, thumbShadowPaint);
-            AndroidUtilities.rectTmp.offset(0, -AndroidUtilities.dpf2(1f));
-            paint.setColor(thumbColor);
-            canvasToDraw.drawRoundRect(AndroidUtilities.rectTmp, thumbCorner, thumbCorner, paint);
+            // on its way across, the thumb is a drop of glass; it sets again where it stops
+            final float glass = a == 0 && GlassConfig.enabled() && GlassConfig.barsEnabled ? 4f * progress * (1f - progress) : 0f;
+            final float w = thumbWidth * (1f + 0.2f * glass), h = thumbHeight * (1f + 0.4f * glass);
+            thumbRect.set(tx - w / 2f, getMeasuredHeight() / 2f - h / 2f, tx + w / 2f, getMeasuredHeight() / 2f + h / 2f);
+            drop.drawThumb(canvasToDraw, thumbRect, thumbColor, glass, GlassTabView.isGlassDark(resourcesProvider), drawTrack);
 
             if (a == 0) {
                 if (iconDrawable != null) {

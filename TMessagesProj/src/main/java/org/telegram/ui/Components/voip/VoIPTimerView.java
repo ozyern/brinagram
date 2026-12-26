@@ -38,7 +38,8 @@ public class VoIPTimerView extends View {
 
     public VoIPTimerView(Context context) {
         super(context);
-        textPaint.setTextSize(AndroidUtilities.dp(15));
+        textPaint.setTextSize(AndroidUtilities.dp(20));
+        textPaint.setTypeface(AndroidUtilities.bold());
         textPaint.setColor(Color.WHITE);
         activePaint.setColor(ColorUtils.setAlphaComponent(Color.WHITE, (int) (255 * 0.9f)));
         inactivePaint.setColor(ColorUtils.setAlphaComponent(Color.WHITE, (int) (255 * 0.4f)));
@@ -52,7 +53,7 @@ public class VoIPTimerView extends View {
         if (timerLayout != null) {
             setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), timerLayout.getHeight());
         } else {
-            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), AndroidUtilities.dp(15));
+            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), AndroidUtilities.dp(20));
         }
     }
 
@@ -99,7 +100,7 @@ public class VoIPTimerView extends View {
         canvas.translate((getMeasuredWidth() - totalWidth) / 2f, 0);
         canvas.save();
         if (isDrawCallIcon) {
-            canvas.translate(-AndroidUtilities.dp(7), -AndroidUtilities.dp(3));
+            canvas.translate(-AndroidUtilities.dp(7), AndroidUtilities.dp(0));
             callsDeclineDrawable.draw(canvas);
         } else {
             canvas.translate(0, (getMeasuredHeight() - AndroidUtilities.dp(11)) / 2f);

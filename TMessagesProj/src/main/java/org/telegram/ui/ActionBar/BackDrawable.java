@@ -46,9 +46,9 @@ public class BackDrawable extends Drawable {
 
     public BackDrawable(boolean close) {
         super();
-        paint.setStrokeWidth(AndroidUtilities.dpf2(1.75f));
+        paint.setStrokeWidth(AndroidUtilities.dpf2(2.3f));
         paint.setStrokeCap(Paint.Cap.ROUND);
-        prevPaint.setStrokeWidth(AndroidUtilities.dpf2(1.75f));
+        prevPaint.setStrokeWidth(AndroidUtilities.dpf2(2.3f));
         prevPaint.setColor(Color.RED);
         alwaysClose = close;
     }
@@ -127,20 +127,19 @@ public class BackDrawable extends Drawable {
             canvas.rotate(arrowRotation);
         }
         float rotation = currentRotation;
-        canvas.translate(-AndroidUtilities.dp(0.66f)/* * (rotation)*/, 0);
+        // BrinaGram: Exhale's single chevron, whose two arms turn into the strokes of a cross
         if (!alwaysClose) {
-            canvas.rotate(currentRotation * (reverseAngle ? -225 : 135));
+            canvas.rotate(currentRotation * (reverseAngle ? -90 : 90));
         } else {
-            canvas.rotate(135 + currentRotation * (reverseAngle ? -180 : 180));
+            canvas.rotate(currentRotation * (reverseAngle ? -180 : 180));
             rotation = 1.0f;
         }
-        canvas.drawLine(AndroidUtilities.dp(AndroidUtilities.lerp(-6.75f, -8f, rotation)), 0, AndroidUtilities.dp(8) - (paint.getStrokeWidth() / 2f) * (1f - rotation), 0, paint);
-        float startYDiff = AndroidUtilities.dp(-0.25f);
-        float endYDiff = AndroidUtilities.dp(AndroidUtilities.lerp(7f, 8f, rotation)) - (paint.getStrokeWidth() / 4f) * (1f - rotation);
-        float startXDiff = AndroidUtilities.dp(AndroidUtilities.lerp(-7f - 0.25f, 0f, rotation));
-        float endXDiff = 0;
-        canvas.drawLine(startXDiff, -startYDiff, endXDiff, -endYDiff, paint);
-        canvas.drawLine(startXDiff, startYDiff, endXDiff, endYDiff, paint);
+        final float x1 = AndroidUtilities.dpf2(AndroidUtilities.lerp(-4.4f, -6.3f, rotation));
+        final float x2 = AndroidUtilities.dpf2(AndroidUtilities.lerp(3.4f, 6.3f, rotation));
+        final float y1 = AndroidUtilities.dpf2(AndroidUtilities.lerp(0f, 6.3f, rotation));
+        final float y2 = AndroidUtilities.dpf2(AndroidUtilities.lerp(7.9f, 6.3f, rotation));
+        canvas.drawLine(x1, -y1, x2, y2, paint);
+        canvas.drawLine(x1, y1, x2, -y2, paint);
         canvas.restore();
     }
 

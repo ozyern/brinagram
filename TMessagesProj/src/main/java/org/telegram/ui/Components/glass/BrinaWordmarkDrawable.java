@@ -1,64 +1,199 @@
 package org.telegram.ui.Components.glass;
 
-import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.AndroidUtilities.dpf2;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.text.TextPaint;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ReplacementSpan;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BrinaBrand;
 
-/** "Brinagram" set in bold white text, used where Telegram drew its wordmark image. Tint with a color filter. */
+/**
+ * "Brinagram" in a drawn geometric hand: letters of even weight built from circles and straight stems with flat
+ * ends, single-storey a and g, and an r that is a stem and a quarter of a circle. Tint with a color filter.
+ */
 public class BrinaWordmarkDrawable extends Drawable {
 
-    private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final String text = BrinaBrand.APP_NAME;
-    private final Rect textBounds = new Rect();
+    // font units: the baseline is y = 0, a capital is 100 tall
+    private static final float STROKE = 14.5f;
+    private static final float CAP = 100f;
+    /** From the middle of a round letter's line to its centre. */
+    private static final float R = 28.5f;
+    /** Height of the small letters: the round ones touch it with their outer edge. */
+    private static final float X = 2f * R + STROKE;
+    private static final float GAP = 11.5f;
+    private static final float DESCENT = 28f;
 
-    public BrinaWordmarkDrawable(float textSizeDp) {
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
+    private final float unit;
+    private float width;
+    private float dotX;
+
+    /** @param capHeightDp height of the capital B */
+    public BrinaWordmarkDrawable(float capHeightDp) {
+        unit = dpf2(capHeightDp) / CAP;
         paint.setColor(0xFFFFFFFF);
-        paint.setTypeface(AndroidUtilities.bold());
-        paint.setTextSize(dp(textSizeDp));
-        paint.getTextBounds(text, 0, text.length(), textBounds);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(STROKE);
+        paint.setStrokeCap(Paint.Cap.BUTT);
+        paint.setStrokeJoin(Paint.Join.MITER);
+        dotPaint.setColor(0xFFFFFFFF);
+        build();
+    }
+
+    private void build() {
+        final float s = STROKE / 2f;
+        float x = 0;
+        // B: the upper bowl a little smaller than the lower
+        final float top = -CAP + s, foot = -s, waist = -CAP * 0.53f;
+        final float upper = (waist - top) / 2f, lower = (foot - waist) / 2f;
+        final float left = x + s;
+        path.moveTo(left, waist);
+        path.lineTo(left, top);
+        path.lineTo(left + 23f, top);
+        path.arcTo(left + 23f - upper, top, left + 23f + upper, waist, -90, 180, false);
+        path.lineTo(left, waist);
+        path.lineTo(left, foot);
+        path.lineTo(left + 27f, foot);
+        path.arcTo(left + 27f - lower, waist, left + 27f + lower, foot, 90, -180, false);
+        x = left + 27f + lower + s + GAP;
+        x = r(x);
+        x = i(x);
+        x = n(x);
+        x = a(x, false);
+        x = a(x, true);
+        x = r(x);
+        x = a(x, false);
+        // m: two arches narrower than n's
+        final float arch = 21.5f;
+        stem(x + s, -X);
+        arch(x + s, arch);
+        arch(x + s + 2 * arch, arch);
+        width = x + 4 * arch + STROKE;
+    }
+
+    private void stem(float x, float top) {
+        path.moveTo(x, 0);
+        path.lineTo(x, top);
+    }
+
+    /** Out of the stem at x, over, and down to the baseline. */
+    private void arch(float x, float radius) {
+        final float top = -X + STROKE / 2f;
+        path.moveTo(x, top + radius);
+        path.arcTo(x, top, x + 2 * radius, top + 2 * radius, 180, 180, false);
+        path.lineTo(x + 2 * radius, 0);
+    }
+
+    private float r(float x) {
+        final float s = STROKE / 2f, top = -X + s, radius = 24f;
+        path.moveTo(x + s, 0);
+        path.lineTo(x + s, top + radius);
+        path.arcTo(x + s, top, x + s + 2 * radius, top + 2 * radius, 180, 90, false);
+        path.lineTo(x + s + radius + 2.5f, top);
+        return x + s + radius + 2.5f + GAP * 0.72f;
+    }
+
+    private float i(float x) {
+        stem(x + STROKE / 2f, -X);
+        dotX = x + STROKE / 2f;
+        return x + STROKE + GAP;
+    }
+
+    private float n(float x) {
+        final float s = STROKE / 2f, radius = 25f;
+        stem(x + s, -X);
+        arch(x + s, radius);
+        return x + STROKE + 2 * radius + GAP * 0.85f;
+    }
+
+    /** A full circle against a stem; a g carries the stem down into a hook. */
+    private float a(float x, boolean tail) {
+        final float s = STROKE / 2f, cy = -X / 2f, right = x + s + 2 * R;
+        path.addOval(x + s, cy - R, right, cy + R, Path.Direction.CW);
+        path.moveTo(right, -X);
+        if (tail) {
+            final float bottom = DESCENT - s;
+            path.lineTo(right, bottom - R);
+            path.arcTo(right - 2 * R, bottom - 2 * R, right, bottom, 0, 140, false);
+        } else {
+            path.lineTo(right, 0);
+        }
+        return right + s + GAP;
+    }
+
+    /** The name as text that is drawn as the wordmark, in the color of the text around it. */
+    public static SpannableStringBuilder asText(float capHeightDp) {
+        final BrinaWordmarkDrawable mark = new BrinaWordmarkDrawable(capHeightDp);
+        final SpannableStringBuilder text = new SpannableStringBuilder(BrinaBrand.APP_NAME);
+        text.setSpan(new ReplacementSpan() {
+            @Override
+            public int getSize(@NonNull Paint paint, CharSequence text, int start, int end, @Nullable Paint.FontMetricsInt fm) {
+                return mark.getIntrinsicWidth();
+            }
+
+            @Override
+            public void draw(@NonNull Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, @NonNull Paint paint) {
+                mark.paint.setColor(paint.getColor());
+                mark.dotPaint.setColor(paint.getColor());
+                canvas.save();
+                canvas.translate(x, y);
+                canvas.scale(mark.unit, mark.unit);
+                mark.drawLetters(canvas);
+                canvas.restore();
+            }
+        }, 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
+    }
+
+    private void drawLetters(Canvas canvas) {
+        canvas.drawPath(path, paint);
+        canvas.drawCircle(dotX, -CAP + STROKE * 0.62f, STROKE * 0.62f, dotPaint);
     }
 
     @Override
     public int getIntrinsicWidth() {
-        return (int) Math.ceil(paint.measureText(text));
+        return (int) Math.ceil(width * unit);
     }
 
     @Override
     public int getIntrinsicHeight() {
-        return (int) Math.ceil(paint.descent() - paint.ascent());
+        return (int) Math.ceil((CAP + DESCENT) * unit);
     }
 
     @Override
     public void draw(@NonNull Canvas canvas) {
         final Rect b = getBounds();
-        final float scale = Math.min(1f, Math.min(b.width() / (float) Math.max(1, getIntrinsicWidth()), b.height() / (float) Math.max(1, getIntrinsicHeight())));
+        final float scale = unit * Math.min(1f, Math.min(b.width() / (float) Math.max(1, getIntrinsicWidth()), b.height() / (float) Math.max(1, getIntrinsicHeight())));
         canvas.save();
-        canvas.translate(b.left, b.exactCenterY());
+        canvas.translate(b.left, b.exactCenterY() + (CAP - DESCENT) / 2f * scale);
         canvas.scale(scale, scale);
-        canvas.drawText(text, 0, -(paint.descent() + paint.ascent()) / 2f, paint);
+        drawLetters(canvas);
         canvas.restore();
     }
 
     @Override
     public void setAlpha(int alpha) {
         paint.setAlpha(alpha);
+        dotPaint.setAlpha(alpha);
     }
 
     @Override
     public void setColorFilter(@Nullable ColorFilter colorFilter) {
         paint.setColorFilter(colorFilter);
+        dotPaint.setColorFilter(colorFilter);
     }
 
     @Override

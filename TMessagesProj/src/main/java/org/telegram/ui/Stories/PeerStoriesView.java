@@ -554,7 +554,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             blurredBackgroundSourceWithSaturation = blurredBackgroundSourceFallback;
         }
 
-        blurredBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(new ViewPositionWatcher(this), this, blurredBackgroundSourceWithSaturation);
+        blurredBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(new ViewPositionWatcher(this), this, blurredBackgroundSourceWithSaturation).withLens();
 
         inputFieldBackground = blurredBackgroundDrawableFactory.create(this, blurredBackgroundColorProvider);
         emojiKeyboardBackground = blurredBackgroundDrawableFactory.create(this, blurredBackgroundColorProvider);

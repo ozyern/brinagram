@@ -59,6 +59,7 @@ public class VoIPFloatingLayout extends FrameLayout {
     float rightPadding;
     float topPadding;
     float bottomPadding;
+    private int uiBottomPadding = AndroidUtilities.dp(100);
 
     float toFloatingModeProgress = 0;
     float mutedProgress = 0;
@@ -173,7 +174,7 @@ public class VoIPFloatingLayout extends FrameLayout {
         leftPadding = AndroidUtilities.dp(16);
         rightPadding = AndroidUtilities.dp(16);
         topPadding = uiVisible ? AndroidUtilities.dp(60) : AndroidUtilities.dp(16);
-        bottomPadding = (uiVisible ? AndroidUtilities.dp(100) : AndroidUtilities.dp(16)) + bottomOffset;
+        bottomPadding = (uiVisible ? uiBottomPadding : AndroidUtilities.dp(16)) + bottomOffset;
     }
 
     @Override
@@ -335,6 +336,11 @@ public class VoIPFloatingLayout extends FrameLayout {
             return;
         }
         this.uiVisible = uiVisible;
+    }
+
+    /** The room the call's buttons take below. */
+    public void setUiBottomPadding(int padding) {
+        uiBottomPadding = padding;
     }
 
     public void setBottomOffset(int bottomOffset, boolean animated) {

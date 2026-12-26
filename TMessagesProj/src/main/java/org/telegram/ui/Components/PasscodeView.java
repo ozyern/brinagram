@@ -508,7 +508,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
     // that is used directly as the blur source
     private static final int GLASS_WIDTH = 54;
     private final BlurredBackgroundSourceBitmap glassSource = new BlurredBackgroundSourceBitmap();
-    private final BlurredBackgroundDrawableViewFactory glassFactory = new BlurredBackgroundDrawableViewFactory(glassSource);
+    private final BlurredBackgroundDrawableViewFactory glassFactory = new BlurredBackgroundDrawableViewFactory(glassSource).withLens();
     private final ReferenceList<View> glassViews = new ReferenceList<>();
     private @Nullable Bitmap glassBitmap;
     private @Nullable Canvas glassCanvas;

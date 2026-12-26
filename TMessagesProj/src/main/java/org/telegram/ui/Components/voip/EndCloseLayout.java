@@ -166,7 +166,7 @@ public class EndCloseLayout extends FrameLayout {
         private final RectF backgroundRect = new RectF();
         private final Drawable callDeclineDrawable;
         private final String closeText;
-        public int backColor = 0xFFf4606c;
+        public int backColor = CallActionButton.END_COLOR;
         public int round = AndroidUtilities.dp(26);
         public int callDeclineAlpha = 255;
         public int closeTextAlpha = 0;

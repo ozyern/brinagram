@@ -20,15 +20,14 @@ import org.telegram.ui.ActionBar.Theme;
 /**
  * A round control made of glass: the back button (and other bar icons).
  *
- * <p>A 44dp disc with a light film and a specular rim. Pressed, the disc squishes to 0.92 on an
- * underdamped spring, follows the finger about a third of its width (tanh, so it never slides out
- * from under the thumb) and lights up with a white film. The glyph squishes less (0.96) so it reads
- * as sitting under the pressed surface. No ripple.
+ * <p>A 44dp disc of glass. Pressed, it swells by 4dp on a spring, leans a little after the finger and
+ * stretches along the way it is dragged, glyph and all, and lights up. No ripple. The figures are
+ * those of Exhale's glass buttons.
  */
 public class LiquidGlassButtonView extends ImageView {
 
-    /** How far the pane follows a dragging finger, as a share of its size. */
-    private static final float FOLLOW_REACH = 0.38f;
+    private static final float PRESS_GROWTH_DP = 4f;
+    private static final float FOLLOW = 0.05f;
     /** How much white the pane takes on while held. */
     private static final float PRESS_LIGHT = 0.14f;
 
@@ -114,7 +113,6 @@ public class LiquidGlassButtonView extends ImageView {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 pressSpring.animateToFinalPosition(0f);
-                offsetX = offsetY = 0;
                 break;
         }
         return super.onTouchEvent(event);
@@ -124,15 +122,17 @@ public class LiquidGlassButtonView extends ImageView {
     protected void onDraw(@NonNull Canvas canvas) {
         final float press = pressProgress;
         final float cx = getWidth() / 2f, cy = getHeight() / 2f;
-        final float reach = diameter;
-        final float tx = (float) (reach * FOLLOW_REACH * Math.tanh(offsetX / reach)) * Math.min(1f, Math.max(0f, press));
-        final float ty = (float) (reach * FOLLOW_REACH * Math.tanh(offsetY / reach)) * Math.min(1f, Math.max(0f, press));
+        final float growth = dp(PRESS_GROWTH_DP) / (float) diameter;
+        final float tx = (float) (diameter * Math.tanh(FOLLOW * offsetX / diameter)) * press;
+        final float ty = (float) (diameter * Math.tanh(FOLLOW * offsetY / diameter)) * press;
+        final double angle = Math.atan2(offsetY, offsetX);
+        final float scale = lerp(1f, 1f + growth, press);
+        final float scaleX = scale + growth * press * (float) Math.min(1.0, Math.abs(Math.cos(angle) * offsetX / diameter));
+        final float scaleY = scale + growth * press * (float) Math.min(1.0, Math.abs(Math.sin(angle) * offsetY / diameter));
 
-        // the pane
-        final float squish = lerp(1f, 0.92f, press);
         canvas.save();
         canvas.translate(tx, ty);
-        canvas.scale(squish, squish, cx, cy);
+        canvas.scale(scaleX, scaleY, cx, cy);
         final int r = diameter / 2;
         disc.setBounds((int) (cx - r), (int) (cy - r), (int) (cx + r), (int) (cy + r));
         disc.setPressLight(PRESS_LIGHT * Math.max(0f, press));
@@ -140,13 +140,6 @@ public class LiquidGlassButtonView extends ImageView {
         if (discVisible) {
             disc.draw(canvas);
         }
-        canvas.restore();
-
-        // the glyph, giving less than the glass around it
-        final float glyphSquish = lerp(1f, 0.96f, press);
-        canvas.save();
-        canvas.translate(tx, ty);
-        canvas.scale(glyphSquish, glyphSquish, cx, cy);
         super.onDraw(canvas);
         canvas.restore();
     }

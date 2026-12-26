@@ -3,11 +3,9 @@ package org.telegram.ui.Components.glass;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.view.View;
 import android.view.animation.Interpolator;
 
@@ -19,10 +17,9 @@ import org.telegram.ui.ActionBar.Theme;
 /**
  * The moving glass selection used by tab strips, attach bars and menus.
  *
- * <p>The lens follows a target rectangle on a spring and behaves like a drop of glass. Held or
- * slowing down it is a tall bubble, standing past the track it rides in, with bright bands along
- * its top and bottom; at speed it stretches long and flat and clears completely. Chromatic fringes
- * light both ends, and what lies just outside the rim is bent back inside it. It also reports a
+ * <p>The lens follows a target rectangle on a spring and behaves like a drop of glass. At rest
+ * it is a flat fill; held or moving it swells into a pill that bends what it passes over through the
+ * same lens as the dock ({@link GlassDrop}), and at speed it stretches long and flat. It also reports a
  * {@linkplain #getTugX() tug} so the host can nudge its whole track along the direction of travel.
  *
  * <p>Per frame the host calls {@link #setTarget}, then {@link #step}, then draws in this order:
@@ -44,8 +41,8 @@ public final class LiquidLens {
     private static final float SWELL_DAMPING = 2f * 0.6f * (float) Math.sqrt(SWELL_STIFFNESS);
     /** How much of the swell height speed takes away: the drop flattens as it stretches. */
     private static final float FLATTEN = 0.75f;
-    /** The rim's bent band, as a fraction of the lens width at each end. */
-    private static final float RIM_BAND = 0.17f;
+    /** The lens at the edge of the drop: how deep it reaches in, and how far it bends. */
+    private static final float EDGE_DP = 10f, BEND_DP = 12f;
 
     private final View host;
 
@@ -75,21 +72,22 @@ public final class LiquidLens {
     private long lastNanos;
 
     private final RectF rect = new RectF();
-    private final RectF band = new RectF();
-    private final RectF innerRect = new RectF();
     private final Path path = new Path();
-    private final Path innerPath = new Path();
     private float radius;
 
     private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint fringePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final GlassDrop drop = new GlassDrop();
+    private final GlassRim rim = new GlassRim();
+    private boolean bent;
+
+    /** What the lens passes over. */
+    public interface Content {
+        void draw(Canvas canvas);
+    }
 
     public LiquidLens(@NonNull View host) {
         this.host = host;
-        rimPaint.setStyle(Paint.Style.STROKE);
-        fringePaint.setStyle(Paint.Style.STROKE);
     }
 
     /** Sets how far the lens swells, as fractions of its resting width and height. */
@@ -258,116 +256,55 @@ public final class LiquidLens {
         }
     }
 
-    /** Draws {@code content}, magnified where it passes under the swollen lens. */
-    public void drawRefracted(Canvas canvas, Runnable content) {
+    /** Draws {@code content}, bent where it passes under the swollen lens. */
+    public void drawRefracted(Canvas canvas, Content content) {
+        bent = false;
         final float s = Math.max(0f, Math.min(1f, swell));
-        if (s <= 0.01f || visibility <= 0f) {
-            content.run();
+        if (s <= 0.01f || visibility <= 0f || rect.isEmpty()) {
+            content.draw(canvas);
             return;
         }
         canvas.save();
         LiquidGlassStyle.clipOut(canvas, path);
-        content.run();
+        content.draw(canvas);
         canvas.restore();
 
         final float magnify = 1f + (refraction - 1f) * s;
-        canvas.save();
-        canvas.clipPath(path);
-        canvas.scale(magnify, magnify, rect.centerX(), rect.centerY());
-        content.run();
-        canvas.restore();
-
-        if (s > 0.25f) {
-            drawBentRim(canvas, content, s);
-        }
-    }
-
-    /** Folds what lies just past each end of the lens back inside its rim, squeezed and mirrored. */
-    private void drawBentRim(Canvas canvas, Runnable content, float amount) {
-        final float band = rect.width() * RIM_BAND;
-        innerRect.set(rect.left + band, rect.top, rect.right - band, rect.bottom);
-        final float innerRadius = Math.min(innerRect.width(), innerRect.height()) / 2f;
-        innerPath.rewind();
-        innerPath.addRoundRect(innerRect, innerRadius, innerRadius, Path.Direction.CW);
-        final float stretchY = 1f + 0.25f * amount;
-        for (int side = 0; side < 2; side++) {
-            final boolean left = side == 0;
+        final int film = Theme.multAlpha(0xFFFFFFFF, 0.05f * s);
+        bent = drop.drawLens(canvas, rect, s, visibility, dp(EDGE_DP), dp(BEND_DP), film, () -> {
+            final Canvas c = drop.canvas();
+            c.scale(magnify, magnify, rect.centerX(), rect.centerY());
+            content.draw(c);
+        });
+        if (!bent || visibility < 1f) {
             canvas.save();
             canvas.clipPath(path);
-            LiquidGlassStyle.clipOut(canvas, innerPath);
-            canvas.clipRect(left ? rect.left : rect.centerX(), rect.top, left ? rect.centerX() : rect.right, rect.bottom);
-            canvas.scale(-0.6f, stretchY, left ? rect.left : rect.right, rect.centerY());
-            content.run();
+            if (bent) {
+                canvas.saveLayerAlpha(rect.left, rect.top, rect.right, rect.bottom, Math.round(255 * (1f - visibility)));
+            }
+            canvas.scale(magnify, magnify, rect.centerX(), rect.centerY());
+            content.draw(canvas);
+            if (bent) {
+                canvas.restore();
+            }
             canvas.restore();
         }
     }
 
-    /** The glass itself, on top of the content: rim, and bands and fringes while swollen. */
+    /** The drop's edge and shadow, on top of the content; nothing at rest. */
     public void drawGlass(Canvas canvas, boolean dark) {
-        if (visibility <= 0f || rect.isEmpty()) {
+        final float amount = Math.max(0f, Math.min(1f, swell)) * visibility;
+        if (amount <= 0.01f || rect.isEmpty()) {
             return;
         }
-        final float amount = Math.max(0f, Math.min(1f, swell));
-        // the bands belong to the tall bubble; stretched out, they spread too thin to show
-        final float bands = amount * (1f - Math.max(0f, Math.min(1f, stretch)));
-        drawGlass(canvas, rect, radius, amount, bands, visibility, dark);
-    }
-
-    private void drawGlass(Canvas canvas, RectF area, float r, float amount, float bands, float alpha, boolean dark) {
-        final float stroke = AndroidUtilities.dpf2(1f);
-        final float inset = stroke / 2f;
-        final float restRim = dark ? 0.22f : 0.5f;
-
-        rimPaint.setStrokeWidth(stroke);
-        rimPaint.setShader(new LinearGradient(area.left, area.top, area.right, area.bottom,
-            new int[] {
-                Theme.multAlpha(0xFFFFFFFF, (restRim + (0.75f - restRim) * amount) * alpha),
-                Theme.multAlpha(0xFFFFFFFF, 0.05f * alpha),
-                Theme.multAlpha(0xFFFFFFFF, (restRim * 0.7f + 0.3f * amount) * alpha)
-            },
-            new float[] {0f, 0.55f, 1f},
-            Shader.TileMode.CLAMP));
-        area.inset(inset, inset);
-        canvas.drawRoundRect(area, r - inset, r - inset, rimPaint);
-        area.inset(-inset, -inset);
-
-        if (amount <= 0.01f) {
-            return;
+        canvas.save();
+        LiquidGlassStyle.clipOut(canvas, path);
+        shadowPaint.setColor(Theme.multAlpha(0xFF000000, 0.04f * amount));
+        shadowPaint.setShadowLayer(dp(12), 0, dp(3), Theme.multAlpha(0xFF000000, 0.12f * amount));
+        canvas.drawRoundRect(rect, radius, radius, shadowPaint);
+        canvas.restore();
+        if (!bent) {
+            rim.draw(canvas, rect, Theme.multAlpha(GlassConfig.rimColor(), 0.6f * Math.min(1f, GlassConfig.rimRatio()) * amount), AndroidUtilities.dpf2(0.75f));
         }
-
-        // light bent along the top and bottom of the lens
-        final float h = area.height();
-        final float bandWidth = area.width() * 0.5f;
-        final float bandHeight = Math.max(dp(2), h * 0.075f);
-        final float cx = area.centerX();
-        bandPaint.setShader(new LinearGradient(cx - bandWidth / 2f, 0, cx + bandWidth / 2f, 0,
-            new int[] {0, Theme.multAlpha(0xFFFFFFFF, 0.6f * bands * alpha), 0},
-            null, Shader.TileMode.CLAMP));
-        final float gap = h * 0.055f;
-        band.set(cx - bandWidth / 2f, area.top + gap, cx + bandWidth / 2f, area.top + gap + bandHeight);
-        canvas.drawRoundRect(band, bandHeight / 2f, bandHeight / 2f, bandPaint);
-        band.set(cx - bandWidth / 2f, area.bottom - gap - bandHeight, cx + bandWidth / 2f, area.bottom - gap);
-        canvas.drawRoundRect(band, bandHeight / 2f, bandHeight / 2f, bandPaint);
-
-        // chromatic fringes, strongest at the two ends of the lens
-        final float fringe = AndroidUtilities.dpf2(1.5f);
-        final float a = 0.75f * amount * alpha;
-        fringePaint.setStrokeWidth(fringe);
-        fringePaint.setShader(new LinearGradient(area.left, 0, area.right, 0,
-            new int[] {Theme.multAlpha(0xFF3FD8FF, a), 0, 0, Theme.multAlpha(0xFFFF5EC4, a)},
-            new float[] {0f, 0.2f, 0.8f, 1f},
-            Shader.TileMode.CLAMP));
-        final float i1 = fringe;
-        area.inset(i1, i1);
-        canvas.drawRoundRect(area, Math.max(0f, r - i1), Math.max(0f, r - i1), fringePaint);
-        area.inset(-i1, -i1);
-        fringePaint.setShader(new LinearGradient(area.left, 0, area.right, 0,
-            new int[] {Theme.multAlpha(0xFFFFB44A, a), 0, 0, Theme.multAlpha(0xFF6F8CFF, a)},
-            new float[] {0f, 0.14f, 0.86f, 1f},
-            Shader.TileMode.CLAMP));
-        final float i2 = fringe * 2f;
-        area.inset(i2, i2);
-        canvas.drawRoundRect(area, Math.max(0f, r - i2), Math.max(0f, r - i2), fringePaint);
-        area.inset(-i2, -i2);
     }
 }

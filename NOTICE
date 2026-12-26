@@ -22,5 +22,25 @@ Project, Copyright (C) 2026; both under the GNU General Public License,
 version 3. The dock's selector follows the Backdrop catalog by Kyant
 (AndroidLiquidGlass, Apache License 2.0, as above).
 
+The dotted splash (ui/Components/glass/BrinaSplash.java, DotGrid.java and
+DotFilm.java) and the Fruitcake theme (FruitcakeGround.java and
+assets/fruitcake.attheme) are ported from Exhale under the same terms.
+
+Most of the vector icons written by Tools/branding/generate_icons_ui.py are
+from Lucide (https://lucide.dev), ISC License, Copyright (c) 2020 Lucide
+Contributors:
+
+  Permission to use, copy, modify, and/or distribute this software for any
+  purpose with or without fee is hereby granted, provided that the above
+  copyright notice and this permission notice appear in all copies.
+
+  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+  ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
 Brinagram uses its own Telegram API credentials (api_id). It is an
 unofficial client and is not affiliated with Telegram.

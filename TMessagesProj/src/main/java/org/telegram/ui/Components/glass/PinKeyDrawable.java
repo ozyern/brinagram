@@ -3,7 +3,6 @@ package org.telegram.ui.Components.glass;
 import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
@@ -18,7 +17,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 
 /**
- * A round key of a PIN pad: a film of glass with a rim lit from above that floods with white light
+ * A round key of a PIN pad: a film of glass with a lit edge that floods with white light
  * while pressed. {@link #lightOnly()} leaves out the glass, for keys that have their own.
  */
 public final class PinKeyDrawable extends Drawable {
@@ -29,7 +28,9 @@ public final class PinKeyDrawable extends Drawable {
     private static final float LIGHT_ALPHA = 0.6f;
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final GlassRim rim = new GlassRim();
+    private final android.graphics.RectF disc = new android.graphics.RectF();
+    private int alpha = 255;
     private final Paint lightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean dark;
     private boolean lightOnly;
@@ -39,7 +40,6 @@ public final class PinKeyDrawable extends Drawable {
 
     public PinKeyDrawable(boolean dark) {
         this.dark = dark;
-        rim.setStyle(Paint.Style.STROKE);
     }
 
     public PinKeyDrawable lightOnly() {
@@ -49,16 +49,7 @@ public final class PinKeyDrawable extends Drawable {
 
     @Override
     protected void onBoundsChange(@NonNull Rect bounds) {
-        // the rim stays lit all the way round, a little stronger at the top
-        rim.setShader(new LinearGradient(0, bounds.top, 0, bounds.bottom,
-            dark ? 0xB3FFFFFF : 0xF2FFFFFF,
-            dark ? 0x66FFFFFF : 0xA6FFFFFF,
-            Shader.TileMode.CLAMP));
         final float r = Math.max(1f, Math.min(bounds.width(), bounds.height()) / 2f);
-        // a thin film: the wallpaper shows through the middle, the glass thickens towards the edge
-        fill.setShader(new RadialGradient(bounds.exactCenterX(), bounds.exactCenterY(), r,
-            new int[] {dark ? 0x1FFFFFFF : 0x4DFFFFFF, dark ? 0x29FFFFFF : 0x66FFFFFF, dark ? 0x59FFFFFF : 0xA6FFFFFF},
-            new float[] {0f, 0.7f, 1f}, Shader.TileMode.CLAMP));
         lightPaint.setShader(new RadialGradient(bounds.exactCenterX(), bounds.exactCenterY(), r,
             new int[] {0xFFFFFFFF, 0xFFFFFFFF, 0xCCDDEEFF}, new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
     }
@@ -103,10 +94,11 @@ public final class PinKeyDrawable extends Drawable {
         final float cx = b.exactCenterX(), cy = b.exactCenterY();
         final float r = Math.min(b.width(), b.height()) / 2f;
         if (!lightOnly) {
+            final float a = alpha / 255f;
+            fill.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.16f : 0.5f) * a));
             canvas.drawCircle(cx, cy, r, fill);
-            final float stroke = AndroidUtilities.dpf2(1f);
-            rim.setStrokeWidth(stroke);
-            canvas.drawCircle(cx, cy, r - stroke / 2f, rim);
+            disc.set(cx - r, cy - r, cx + r, cy + r);
+            rim.draw(canvas, disc, Theme.multAlpha(GlassConfig.barRim(dark), a), AndroidUtilities.dpf2(1f));
         }
         if (light > 0.001f) {
             lightPaint.setAlpha((int) (0xFF * LIGHT_ALPHA * light));
@@ -116,8 +108,8 @@ public final class PinKeyDrawable extends Drawable {
 
     @Override
     public void setAlpha(int alpha) {
-        fill.setAlpha(alpha);
-        rim.setAlpha(alpha);
+        this.alpha = alpha;
+        invalidateSelf();
     }
 
     @Override

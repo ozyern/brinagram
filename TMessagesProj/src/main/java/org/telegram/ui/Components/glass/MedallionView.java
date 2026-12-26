@@ -54,7 +54,7 @@ public class MedallionView extends View {
         // fades out before the view's edge, so the glow is never cut off
         final float glowRadius = Math.min(w, h) * 0.5f;
         glowPaint.setShader(new RadialGradient(0, 0, glowRadius,
-            new int[] {0x66E8C690, 0x22E8C690, 0x00E8C690},
+            new int[] {0x66E8465A, 0x22E8465A, 0x00E8465A},
             new float[] {0.6f, 0.82f, 1f}, Shader.TileMode.CLAMP));
     }
 

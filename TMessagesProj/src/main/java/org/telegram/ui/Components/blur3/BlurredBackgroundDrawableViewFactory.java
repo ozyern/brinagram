@@ -10,6 +10,8 @@ import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawableRenderNode;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
+import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceBitmap;
+import org.telegram.ui.Components.glass.GlassConfig;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.utils.glass.GlassEngine;
 
@@ -74,6 +76,19 @@ public class BlurredBackgroundDrawableViewFactory {
 
 
     private boolean isLiquidGlassEffectAllowed;
+    private boolean lens, menuLens;
+
+    /** Its drawables are panes of liquid glass, a still picture behind them included. Not for fades. */
+    public BlurredBackgroundDrawableViewFactory withLens() {
+        lens = true;
+        return this;
+    }
+
+    /** As {@link #withLens()}, for menus: a deeper film on the large ones, and the menu switch of the glass settings. */
+    public BlurredBackgroundDrawableViewFactory withMenuLens() {
+        menuLens = true;
+        return withLens();
+    }
 
     public void setLiquidGlassEffectAllowed(boolean liquidGlassEffectAllowed) {
         isLiquidGlassEffectAllowed = liquidGlassEffectAllowed;
@@ -96,8 +111,17 @@ public class BlurredBackgroundDrawableViewFactory {
     }
 
     public BlurredBackgroundDrawable create(View view, BlurredBackgroundColorProvider provider, boolean multiwindow) {
-        final BlurredBackgroundDrawable drawable = source.createDrawable();
-        if (isLiquidGlassEffectAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        final boolean lens = this.lens && GlassConfig.enabled() && GlassConfig.shaders();
+        final BlurredBackgroundDrawable drawable;
+        if (lens && source instanceof BlurredBackgroundSourceBitmap && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            drawable = new BlurredBackgroundDrawableRenderNode(source);
+        } else {
+            drawable = source.createDrawable();
+        }
+        if (lens && menuLens && drawable instanceof BlurredBackgroundDrawableRenderNode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ((BlurredBackgroundDrawableRenderNode) drawable).setMenu();
+        }
+        if ((lens || isLiquidGlassEffectAllowed) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (drawable instanceof BlurredBackgroundDrawableRenderNode) {
                 ((BlurredBackgroundDrawableRenderNode) drawable).setLiquidGlassEffectAllowed();
             }

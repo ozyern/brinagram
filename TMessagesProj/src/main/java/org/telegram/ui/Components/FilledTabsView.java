@@ -133,12 +133,13 @@ public class FilledTabsView extends View {
         selectedPath.addRoundRect(lensRect, lensRadius, lensRadius, Path.Direction.CW);
         lens.drawBody(canvas, selectedPaint.getColor(), dark);
 
-        drawTabsText(canvas, textLeft, H, textColor);
-
-        canvas.save();
-        canvas.clipPath(selectedPath);
-        drawTabsText(canvas, textLeft, H, selectedTextColor);
-        canvas.restore();
+        lens.drawRefracted(canvas, c -> {
+            drawTabsText(c, textLeft, H, textColor);
+            c.save();
+            c.clipPath(selectedPath);
+            drawTabsText(c, textLeft, H, selectedTextColor);
+            c.restore();
+        });
 
         lens.drawGlass(canvas, dark);
         canvas.restoreToCount(tugSave);

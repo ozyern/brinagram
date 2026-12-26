@@ -1992,7 +1992,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         @Override
         public void notifyDataSetChanged() {
             currentTheme = currentType == THEME_TYPE_NIGHT ? Theme.getCurrentNightTheme() : Theme.getCurrentTheme();
-            themeAccents = new ArrayList<>(currentTheme.themeAccents);
+            themeAccents = currentTheme.themeAccents != null ? new ArrayList<>(currentTheme.themeAccents) : new ArrayList<>();
             super.notifyDataSetChanged();
         }
 

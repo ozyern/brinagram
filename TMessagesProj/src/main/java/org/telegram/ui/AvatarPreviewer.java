@@ -385,7 +385,7 @@ public class AvatarPreviewer {
         private final Callback callback;
         private final Theme.ResourcesProvider resourcesProvider;
         private final BlurredBackgroundSourceBitmap iBlur3SourceBitmap = new BlurredBackgroundSourceBitmap();
-        private final BlurredBackgroundDrawableViewFactory iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceBitmap);
+        private final BlurredBackgroundDrawableViewFactory iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceBitmap).withMenuLens();
 
         private AnimatorSet openAnimator;
         private boolean showing;

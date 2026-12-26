@@ -216,7 +216,7 @@ public class MessageSendPreview extends Dialog implements NotificationCenter.Not
         });
 
         iBlur3SourceBitmap = new BlurredBackgroundSourceBitmap();
-        iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceBitmap);
+        iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceBitmap).withMenuLens();
         iBlur3Factory.setSourceRootView(new ViewPositionWatcher(windowView), windowView);
 
         containerView = new SizeNotifierFrameLayout(context) {

@@ -771,7 +771,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         if (child == tabsContainer) {
             final boolean[] result = new boolean[1];
-            lens.drawRefracted(canvas, () -> result[0] |= super.drawChild(canvas, child, drawingTime));
+            lens.drawRefracted(canvas, c -> result[0] |= super.drawChild(c, child, drawingTime));
             return result[0];
         }
         return super.drawChild(canvas, child, drawingTime);

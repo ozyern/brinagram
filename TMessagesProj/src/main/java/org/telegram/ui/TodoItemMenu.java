@@ -165,7 +165,7 @@ public class TodoItemMenu extends Dialog {
         });
 
         iBlur3SourceBitmap = new BlurredBackgroundSourceBitmap();
-        iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceBitmap);
+        iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceBitmap).withMenuLens();
         iBlur3Factory.setSourceRootView(new ViewPositionWatcher(windowView), windowView);
 
         containerView = new FrameLayout(context) {

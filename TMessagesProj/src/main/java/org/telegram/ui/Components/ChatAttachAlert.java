@@ -2736,7 +2736,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 lens.step();
                 lens.drawBody(canvas, dark ? 0x29FFFFFF : 0x14000000, dark);
 
-                lens.drawRefracted(canvas, () -> super.dispatchDraw(canvas));
+                lens.drawRefracted(canvas, c -> super.dispatchDraw(c));
 
                 lens.drawGlass(canvas, dark);
                 hasFadeLeft.setValue(mHasFadeLeft, true);

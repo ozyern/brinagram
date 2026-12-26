@@ -16,6 +16,7 @@ import androidx.core.graphics.ColorUtils;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
+import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceBitmap;
 import org.telegram.ui.Components.glass.GlassConfig;
 
 @RequiresApi(api = Build.VERSION_CODES.Q)
@@ -40,6 +41,7 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         this.renderNode.setClipToBounds(true);
 
         this.source = source;
+        this.live = source instanceof BlurredBackgroundSourceBitmap;
 
         this.paintShadow.setColor(0);
         this.paintStrokeTop.setStyle(Paint.Style.STROKE);
@@ -53,7 +55,9 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
     }
 
     private LiquidGlassEffect liquidGlassEffect;
-    private boolean dock;
+    private boolean dock, menu;
+    /** A bitmap can change without telling its drawables. */
+    private final boolean live;
     /** The lens is drawn: it paints the film and the edge itself. */
     private boolean glassLens;
     /** Transparent style: the film alone. */
@@ -67,6 +71,12 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         renderNodeInvalidated = true;
     }
 
+    /** This surface belongs to a menu: it follows the menu switch, and stays readable at any size. */
+    public void setMenu() {
+        menu = true;
+        renderNodeInvalidated = true;
+    }
+
     private int filmColor() {
         return liquidGlassEffect != null && glassFilm != 0 ? glassFilm : backgroundColor;
     }
@@ -77,7 +87,7 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
      */
     @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
     private void updateGlass() {
-        final boolean on = dock ? GlassConfig.dockEnabled : GlassConfig.barsEnabled;
+        final boolean on = dock ? GlassConfig.dockEnabled : menu ? GlassConfig.menusEnabled : GlassConfig.barsEnabled;
         glassPlain = on && GlassConfig.style == GlassConfig.STYLE_TRANSPARENT;
         glassLens = on && GlassConfig.style == GlassConfig.STYLE_LIQUID;
         glassFilm = 0;
@@ -89,6 +99,9 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         final boolean neutral = alpha > 0 && !colored && dark == Theme.isCurrentThemeDark();
         if (on && !glassPlain && neutral) {
             glassFilm = GlassConfig.barTint(dark);
+            if (menu) {
+                glassFilm = ColorUtils.setAlphaComponent(backgroundColor, Math.max(Color.alpha(glassFilm), Math.round(alpha * 0.6f)));
+            }
         }
         if (!glassLens) {
             liquidGlassEffect.clear();
@@ -101,6 +114,8 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         if (!neutral) {
             optics.legibility = 0f;
             optics.film = backgroundColor;
+        } else if (menu) {
+            optics.film = glassFilm;
         }
         liquidGlassEffect.update(width, height,
             boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6], optics);
@@ -227,7 +242,7 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         if (!renderNode.hasDisplayList()) {
             source.dispatchOnDrawablesRelativePositionChange();
             updateDisplayList();
-        } else if (renderNodeInvalidated) {
+        } else if (renderNodeInvalidated || live) {
             updateDisplayList();
         }
         renderNodeInvalidated = false;

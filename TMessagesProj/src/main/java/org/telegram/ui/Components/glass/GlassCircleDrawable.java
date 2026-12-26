@@ -5,11 +5,9 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
@@ -18,16 +16,16 @@ import androidx.annotation.Nullable;
 import org.telegram.ui.ActionBar.Theme;
 
 /**
- * A disc of glass for round bar controls (back button, toolbar icons): a light film (16% dark /
- * 20% light), a soft drop shadow and a specular rim lit from the
- * top-left. Can also act as a pressed-state background via {@link #setPressLight}.
+ * A disc of glass for round bar controls (back button, toolbar icons): the film and lit edge of the
+ * bars, from the glass settings, and a soft drop shadow. Can also act as a pressed-state background via {@link #setPressLight}.
  */
 public class GlassCircleDrawable extends Drawable {
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final GlassRim rim = new GlassRim();
+    private final android.graphics.RectF disc = new android.graphics.RectF();
     private final Paint light = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float pressLight;
     private int alpha = 255;
@@ -35,7 +33,6 @@ public class GlassCircleDrawable extends Drawable {
 
     public GlassCircleDrawable(Theme.ResourcesProvider resourcesProvider) {
         this.resourcesProvider = resourcesProvider;
-        rim.setStyle(Paint.Style.STROKE);
         shadow.setColor(0);
     }
 
@@ -95,14 +92,6 @@ public class GlassCircleDrawable extends Drawable {
     }
 
     @Override
-    protected void onBoundsChange(@NonNull Rect bounds) {
-        super.onBoundsChange(bounds);
-        rim.setShader(new LinearGradient(bounds.left, bounds.top, bounds.right, bounds.bottom,
-            new int[] {0x99FFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x55FFFFFF},
-            new float[] {0f, 0.4f, 0.6f, 1f}, Shader.TileMode.CLAMP));
-    }
-
-    @Override
     public void draw(@NonNull Canvas canvas) {
         final Rect b = getBounds();
         if (b.isEmpty()) {
@@ -125,13 +114,11 @@ public class GlassCircleDrawable extends Drawable {
         shadow.setShadowLayer(dp(6), 0, dp(1.5f), Theme.multAlpha(0x33000000, a));
         canvas.drawCircle(cx, cy, r - dpf2(0.5f), shadow);
 
-        final int base = dark ? 0xFFFFFFFF : 0xFFFFFFFF;
-        fill.setColor(Theme.multAlpha(dark ? 0xFFFFFFFF : base, (dark ? 0.16f : 0.80f) * a));
+        // nothing blurred lies behind: the film of the bars, a little lifted so the disc still reads
+        fill.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.10f : 0.80f) * a));
         canvas.drawCircle(cx, cy, r, fill);
-        if (!dark) {
-            fill.setColor(Theme.multAlpha(0xFF000000, 0.04f * a));
-            canvas.drawCircle(cx, cy, r, fill);
-        }
+        fill.setColor(Theme.multAlpha(GlassConfig.barTint(dark), a));
+        canvas.drawCircle(cx, cy, r, fill);
 
         final float press = Math.max(pressLight, pressedFromState ? 0.14f : 0f);
         if (press > 0f) {
@@ -139,10 +126,8 @@ public class GlassCircleDrawable extends Drawable {
             canvas.drawCircle(cx, cy, r, light);
         }
 
-        final float stroke = dpf2(1f);
-        rim.setStrokeWidth(stroke);
-        rim.setAlpha((int) (255 * a * (dark ? 0.9f : 0.75f)));
-        canvas.drawCircle(cx, cy, r - stroke / 2f, rim);
+        disc.set(cx - r, cy - r, cx + r, cy + r);
+        rim.draw(canvas, disc, Theme.multAlpha(GlassConfig.barRim(dark), a), dpf2(0.8f) * 1.25f);
     }
 
     @Override

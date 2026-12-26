@@ -58,17 +58,21 @@ public class VoIpSwitchLayout extends FrameLayout {
 
         currentTextView = new TextView(context);
         currentTextView.setGravity(Gravity.CENTER_HORIZONTAL);
-        currentTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        currentTextView.setTextColor(Color.WHITE);
+        currentTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, CallActionButton.LABEL_SIZE_DP);
+        currentTextView.setTextColor(CallActionButton.LABEL_COLOR);
+        currentTextView.setSingleLine(true);
+        currentTextView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         currentTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        addView(currentTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, VoIpButtonView.ITEM_SIZE + 6, 0, 2));
+        addView(currentTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, VoIpButtonView.ITEM_SIZE + 8, 0, 2));
 
         newTextView = new TextView(context);
         newTextView.setGravity(Gravity.CENTER_HORIZONTAL);
-        newTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
-        newTextView.setTextColor(Color.WHITE);
+        newTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, CallActionButton.LABEL_SIZE_DP);
+        newTextView.setTextColor(CallActionButton.LABEL_COLOR);
+        newTextView.setSingleLine(true);
+        newTextView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         newTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        addView(newTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, VoIpButtonView.ITEM_SIZE + 6, 0, 2));
+        addView(newTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, VoIpButtonView.ITEM_SIZE + 8, 0, 2));
         currentTextView.setVisibility(GONE);
         newTextView.setVisibility(GONE);
     }
@@ -87,10 +91,11 @@ public class VoIpSwitchLayout extends FrameLayout {
                 newText = LocaleController.getString(R.string.VoipFlip);
                 break;
             case VIDEO:
+                // selected while the camera is on
                 if (isSelectedState) {
-                    newText = LocaleController.getString(R.string.VoipStartVideo);
-                } else {
                     newText = LocaleController.getString(R.string.VoipStopVideo);
+                } else {
+                    newText = LocaleController.getString(R.string.VoipStartVideo);
                 }
                 break;
             case BLUETOOTH:
@@ -253,7 +258,7 @@ public class VoIpSwitchLayout extends FrameLayout {
     }
 
     public static class VoIpButtonView extends View {
-        private static final int ITEM_SIZE = 52;
+        private static final int ITEM_SIZE = CallActionButton.SIZE_DP;
 
         private RLottieDrawable unSelectedIcon;
         private RLottieDrawable selectedIcon;
@@ -262,6 +267,7 @@ public class VoIpSwitchLayout extends FrameLayout {
         private final Paint whiteCirclePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint darkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path clipPath = new Path();
+        private final CallActionButton.Pane pane = new CallActionButton.Pane();
         private final int maxRadius = AndroidUtilities.dp(ITEM_SIZE / 2f);
         private int unselectedRadius = maxRadius;
         private int selectedRadius = 0;
@@ -382,7 +388,7 @@ public class VoIpSwitchLayout extends FrameLayout {
             if (pressedScaleAnimator != null) {
                 pressedScaleAnimator.cancel();
             }
-            pressedScaleAnimator = ValueAnimator.ofFloat(pressedScale, pressed ? 0.8f : 1f);
+            pressedScaleAnimator = ValueAnimator.ofFloat(pressedScale, pressed ? CallActionButton.PRESSED_SCALE : 1f);
             pressedScaleAnimator.addUpdateListener(animation -> {
                 pressedScale = (float) animation.getAnimatedValue();
                 invalidate();
@@ -410,10 +416,7 @@ public class VoIpSwitchLayout extends FrameLayout {
                     singleIcon.draw(canvas, maskPaint);
                     singleIcon.draw(canvas, darkPaint); //dimming icons
                 } else {
-                    canvas.drawCircle(cx, cy, maxRadius, backgroundProvider.getLightPaint()); //add a light background
-                    if(backgroundProvider.isReveal()) {
-                        canvas.drawCircle(cx, cy, maxRadius, backgroundProvider.getRevealPaint());
-                    }
+                    pane.draw(canvas, cx, cy, maxRadius);
                     singleIcon.draw(canvas);
                 }
                 return;
@@ -441,10 +444,7 @@ public class VoIpSwitchLayout extends FrameLayout {
 
             if (isUnSelected || unselectedRadius > 0) {
                 //not selected or in the process of changing from selected to NOT selected
-                canvas.drawCircle(cx, cy, unselectedRadius, backgroundProvider.getLightPaint()); //add a light background
-                if (backgroundProvider.isReveal()) {
-                    canvas.drawCircle(cx, cy, unselectedRadius, backgroundProvider.getRevealPaint());
-                }
+                pane.draw(canvas, cx, cy, unselectedRadius);
                 unSelectedIcon.draw(canvas);
             }
 

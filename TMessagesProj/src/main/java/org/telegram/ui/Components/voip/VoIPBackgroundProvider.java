@@ -29,6 +29,8 @@ public class VoIPBackgroundProvider {
     private int totalHeight = 0;
     private int degree;
     private boolean hasVideo;
+    /** Over a photo, as over video, panes are plain films: there is no gradient to take their light from. */
+    private boolean photo;
     private final Paint whiteVideoPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint darkVideoPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint darkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -61,7 +63,17 @@ public class VoIPBackgroundProvider {
         views.remove(view);
     }
 
+    public void setPhoto(boolean photo) {
+        this.photo = photo;
+        invalidateViews();
+    }
+
     public void setHasVideo(boolean hasVideo) {
+        if (photo) {
+            this.hasVideo = hasVideo;
+            invalidateViews();
+            return;
+        }
         if (this.hasVideo && !hasVideo) {
             ValueAnimator valueAnimator = ValueAnimator.ofFloat(1f, 0f);
             valueAnimator.addUpdateListener(animation -> {
@@ -147,6 +159,9 @@ public class VoIPBackgroundProvider {
     }
 
     public void setLightTranslation(float x, float y) {
+        if (photo) {
+            return;
+        }
         float finalSize = (float) totalHeight * scale;
         float s = finalSize / (float) lightShaderTools.getBitmap().getHeight();
         float dx = (totalHeight * scale - totalWidth) / 2f;
@@ -156,6 +171,9 @@ public class VoIPBackgroundProvider {
     }
 
     public void setDarkTranslation(float x, float y) {
+        if (photo) {
+            return;
+        }
         float finalSize = (float) totalHeight * scale;
         float s = finalSize / (float) darkShaderTools.getBitmap().getHeight();
         float dx = (finalSize - totalWidth) / 2f;
@@ -165,7 +183,7 @@ public class VoIPBackgroundProvider {
     }
 
     public boolean isReveal() {
-        return isReveal;
+        return isReveal && !photo;
     }
 
     public void setReveal(boolean clipping) {
@@ -181,14 +199,14 @@ public class VoIPBackgroundProvider {
     }
 
     public Paint getLightPaint() {
-        if (hasVideo) {
+        if (hasVideo || photo) {
             return whiteVideoPaint;
         }
         return lightShaderTools.paint;
     }
 
     public Paint getDarkPaint() {
-        if (hasVideo) {
+        if (hasVideo || photo) {
             return darkVideoPaint;
         }
         return darkShaderTools.paint;

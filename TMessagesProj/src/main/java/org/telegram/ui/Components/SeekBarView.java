@@ -44,6 +44,9 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.glass.GlassConfig;
+import org.telegram.ui.Components.glass.GlassDrop;
+import org.telegram.ui.Components.glass.GlassTabView;
 import org.telegram.ui.Adapters.FiltersView;
 import org.telegram.ui.DialogsActivity;
 
@@ -74,7 +77,7 @@ public class SeekBarView extends FrameLayout {
     private float transitionProgress = 1f;
     private int transitionThumbX;
     private int separatorsCount;
-    private int lineWidthDp = 3;
+    private int lineWidthDp = 5;
 
     private boolean twoSided;
     private final Theme.ResourcesProvider resourcesProvider;
@@ -480,7 +483,7 @@ public class SeekBarView extends FrameLayout {
             }
         }
 
-        if (hoverDrawable != null) {
+        if (hoverDrawable != null && !GlassConfig.enabled()) {
             int dx = thumbX + selectorWidth / 2 - AndroidUtilities.dp(16);
             int dy = y + thumbSize / 2 - AndroidUtilities.dp(16);
             hoverDrawable.setBounds(dx, dy, dx + AndroidUtilities.dp(32), dy + AndroidUtilities.dp(32));
@@ -520,11 +523,11 @@ public class SeekBarView extends FrameLayout {
             final float oldCircleProgress = 1f - Easings.easeInQuad.getInterpolation(Math.min(1f, transitionProgress * 3f));
             final float newCircleProgress = Easings.easeOutQuad.getInterpolation(transitionProgress);
             if (oldCircleProgress > 0f) {
-                canvas.drawCircle(transitionThumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius * oldCircleProgress, outerPaint1);
+                drawThumb(canvas, transitionThumbX + selectorWidth / 2f, centerY, oldCircleProgress, left, right, top, bottom);
             }
-            canvas.drawCircle(thumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius * newCircleProgress, outerPaint1);
+            drawThumb(canvas, thumbX + selectorWidth / 2f, centerY, newCircleProgress, left, right, top, bottom);
         } else {
-            canvas.drawCircle(thumbX + selectorWidth / 2, y + thumbSize / 2, currentRadius, outerPaint1);
+            drawThumb(canvas, thumbX + selectorWidth / 2f, centerY, 1f, left, right, top, bottom);
         }
 
         drawTimestampLabel(canvas);
@@ -532,6 +535,33 @@ public class SeekBarView extends FrameLayout {
         if (needInvalidate) {
             postInvalidateOnAnimation();
         }
+    }
+
+    private final GlassDrop drop = new GlassDrop();
+    private final RectF thumbRect = new RectF();
+    private final RectF lensRect = new RectF();
+
+    /** A white pill that swells into a drop of glass over the track while it is held; without glass, a dot. */
+    private void drawThumb(Canvas canvas, float cx, float cy, float scale, float left, float right, float top, float bottom) {
+        if (!GlassConfig.enabled() || !GlassConfig.barsEnabled) {
+            canvas.drawCircle(cx, cy, currentRadius * scale, outerPaint1);
+            return;
+        }
+        final float held = Math.max(0f, Math.min(1f, (currentRadius - AndroidUtilities.dp(6)) / Math.max(1f, AndroidUtilities.dp(8) - AndroidUtilities.dp(6))));
+        final float w = AndroidUtilities.dpf2(24) * (1f + 0.3f * held) * scale, h = AndroidUtilities.dpf2(15) * (1f + 0.5f * held) * scale;
+        thumbRect.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
+        drop.drawThumb(canvas, thumbRect, 0xFFFFFFFF, held, GlassTabView.isGlassDark(resourcesProvider), () -> {
+            final Canvas c = drop.canvas();
+            final float r = (bottom - top) / 2f;
+            lensRect.set(left, top, right, bottom);
+            c.drawRoundRect(lensRect, r, r, innerPaint1);
+            if (twoSided) {
+                lensRect.set(Math.min(cx, getMeasuredWidth() / 2f), top, Math.max(cx, getMeasuredWidth() / 2f), bottom);
+            } else {
+                lensRect.set(left, top, cx, bottom);
+            }
+            c.drawRoundRect(lensRect, r, r, outerPaint1);
+        });
     }
 
     private ArrayList<Pair<Float, CharSequence>> timestamps;

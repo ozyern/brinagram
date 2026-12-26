@@ -1646,7 +1646,7 @@ public class Theme {
             if (isDark != UNKNOWN) {
                 return isDark == DARK;
             }
-            if ("Dark Blue".equals(name) || "Night".equals(name)) {
+            if ("Dark Blue".equals(name) || "Night".equals(name) || FRUITCAKE.equals(name)) {
                 isDark = DARK;
             } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name)) {
                 isDark = LIGHT;
@@ -4015,6 +4015,17 @@ public class Theme {
         sortAccents(themeInfo);
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
+
+        // Exhale's Fruitcake: one palette, so it has no accents
+        themeInfo = new ThemeInfo();
+        themeInfo.name = Theme.FRUITCAKE;
+        themeInfo.assetName = "fruitcake.attheme";
+        themeInfo.previewBackgroundColor = 0xff460c18;
+        themeInfo.previewInColor = 0xff6a2a38;
+        themeInfo.previewOutColor = 0xffe85464;
+        themeInfo.sortIndex = 6;
+        themes.add(themeInfo);
+        themesDict.put(Theme.FRUITCAKE, themeInfo);
 
         String themesString = themeConfig.getString("themes2", null);
 
@@ -9222,6 +9233,13 @@ public class Theme {
         return !TextUtils.isEmpty(themedWallpaperLink);
     }
 
+    public static final String FRUITCAKE = "Fruitcake";
+
+    /** Whether Exhale's Fruitcake theme is in use. */
+    public static boolean isFruitcake() {
+        return currentTheme != null && FRUITCAKE.equals(currentTheme.name);
+    }
+
     public static boolean hasWallpaperFromTheme() {
         if (currentTheme.firstAccentIsDefault && currentTheme.currentAccentId == DEFALT_THEME_ACCENT_ID) {
             return false;
@@ -9403,7 +9421,18 @@ public class Theme {
             int gradientToColor1 = currentColors.get(key_chat_wallpaper_gradient_to1);
 
             boolean bitmapCreated = false;
-            if (wallpaperFile != null && wallpaperFile.exists()) {
+            if (FRUITCAKE.equals(currentTheme.name)) {
+                try {
+                    settings.wallpaper = settings.themedWallpaper = new BitmapDrawable(ApplicationLoader.applicationContext.getResources(), org.telegram.ui.Components.glass.FruitcakeGround.screen());
+                    settings.isCustomTheme = true;
+                    bitmapCreated = true;
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }
+            if (bitmapCreated) {
+
+            } else if (wallpaperFile != null && wallpaperFile.exists()) {
                 bitmapCreated = true;
                 try {
                     if (backgroundColor != 0 && gradientToColor1 != 0 && gradientToColor2 != 0) {

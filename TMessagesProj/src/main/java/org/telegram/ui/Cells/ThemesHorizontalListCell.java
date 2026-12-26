@@ -374,7 +374,12 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
             bitmapShader = null;
             backgroundDrawable = null;
             double[] hsv = null;
-            if (themeInfo.previewBackgroundGradientColor1 != 0 && themeInfo.previewBackgroundGradientColor2 != 0) {
+            if (Theme.FRUITCAKE.equals(themeInfo.name)) {
+                final Bitmap ground = org.telegram.ui.Components.glass.FruitcakeGround.preview(AndroidUtilities.dp(76), AndroidUtilities.dp(97));
+                backgroundDrawable = new BitmapDrawable(ground);
+                bitmapShader = new BitmapShader(ground, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                bitmapPaint.setShader(bitmapShader);
+            } else if (themeInfo.previewBackgroundGradientColor1 != 0 && themeInfo.previewBackgroundGradientColor2 != 0) {
                 final MotionBackgroundDrawable drawable = new MotionBackgroundDrawable(themeInfo.getPreviewBackgroundColor(), themeInfo.previewBackgroundGradientColor1, themeInfo.previewBackgroundGradientColor2, themeInfo.previewBackgroundGradientColor3, true);
                 drawable.setRoundRadius(AndroidUtilities.dp(6));
                 backgroundDrawable = drawable;

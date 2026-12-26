@@ -1,57 +1,51 @@
 package org.telegram.ui.Components.glass;
 
-import static org.telegram.messenger.AndroidUtilities.dp;
-
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.provider.Settings;
+import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.OvershootInterpolator;
+import android.view.animation.PathInterpolator;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
-import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
-import org.telegram.ui.Components.CubicBezierInterpolator;
 
 /**
- * BrinaGram opening animation, drawn by the app so it is identical on every Android version.
- *
- * <p>The system splash (Android 12+) and the launch window (older versions) are just the plain
- * splash color; this overlay takes over on the first frame:
- * <ol>
- *     <li>0–560ms: the medallion springs in from 60% with a slight twist while a gold glow blooms.</li>
- *     <li>200–900ms: four sparkles twinkle around it, echoing the stars on the icon.</li>
- *     <li>520–980ms: a specular glint sweeps across the medallion.</li>
- *     <li>960–1320ms: the app is revealed through a circle opening out from the medallion, which
- *     zooms toward the viewer and dissolves; the app settles in from 94%.</li>
- * </ol>
+ * BrinaGram's opening film, over the already laid out app: {@link DotFilm} with the app's own mark, on velvet.
+ * Ported from Exhale's DotBootSplash (GPL-3.0). The dots close up while the app dissolves in under them, settling
+ * from 104%. A tap skips ahead to that. With the system's animations off the finished picture is shown for a
+ * moment instead. The system splash and the launch window are plain black, which the film starts from.
  */
 public final class BrinaSplash {
 
-    private static final long DURATION = 1320;
-    private static final long DURATION_LITE = 520;
+    /** The most the film moves on in one frame: a hitch while the app starts underneath skips nothing. */
+    private static final float MAX_STEP = 0.034f;
+    /** How long the dots take to close up while the app dissolves in, in seconds. */
+    private static final float LEAVE = 0.48f;
+    /** How long the finished picture is up with animations off. */
+    private static final float STILL = 0.9f;
+    private static final long PREPARE_TIMEOUT_MS = 1500;
+    private static final float CONTENT_SCALE = 1.04f;
 
     private BrinaSplash() {}
 
     public static void install(@NonNull Activity activity, @NonNull ViewGroup content) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // The system splash is only the splash color: hand over to our overlay at once.
+                // The system splash is only black: hand over to our own at once.
                 activity.getSplashScreen().setOnExitAnimationListener(splashView -> splashView.remove());
             }
             // on the decor view, so it stays above everything the activity adds later
@@ -60,176 +54,179 @@ public final class BrinaSplash {
                 BrinaSetupAnimation.play(decor);
                 return;
             }
-            final SplashView view = new SplashView(activity);
+            final SplashView view = new SplashView(activity, content);
             decor.addView(view, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            view.start(content);
+            view.prepare();
         } catch (Throwable e) {
             FileLog.e(e);
         }
     }
 
     @SuppressLint("ViewConstructor")
-    private static final class SplashView extends View {
+    private static final class SplashView extends View implements Choreographer.FrameCallback {
 
-        private static final float[][] STARS = {
-            // x, y (relative to the medallion radius), size (dp), delay (0..1 of the sparkle phase)
-            {-1.25f, -0.95f, 12f, 0.00f},
-            {1.30f, -0.55f, 9f, 0.18f},
-            {-1.05f, 1.15f, 8f, 0.34f},
-            {1.10f, 1.05f, 11f, 0.50f},
-        };
+        private final View content;
+        private final boolean still;
+        private final PathInterpolator leave = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint velvet = new Paint(Paint.DITHER_FLAG);
+        private final Runnable timeout = this::finish;
+        private DotFilm film;
+        private boolean finished, skipped;
+        private long last;
+        private float t, shown, gone;
 
-        private final Drawable medallion;
-        private final GlintDrawable glint = new GlintDrawable(0.5f);
-        private final Paint background = new Paint();
-        private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint starPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path revealPath = new Path();
-        private final Path starPath = new Path();
-        private final OvershootInterpolator overshoot = new OvershootInterpolator(1.6f);
-        private final boolean lite;
-        private float t; // ms on the full-length timeline
-        private View content;
-
-        SplashView(Context context) {
+        SplashView(Context context, View content) {
             super(context);
-            final Drawable medallionSource = ContextCompat.getDrawable(context, R.drawable.brina_medallion);
-            // its own copy: the fade-out below must not reach other screens showing the medallion
-            medallion = medallionSource != null ? medallionSource.mutate() : null;
-            background.setColor(ContextCompat.getColor(context, R.color.brina_splash_background));
-            starPaint.setColor(0xFFFFE9C2);
-            lite = !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND);
+            this.content = content;
+            still = Settings.Global.getFloat(context.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+            setContentScale(CONTENT_SCALE);
+        }
+
+        /** Off the main thread; a device that can't have it ready in time goes straight to the app. */
+        void prepare() {
+            postDelayed(timeout, PREPARE_TIMEOUT_MS);
+            new Thread(() -> {
+                DotFilm made = null;
+                try {
+                    final BitmapFactory.Options options = new BitmapFactory.Options();
+                    options.inScaled = false;
+                    final Bitmap picture = BitmapFactory.decodeResource(getResources(), R.drawable.brina_medallion, options);
+                    final int[] pixels = new int[picture.getWidth() * picture.getHeight()];
+                    picture.getPixels(pixels, 0, picture.getWidth(), 0, 0, picture.getWidth(), picture.getHeight());
+                    made = new DotFilm(pixels, picture.getWidth());
+                    picture.recycle();
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+                final DotFilm ready = made;
+                AndroidUtilities.runOnUIThread(() -> start(ready));
+            }, "brina-splash").start();
+        }
+
+        private void start(DotFilm film) {
+            if (finished) {
+                return;
+            }
+            removeCallbacks(timeout);
+            if (film == null) {
+                finish();
+                return;
+            }
+            this.film = film;
+            if (still) {
+                t = DotFilm.SETTLED;
+            }
+            invalidate();
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+
+        @Override
+        public void doFrame(long now) {
+            if (finished) {
+                return;
+            }
+            final float step = last == 0 ? 0f : Math.min((now - last) / 1e9f, MAX_STEP);
+            last = now;
+            shown += step;
+            if (!still) {
+                t += step;
+            }
+            if (skipped || shown >= (still ? STILL : DotFilm.SETTLED)) {
+                gone = Math.min(1f, gone + step / LEAVE);
+                final float out = leave.getInterpolation(gone);
+                setAlpha(1f - out);
+                setContentScale(CONTENT_SCALE + (1f - CONTENT_SCALE) * out);
+            }
+            if (gone >= 1f) {
+                finish();
+                return;
+            }
+            invalidate();
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+
+        private void finish() {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            removeCallbacks(timeout);
+            Choreographer.getInstance().removeFrameCallback(this);
+            setContentScale(1f);
+            setVisibility(GONE);
+            // not in the middle of a traversal
+            AndroidUtilities.runOnUIThread(() -> {
+                if (getParent() instanceof ViewGroup) {
+                    ((ViewGroup) getParent()).removeView(this);
+                }
+            });
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            finish();
+        }
+
+        private void setContentScale(float scale) {
+            content.setScaleX(scale);
+            content.setScaleY(scale);
+        }
+
+        /** Alpha goes to each thing drawn, not to a copy of the whole screen per frame. */
+        @Override
+        public boolean hasOverlappingRendering() {
+            return false;
         }
 
         @SuppressLint("ClickableViewAccessibility")
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            return true; // swallow touches until the app is revealed
-        }
-
-        void start(View content) {
-            this.content = content;
-            final long duration = lite ? DURATION_LITE : DURATION;
-            final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
-            animator.setDuration(duration);
-            animator.setInterpolator(null);
-            animator.addUpdateListener(a -> {
-                t = (float) a.getAnimatedValue() * DURATION;
-                final float in = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(phase(960, 1320));
-                setContentScale(0.94f + 0.06f * in);
-                invalidate();
-            });
-            animator.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    setContentScale(1f);
-                    if (getParent() instanceof ViewGroup) {
-                        ((ViewGroup) getParent()).removeView(SplashView.this);
-                    }
-                }
-            });
-            animator.start();
-        }
-
-        /** Scales the app as it is revealed. */
-        private void setContentScale(float s) {
-            if (content != null) {
-                content.setScaleX(s);
-                content.setScaleY(s);
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                skipped = true;
             }
+            return true;
         }
 
-        private float phase(float from, float to) {
-            return Math.max(0f, Math.min(1f, (t - from) / (to - from)));
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            if (w <= 0 || h <= 0) {
+                return;
+            }
+            // crimson lit a little from behind the mark, falling away to the corners
+            final int steps = 16;
+            final int[] colors = new int[steps + 1];
+            final float[] stops = new float[steps + 1];
+            for (int i = 0; i <= steps; i++) {
+                final float d = i / (float) steps;
+                stops[i] = d;
+                colors[i] = 0xFF000000 | (d < 0.55f
+                    ? DotGrid.between(DotFilm.GLOW, DotFilm.GROUND, DotFilm.smooth(0f, 0.55f, d))
+                    : DotGrid.between(DotFilm.GROUND, DotFilm.EDGE, DotFilm.smooth(0.55f, 1f, d)));
+            }
+            velvet.setShader(new RadialGradient(w / 2f, h / 2f, (float) Math.hypot(w, h) / 2f, colors, stops, Shader.TileMode.CLAMP));
         }
 
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
-            final float w = getWidth(), h = getHeight();
-            final float cx = w / 2f, cy = h / 2f;
-            final float radius = dp(66);
-
-            // background, with a growing circular hole revealing the app
-            final float reveal = CubicBezierInterpolator.EASE_IN.getInterpolation(phase(960, 1320));
-            if (reveal > 0f) {
-                final float max = (float) Math.hypot(cx, cy) + dp(8);
-                revealPath.rewind();
-                revealPath.addCircle(cx, cy, radius * 0.6f + (max - radius * 0.6f) * reveal, Path.Direction.CW);
-                canvas.save();
-                LiquidGlassStyle.clipOut(canvas, revealPath);
-                canvas.drawRect(0, 0, w, h, background);
-                canvas.restore();
-            } else {
-                canvas.drawRect(0, 0, w, h, background);
-            }
-
-            // medallion: springs in, then zooms toward the viewer and dissolves
-            final float enter = overshoot.getInterpolation(phase(0, 560));
-            final float enterAlpha = CubicBezierInterpolator.EASE_OUT.getInterpolation(phase(0, 300));
-            final float exit = CubicBezierInterpolator.EASE_IN.getInterpolation(phase(960, 1260));
-            final float scale = (0.6f + 0.4f * enter) * (1f + 1.4f * exit);
-            final float alpha = enterAlpha * (1f - exit);
-            final float rotation = -8f * (1f - Math.min(1f, enter));
-
-            // gold bloom behind it
-            final float bloom = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(phase(80, 760)) * (1f - exit);
-            if (bloom > 0.001f) {
-                final float gr = radius * (1.4f + 0.9f * bloom);
-                glowPaint.setShader(new RadialGradient(cx, cy, gr,
-                    new int[] {((int) (0x59 * bloom) << 24) | 0xE8C690, ((int) (0x1F * bloom) << 24) | 0xE8C690, 0x00E8C690},
-                    new float[] {0.35f, 0.7f, 1f}, Shader.TileMode.CLAMP));
-                canvas.drawCircle(cx, cy, gr, glowPaint);
-            }
-
-            if (medallion != null && alpha > 0f) {
-                canvas.save();
-                canvas.translate(cx, cy);
-                canvas.rotate(rotation);
-                canvas.scale(scale, scale);
-                final int r = (int) radius;
-                medallion.setBounds(-r, -r, r, r);
-                medallion.setAlpha((int) (255 * alpha));
-                medallion.draw(canvas);
-                glint.setBounds(-r, -r, r, r);
-                glint.setAlpha((int) (255 * alpha));
-                glint.setProgress(CubicBezierInterpolator.EASE_BOTH.getInterpolation(phase(520, 980)));
-                glint.draw(canvas);
-                canvas.restore();
-            }
-
-            // sparkles
-            if (!lite) {
-                for (float[] s : STARS) {
-                    final float start = 200 + s[3] * 420;
-                    final float p = phase(start, start + 380);
-                    if (p <= 0f || p >= 1f) {
-                        continue;
-                    }
-                    final float pop = (float) Math.sin(Math.PI * p); // grows, then fades
-                    drawStar(canvas, cx + s[0] * radius, cy + s[1] * radius, dp(s[2]) * pop, 45f * p, (int) (255 * pop * (1f - exit)));
-                }
-            }
-        }
-
-        /** A four-pointed sparkle (concave diamond). */
-        private void drawStar(Canvas canvas, float x, float y, float size, float rotation, int alpha) {
-            if (size <= 0f || alpha <= 0) {
+            canvas.drawColor(0xFF000000);
+            if (film == null) {
                 return;
             }
-            final float in = size * 0.18f;
-            starPath.rewind();
-            starPath.moveTo(0, -size);
-            starPath.quadTo(in, -in, size, 0);
-            starPath.quadTo(in, in, 0, size);
-            starPath.quadTo(-in, in, -size, 0);
-            starPath.quadTo(-in, -in, 0, -size);
-            starPath.close();
-            canvas.save();
-            canvas.translate(x, y);
-            canvas.rotate(rotation);
-            starPaint.setAlpha(alpha);
-            canvas.drawPath(starPath, starPaint);
-            canvas.restore();
+            final float w = getWidth(), h = getHeight();
+            final float lit = DotFilm.smooth(0f, 0.45f, t);
+            if (lit > 0f) {
+                velvet.setAlpha((int) (255 * lit));
+                canvas.drawRect(0, 0, w, h, velvet);
+            }
+            film.fit(w, h);
+            for (int i = 0, n = film.count(); i < n; i++) {
+                if (film.work(i, t, gone)) {
+                    paint.setColor(film.atColor);
+                    canvas.drawCircle(w / 2f + film.atX, h / 2f + film.atY, film.atRadius, paint);
+                }
+            }
         }
     }
 }

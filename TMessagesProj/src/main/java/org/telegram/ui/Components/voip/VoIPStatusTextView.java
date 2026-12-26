@@ -51,7 +51,7 @@ public class VoIPStatusTextView extends FrameLayout {
 
         for (int i = 0; i < 2; i++) {
             textView[i] = new TextView(context);
-            textView[i].setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            textView[i].setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
             textView[i].setTextColor(Color.WHITE);
             textView[i].setGravity(Gravity.CENTER_HORIZONTAL);
             addView(textView[i]);
@@ -83,13 +83,13 @@ public class VoIPStatusTextView extends FrameLayout {
         badConnectionTextView.setText(LocaleController.getString(R.string.VoipWeakNetwork));
         badConnectionLayer.addView(badConnectionTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 0));
         badConnectionLayer.setVisibility(View.GONE);
-        addView(badConnectionLayer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 44, 0, 0));
+        addView(badConnectionLayer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 60, 0, 0));
 
         reconnectTextView = new TextView(context);
         reconnectTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         reconnectTextView.setTextColor(Color.WHITE);
         reconnectTextView.setGravity(Gravity.CENTER_HORIZONTAL);
-        addView(reconnectTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 22, 0, 0));
+        addView(reconnectTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 30, 0, 0));
 
         SpannableStringBuilder ssb = new SpannableStringBuilder(LocaleController.getString(R.string.VoipReconnecting));
         SpannableString ell = new SpannableString(".");

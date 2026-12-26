@@ -886,6 +886,39 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         private Rect blurBounds = new Rect();
 
+        // BrinaGram: the header has no hard edge, the list dissolves into its blur
+        private static final int HEADER_FADE_DP = 26;
+        private final Paint headerFadeMask = new Paint();
+        private boolean headerFadePending;
+
+        /** How much of the header's foot the list shows through. */
+        private int getHeaderFade() {
+            if (inPreviewMode || whiteActionBar) {
+                return 0;
+            }
+            return (int) (dp(HEADER_FADE_DP) * (1f - searchAnimationProgress) * (1f - progressToActionMode) * (1f - getRightSlidingProgress()));
+        }
+
+        private void drawHeaderFade(Canvas canvas) {
+            final int fade = getHeaderFade();
+            final int bottom = getActionBarTop() + getActionBarFullHeight();
+            if (fade <= 0 || bottom - fade < 0) {
+                return;
+            }
+            if (headerFadeMask.getShader() == null) {
+                headerFadeMask.setShader(new android.graphics.LinearGradient(0, 0, 0, 1,
+                    new int[] {0xFF000000, 0xB0000000, 0x40000000, 0x00000000}, new float[] {0f, 0.4f, 0.75f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+                headerFadeMask.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
+            }
+            final int save = canvas.saveLayer(0, bottom - fade, getMeasuredWidth(), bottom, null);
+            blurBounds.set(0, bottom - fade, getMeasuredWidth(), bottom);
+            drawBlurRect(canvas, 0, blurBounds, actionBarDefaultPaint, true);
+            canvas.translate(0, bottom - fade);
+            canvas.scale(1f, fade);
+            canvas.drawRect(0, 0, getMeasuredWidth(), 1f, headerFadeMask);
+            canvas.restoreToCount(save);
+        }
+
         @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
             if (child == blurredView) {
@@ -894,13 +927,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (SizeNotifierFrameLayout.drawingBlur) {
                 return super.drawChild(canvas, child, drawingTime);
             }
+            if (headerFadePending && child != viewPages[0] && (viewPages.length < 2 || child != viewPages[1]) && indexOfChild(child) > indexOfChild(viewPages[0])) {
+                headerFadePending = false;
+                drawHeaderFade(canvas);
+            }
             boolean result;
             if (child == viewPages[0] || (viewPages.length > 1 && child == viewPages[1]) || child == topPanelLayout || child == filterTabsView) {
                 canvas.save();
 
                 final boolean doNotClip = child == topPanelLayout || child == filterTabsView;
                 if (!doNotClip) {
-                    canvas.clipRect(0, -getY() + getActionBarTop() + getActionBarFullHeight(), getMeasuredWidth(), getMeasuredHeight());
+                    canvas.clipRect(0, -getY() + getActionBarTop() + getActionBarFullHeight() - getHeaderFade(), getMeasuredWidth(), getMeasuredHeight());
                 }
                 if (slideFragmentProgress != 1f) {
                     if (slideFragmentLite) {
@@ -1040,7 +1077,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     blurBounds.set(0, Math.max(0, top), getMeasuredWidth(), top + actionBarHeight - dp(2 * searchAnimationProgress));
                     drawBlurRect(canvas, 0, blurBounds, actionBarSearchPaint, true);
                 } else {
-                    blurBounds.set(0, Math.max(0, top), getMeasuredWidth(), top + actionBarHeight - dp(2 * searchAnimationProgress));
+                    blurBounds.set(0, Math.max(0, top), getMeasuredWidth(), top + actionBarHeight - dp(2 * searchAnimationProgress) - getHeaderFade());
                     drawBlurRect(canvas, 0, blurBounds, actionBarDefaultPaint, true);
                 }
             }
@@ -1089,8 +1126,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             updateContextViewPosition();
             updateStoriesViewAlpha(storiesAlpha);
+            headerFadePending = getHeaderFade() > 0;
             super.dispatchDraw(canvas);
-            drawHeaderShadow(canvas, top + actionBarHeight);
+            if (getHeaderFade() == 0) {
+                drawHeaderShadow(canvas, top + actionBarHeight);
+            }
 
             /*if (fragmentContextView != null && fragmentContextView.isCallStyle()) {
                 canvas.save();
@@ -1627,9 +1667,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return -lerp(dp(4), dp(SEARCH_FIELD_HEIGHT), animatorSearchVisible.getFloatValue());
     }
 
+    /** BrinaGram: 0 with the search field in its own row, 1 once it has moved up over the title and stays there. */
+    private float getSearchPinnedProgress() {
+        if (fragmentSearchField == null || !isSupportSearch()) {
+            return 0f;
+        }
+        final float moved = MathUtils.clamp((-scrollYOffset - getMaxScrollYOffsetWithoutSearch()) / dp(SEARCH_FIELD_HEIGHT), 0, 1);
+        return moved * (1f - progressToActionMode) * (1f - getRightSlidingProgress());
+    }
+
+    /** How far the title and the buttons beside it have gone: they are out of the way before the field arrives. */
+    private float getSearchPinnedFade() {
+        return MathUtils.clamp(getSearchPinnedProgress() / 0.6f, 0, 1);
+    }
+
     private void updateStoriesViewAlpha(float alpha) {
         final float factorSearch = Utilities.clamp(searchAnimationProgress * 2, 1f, 0f);
-        dialogStoriesCell.setAlpha((1f - progressToActionMode) * alpha * progressToDialogStoriesCell * (1f - factorSearch));
+        final float titleFade = 1f - getSearchPinnedFade();
+        dialogStoriesCell.setAlpha((1f - progressToActionMode) * alpha * progressToDialogStoriesCell * (1f - factorSearch) * titleFade);
         float containersAlpha;
 
         if (hasStories || animateToHasStories) {
@@ -1676,7 +1731,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.getAdditionalSubTitleOverlayContainer().setScaleY(s);
             actionBar.getAdditionalSubTitleOverlayContainer().setScaleX(s);
 
-            final float titleAlpha = containersAlpha * (1f - progressToActionMode);
+            final float titleAlpha = containersAlpha * (1f - progressToActionMode) * titleFade;
             actionBar.getTitlesContainer().setAlpha(titleAlpha);
             actionBar.getTitlesContainer().setVisibility(titleAlpha > 0 ? View.VISIBLE : View.INVISIBLE);
             actionBar.getAdditionalSubTitleOverlayContainer().setAlpha(titleAlpha);
@@ -1689,7 +1744,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.getAdditionalSubTitleOverlayContainer().setScaleY(1f);
             actionBar.getAdditionalSubTitleOverlayContainer().setScaleX(1f);
 
-            final float titleAlpha = 1f - progressToActionMode;
+            final float titleAlpha = (1f - progressToActionMode) * titleFade;
             actionBar.getTitlesContainer().setAlpha(titleAlpha);
             actionBar.getTitlesContainer().setVisibility(titleAlpha > 0 ? View.VISIBLE : View.INVISIBLE);
             actionBar.getAdditionalSubTitleOverlayContainer().setAlpha(titleAlpha);
@@ -3520,7 +3575,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 logoDrawable.setColorFilter(getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
                 // BrinaGram: the app name as text, not the Telegram wordmark image, as a large title
                 actionBar.brinaLargeTitle = true;
-                SpannableStringBuilder ssb = new SpannableStringBuilder(org.telegram.messenger.BrinaBrand.APP_NAME);
+                SpannableStringBuilder ssb = org.telegram.ui.Components.glass.BrinaWordmarkDrawable.asText(19.5f);
                 actionBar.setTitle(ssb, statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
@@ -5317,6 +5372,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public boolean dispatchTouchEvent(MotionEvent ev) {
+                // faded out, it lies under the search field
+                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && getSearchPinnedFade() >= 0.5f) {
+                    return false;
+                }
                 return !actionBar.isActionModeShowed() && super.dispatchTouchEvent(ev);
             }
         };
@@ -8936,11 +8995,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (actionBar != null && actionBar.brinaLargeTitle && actionBar.getTitleTextView() != null) {
             final View title = actionBar.getTitleTextView();
             final float collapse = MathUtils.clamp(-value / Math.max(1f, getMaxScrollYOffset()), 0f, 1f);
-            final float titleScale = 1f - 0.32f * collapse;
+            final float titleScale = 1f - 0.08f * collapse;
             title.setPivotX(0);
             title.setPivotY(title.getHeight() / 2f);
             title.setScaleX(titleScale);
             title.setScaleY(titleScale);
+            title.setTranslationY(-dp(20) * collapse);
         }
         if (topBulletin != null) {
             topBulletin.updatePosition();
@@ -8953,6 +9013,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             animatedStatusView.setVisibility(alphaToSet > 0 ? View.VISIBLE : View.INVISIBLE);
         }
         checkUi_searchFieldVisibility();
+        checkUi_searchFieldStyle();
+        checkUi_menuItems();
         fragmentView.invalidate();
     }
 
@@ -14103,15 +14165,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
 
-        final int maxScrollWithoutSearch = getMaxScrollYOffsetWithoutSearch();
-        final float alphaByScrollOffset = 1f - MathUtils.clamp((-scrollYOffset - maxScrollWithoutSearch) / dp(SEARCH_FIELD_HEIGHT), 0, 1);
-
         final float actionModeVisible = Math.max(progressToActionMode, animatorActionModeVisible.getFloatValue());
         final float searchFieldVisible = animatorSearchVisible.getFloatValue();
 
         final float factor0 = isSupportSearch() ? 1 : 0;
         final float factor1 = (1f - actionModeVisible) * (1f - animatorDoneButtonVisible.getFloatValue());
-        final float factor2 = Math.max(searchFieldVisible, alphaByScrollOffset * (1f - getRightSlidingProgress()));
+        final float factor2 = Math.max(searchFieldVisible, 1f - getRightSlidingProgress());
 
         final float alpha = factor0 * factor1 * factor2;
 
@@ -14121,7 +14180,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void checkUi_searchFieldStyle() {
-        fragmentSearchField.setBlurredBackgroundVisibility(animatorSearchVisible.getFloatValue());
+        if (fragmentSearchField == null) {
+            return;
+        }
+        // over the list the field is glass, in its own row a plain fill
+        fragmentSearchField.setBlurredBackgroundVisibility(Math.max(animatorSearchVisible.getFloatValue(), getSearchPinnedProgress()));
     }
 
     private void checkUi_searchFieldHint() {
@@ -14157,7 +14220,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor1 = 1f - animatorSearchVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
-        final float factor = factor1 * factor2 * factor3;
+        final float factor = factor1 * factor2 * factor3 * (1f - getSearchPinnedFade());
         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
     }
 
@@ -14166,7 +14229,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor1 = 1f - animatorSearchVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
-        final float factor = factor0 * factor1 * factor2 * factor3;
+        final float factor = factor0 * factor1 * factor2 * factor3 * (1f - getSearchPinnedFade());
         FragmentFloatingButton.setAnimatedVisibility(passcodeItem, factor);
     }
 
@@ -14175,7 +14238,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor1 = 1f - animatorSearchVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
-        final float factor = factor0 * factor1 * factor2 * factor3;
+        final float factor = factor0 * factor1 * factor2 * factor3 * (1f - getSearchPinnedFade());
         FragmentFloatingButton.setAnimatedVisibility(downloadsItem, factor);
     }
 

@@ -1974,7 +1974,11 @@ public class ViewPagerFixed extends FrameLayout {
 
         @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-            boolean result = super.drawChild(canvas, child, drawingTime);
+            final boolean[] drawn = new boolean[2];
+            if (child != listView || selectorType != SELECTOR_TYPE_BUBBLE_STYLE) {
+                drawn[0] = true;
+                drawn[1] = super.drawChild(canvas, child, drawingTime);
+            }
             if (child == listView) {
                 final int height = getMeasuredHeight();
                 boolean invalidate = false;
@@ -2052,6 +2056,10 @@ public class ViewPagerFixed extends FrameLayout {
                                 !(animatingIndicator || manualScrollingToPosition != -1));
                             lens.step();
                             lens.drawBody(canvas, Theme.multAlpha(Theme.getColor(tabLineColorKey, resourcesProvider), 31 / 255f * listView.getAlpha()), dark);
+                            lens.drawRefracted(canvas, c -> {
+                                drawn[0] = true;
+                                drawn[1] = super.drawChild(c, child, drawingTime);
+                            });
                             lens.drawGlass(canvas, dark);
                         } else {
                             selectorDrawable.setBounds(indicatorX, (int) (height - AndroidUtilities.dpr(4) + hideProgress * AndroidUtilities.dpr(4)), indicatorX + indicatorWidth, (int) (height + hideProgress * AndroidUtilities.dpr(4)));
@@ -2061,7 +2069,7 @@ public class ViewPagerFixed extends FrameLayout {
                 }
             }
 
-            return result;
+            return drawn[0] ? drawn[1] : super.drawChild(canvas, child, drawingTime);
         }
 
         @Override
