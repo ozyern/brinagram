@@ -3,12 +3,8 @@ package org.telegram.messenger;
 import java.util.regex.Pattern;
 
 /**
- * Shows the app as "Brinagram" everywhere in the UI.
- *
- * <p>Telegram downloads its UI strings from the server at runtime, so editing the bundled
- * strings.xml alone is not enough; every string lookup passes through {@link #apply}.
- * Only the capitalized product word is replaced: links such as {@code telegram.org} and
- * {@code t.me} are lowercase and stay intact.
+ * UI strings are replaced by language packs from the server at runtime, so the product name is
+ * rewritten on lookup. Only the capitalized word changes; links such as t.me stay intact.
  */
 public final class BrinaBrand {
 

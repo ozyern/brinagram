@@ -17,7 +17,6 @@ import org.telegram.ui.Components.glass.GlassConfig;
 
 import java.util.ArrayList;
 
-/** Settings → Brinagram: the app's own options. */
 public class BrinaSettingsActivity extends UniversalFragment {
 
     private static final int ID_LIQUID_GLASS = 1;
@@ -34,6 +33,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
     private static final int ID_PLAIN_CHAT_BACKGROUND = 12;
     private static final int ID_SHOW_MESSAGE_TIME = 13;
     private static final int ID_GLASS_SETTINGS = 14;
+    private static final int ID_REPLAY_SETUP = 15;
 
     @Override
     protected CharSequence getTitle() {
@@ -72,6 +72,9 @@ public class BrinaSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsConnection)));
         items.add(UItem.asCheck(ID_PREFER_IPV6, getString(R.string.BrinaPreferIPv6)).setChecked(BrinaConfig.preferIPv6));
         items.add(UItem.asShadow(getString(R.string.BrinaPreferIPv6Info)));
+
+        items.add(UItem.asButton(ID_REPLAY_SETUP, getString(R.string.BrinaSetupReplay)));
+        items.add(UItem.asShadow(getString(R.string.BrinaSetupReplayInfo)));
     }
 
     @Override
@@ -81,6 +84,9 @@ public class BrinaSettingsActivity extends UniversalFragment {
                 LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, !LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
                 GlassConfig.touch();
                 break;
+            case ID_REPLAY_SETUP:
+                presentFragment(org.telegram.ui.setup.SetupWizardActivity.preview());
+                return;
             case ID_GLASS_SETTINGS:
                 presentFragment(new GlassSettingsActivity());
                 return;

@@ -1841,7 +1841,6 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     dt = 18;
                 }
                 lastFrameTime = newTime;
-                // pages slide fully across, with the page behind drifting more slowly
                 float duration = preview ? (open ? 190.0f : 150.0f) : 380.0f;
                 animationProgress += dt / duration;
                 if (animationProgress > 1.0f) {

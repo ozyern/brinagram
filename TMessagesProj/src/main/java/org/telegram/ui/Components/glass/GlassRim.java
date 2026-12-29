@@ -7,14 +7,8 @@ import android.graphics.SweepGradient;
 
 import org.telegram.ui.ActionBar.Theme;
 
-/**
- * The lit edge of a pill or disc as the glass shader draws it: light from the top left and its
- * reflection at the bottom right, fading where the edge turns away. For surfaces drawn without the
- * shader.
- */
 public final class GlassRim {
 
-    /** |dot(normal, light)|^3 every 45 degrees, clockwise from the right. */
     private static final float[] LIT = {0.354f, 1f, 0.354f, 0f, 0.354f, 1f, 0.354f, 0f, 0.354f};
 
     private final Paint cap = new Paint(Paint.ANTI_ALIAS_FLAG);

@@ -18,7 +18,6 @@ import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.Components.AvatarDrawable;
 
-/** The call's background: the other person's photo, blurred past recognition and darkened towards the top. */
 public class CallPhotoView extends View {
 
     private static final long FADE_MS = 350;
@@ -78,7 +77,6 @@ public class CallPhotoView extends View {
         invalidate();
     }
 
-    /** Blurred small, enlarged and blurred again: soft at any screen size, on every Android version. */
     private Bitmap blur(Bitmap source) {
         try {
             final int w = 54, h = Math.max(1, Math.round(54f * getHeight() / getWidth()));
@@ -96,7 +94,6 @@ public class CallPhotoView extends View {
                 bounds.set((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f);
                 canvas.drawBitmap(soft, null, bounds, paint);
             } else {
-                // no photo: the colors of the initials
                 paint.setShader(new LinearGradient(0, 0, w, h, avatar.getColor(), avatar.getColor2(), Shader.TileMode.CLAMP));
                 canvas.drawRect(0, 0, w, h, paint);
             }

@@ -78,13 +78,11 @@ public class BlurredBackgroundDrawableViewFactory {
     private boolean isLiquidGlassEffectAllowed;
     private boolean lens, menuLens;
 
-    /** Its drawables are panes of liquid glass, a still picture behind them included. Not for fades. */
     public BlurredBackgroundDrawableViewFactory withLens() {
         lens = true;
         return this;
     }
 
-    /** As {@link #withLens()}, for menus: a deeper film on the large ones, and the menu switch of the glass settings. */
     public BlurredBackgroundDrawableViewFactory withMenuLens() {
         menuLens = true;
         return withLens();

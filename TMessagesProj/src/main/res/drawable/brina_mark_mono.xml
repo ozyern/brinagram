@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="640"
+    android:viewportHeight="640">
+    <!-- Scaled down: the disc extends past the viewport. -->
+    <group android:pivotX="320" android:pivotY="320" android:scaleX="0.96" android:scaleY="0.96" android:translateY="-8">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M42,206C78,88 188,6 320,6C434,6 532,66 582,156C545,142 505,112 468,86L468,108A20,20 0 0,1 428,108L428,84C392,60 340,54 304,78L304,126A20,20 0 0,1 264,126L264,98C232,84 196,104 180,140L176,184A24,24 0 0,1 128,184L128,148C100,160 72,184 42,206Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M30,236C58,222 82,202 104,186A48,48 0 0,0 200,186L203,146C212,126 226,116 240,118L240,126A44,44 0 0,0 328,126L328,92C352,84 380,86 404,98L404,108A44,44 0 0,0 492,108L492,132C526,154 560,172 594,180A314,314 0 1,1 30,236ZM148,312A16,16 0 0,0 146,342L218,366L258,476A16,16 0 0,0 284,482L336,436L410,488A18,18 0 0,0 438,478L512,212A16,16 0 0,0 490,194Z" />
+    </group>
+</vector>

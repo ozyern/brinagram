@@ -1970,7 +1970,7 @@ public class ViewPagerFixed extends FrameLayout {
 
         private final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        private final org.telegram.ui.Components.glass.LiquidLens lens = new org.telegram.ui.Components.glass.LiquidLens(this).setSwell(0.14f, 0.3f).setTugDp(0f);
+        private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setSwell(0.14f, 0.3f).setTugDp(0f);
 
         @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {

@@ -7416,7 +7416,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 timeMore += getExtraTimeX();
                 if (timeHidden) {
-                    timeMore = 0; // the last line of text has nothing to make room for
+                    timeMore = 0;
                 }
 
                 hasGamePreview = MessageObject.getMedia(messageObject.messageOwner) instanceof TLRPC.TL_messageMediaGame && MessageObject.getMedia(messageObject.messageOwner).game instanceof TLRPC.TL_game;
@@ -18425,7 +18425,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         allowAssistant = value;
     }
 
-    /** Plain text bubbles carry no time or ticks, unless they have something to report. */
     private boolean timeHidden;
 
     private boolean shouldHideTime(MessageObject messageObject) {
@@ -20940,7 +20939,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     public boolean drawBackgroundInParent() {
         if (canDrawBackgroundInParent && currentMessageObject != null && currentMessageObject.isOutOwner()) {
-            return false; // outgoing bubbles are always flat: see MessageDrawable
+            return false;
         }
         return false;
     }

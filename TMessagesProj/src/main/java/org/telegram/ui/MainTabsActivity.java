@@ -208,10 +208,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         Bulletin.addDelegate(contentView, delegate);
     }
 
-    /** Space between the dock and the sides of the screen. */
     private static final int DOCK_GUTTER = 20;
 
-    /** Hears every page scroll, flings included, and tells the dock, which folds away from it. */
     class DockHostLayout extends FrameLayout implements NestedScrollingParent3 {
         DockHostLayout(Context context) {
             super(context);
@@ -313,7 +311,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         super.onResume();
         blur3_updateColors();
         if (tabsView != null) {
-            tabsView.invalidate(); // the glass settings may have changed
+            tabsView.invalidate();
         }
         checkContactsTabBadge();
         checkUnreadCount(true);
@@ -890,7 +888,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public GlassTabView[] tabs;
 
     public void selectTab(int position, boolean animated) {
-        // Settings and Calls share a position and only one of them is shown: prefer the visible tab
+        // Settings and Calls share a position; only one of them is visible.
         GlassTabView selected = null;
         for (int a = 0; a < tabs.length; a++) {
             if (indexToPosition(a) == position && (selected == null || tabs[a].getVisibility() == View.VISIBLE && selected.getVisibility() != View.VISIBLE)) {
@@ -898,7 +896,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
         }
         if (tabsView != null) {
-            // the liquid dock moves its capsule and selects the tab
             tabsView.setTabSelected(selected, animated);
         } else {
             for (int a = 0; a < tabs.length; a++) {
@@ -908,12 +905,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     public void setGestureSelectedOverride(float animatedPosition, boolean allow) {
-        // liquid dock: the capsule rides the page swipe between the two neighbouring tabs
         GlassTabView from = null, to = null;
         final int lower = (int) Math.floor(animatedPosition), upper = (int) Math.ceil(animatedPosition);
         for (int index = 0; index < tabs.length; index++) {
             if (tabs[index].getVisibility() != View.VISIBLE) {
-                continue; // the hidden one of Settings / Calls
+                continue;
             }
             final int position = indexToPosition(index);
             if (position == lower) from = tabs[index];

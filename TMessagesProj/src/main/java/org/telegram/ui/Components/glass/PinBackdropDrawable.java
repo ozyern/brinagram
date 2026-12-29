@@ -13,10 +13,6 @@ import android.graphics.drawable.Drawable;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-/**
- * The luminous wallpaper behind PIN, code and phone entry: deep indigo crossed by two arcs of blue
- * light, with a soft white glow low on the screen. It is what gives the glass keys something to catch.
- */
 public final class PinBackdropDrawable extends Drawable {
 
     private static final int BASE_TOP_DARK = 0xFF3A35C4, BASE_BOTTOM_DARK = 0xFF3F49D8;
@@ -43,7 +39,6 @@ public final class PinBackdropDrawable extends Drawable {
             dark ? BASE_TOP_DARK : BASE_TOP_LIGHT,
             dark ? BASE_BOTTOM_DARK : BASE_BOTTOM_LIGHT,
             Shader.TileMode.CLAMP));
-        // a ring is a radial gradient that is only opaque in a narrow band near its edge
         upperArc.setShader(ring(b.left + w * 1.02f, b.top + h * 0.62f, h * 0.56f, arc, 0.78f));
         lowerArc.setShader(ring(b.left + w * 1.18f, b.top + h * 1.02f, h * 0.48f, arc, 0.80f));
         glow.setShader(new RadialGradient(b.left + w * 0.60f, b.top + h * 0.84f, w * 0.72f,

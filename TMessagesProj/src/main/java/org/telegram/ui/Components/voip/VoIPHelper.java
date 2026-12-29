@@ -76,7 +76,6 @@ public class VoIPHelper {
 	private static boolean brinaCallConfirmed;
 
 	public static void startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
-		// Brinagram: confirm before calling (Settings > Brinagram > Ask before calling)
 		if (org.telegram.messenger.BrinaConfig.askBeforeCall && !brinaCallConfirmed && activity != null && user != null) {
 			new AlertDialog.Builder(activity)
 				.setTitle(LocaleController.getString(videoCall ? R.string.VideoCall : R.string.Call))

@@ -938,7 +938,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         ScaleStateListAnimator.apply(buttonContainerInternal, 0.02f, 1.5f);
         buttonContainer.addView(buttonContainerInternal, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48 + 8 + 8, Gravity.BOTTOM, 4, 0, 4, 0));
 
-        iBlur3Factory.setLiquidGlassEffectAllowed(false); // the fades below are no panes
+        iBlur3Factory.setLiquidGlassEffectAllowed(false);
         BlurredBackgroundWithFadeDrawable fade = new BlurredBackgroundWithFadeDrawable(iBlur3Factory.create(buttonContainer));
         fade.setFadeHeight(dp(40), false);
 

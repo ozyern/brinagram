@@ -36,19 +36,13 @@ import org.telegram.ui.LaunchActivity;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The glass of a pop-up, which lives in a window of its own and so cannot draw the page under it: the
- * windows beneath are copied while it is open, and shown through Exhale's droplet shader.
- */
 @RequiresApi(api = 33)
 final class GlassPane {
 
-    /** What the shader draws, in the host's coordinates. */
     static final class Shape {
         float centerX, centerY, halfWidth, halfHeight;
         float corner;
         float dropX, dropY, dropRadius, neck = 1f;
-        /** How much of a pane it is yet, 0..1. */
         float presence = 1f;
     }
 
@@ -61,7 +55,6 @@ final class GlassPane {
     private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
 
     private Bitmap front, back;
-    /** Where on the screen {@link #front} was taken. */
     private final Rect frontArea = new Rect();
     private final int[] location = new int[2];
     private final Rect area = new Rect();
@@ -95,7 +88,6 @@ final class GlassPane {
         openedAt = SystemClock.uptimeMillis();
     }
 
-    /** False while there is nothing to show through the glass; the caller draws a plain panel then. */
     boolean draw(Canvas canvas, Shape s, boolean dark, int alpha) {
         if (!canvas.isHardwareAccelerated() || host.getWidth() == 0 || host.getHeight() == 0) {
             return false;
@@ -125,7 +117,6 @@ final class GlassPane {
     private RenderEffect effect(Shape s, boolean dark, int width, int height) {
         final GlassConfig.PanelOptics o = GlassConfig.panelOptics(dark, dialog);
         final float minHalf = Math.max(1f, Math.min(s.halfWidth, s.halfHeight));
-        // continuous corners, turning back into plain arcs as they near a half circle
         final float smooth = GlassConfig.clamp((1f - s.corner / minHalf) / 0.3f, 0f, 1f);
         shader.setFloatUniform("inset", 0f);
         shader.setFloatUniform("extent", width, height);
@@ -143,7 +134,7 @@ final class GlassPane {
         shader.setFloatUniform("legibility", o.legibility, o.shade);
         shader.setFloatUniform("gain", 1f);
         shader.setFloatUniform("body", o.innerShade * s.presence, o.depth ? 1f : 0f);
-        // the window ends 8dp past the panel, and the shadow has to end before it does
+        // The window ends 8dp past the panel, so the shadow must end before that.
         shader.setFloatUniform("shadow", dpf2(7f), o.shadowAlpha);
         shader.setFloatUniform("dark", dark ? 1f : 0f);
         shader.setFloatUniform("drawn", 1f);
@@ -157,8 +148,6 @@ final class GlassPane {
             RenderEffect.createRuntimeShaderEffect(shader, "content"),
             RenderEffect.createBlurEffect(blur, blur, vibrancy, Shader.TileMode.CLAMP));
     }
-
-    // ---- what lies beneath ----
 
     private boolean failed;
 
@@ -192,11 +181,11 @@ final class GlassPane {
             }
         }
         if (below.isEmpty()) {
-            // an inline pane has no window under it to copy
+            // An inline pane has no window beneath it to copy.
             failed = true;
             return;
         }
-        // under this much blur half the pixels look the same
+        // At this blur radius half resolution is indistinguishable.
         final float scale = Math.max(0.1f, GlassConfig.menuResolution * 0.5f);
         final int width = Math.max(1, Math.round(area.width() * scale)), height = Math.max(1, Math.round(area.height() * scale));
         if (back == null || back.getWidth() != width || back.getHeight() != height) {
@@ -222,7 +211,6 @@ final class GlassPane {
             front = into;
             frontArea.set(area);
             host.invalidate();
-            // the page may still be dimming, scrolling or playing under the pane
             scheduled = true;
             host.postDelayed(recapture, SystemClock.uptimeMillis() - openedAt < LIVELY_MS ? 32 : 160);
             return;
@@ -267,7 +255,7 @@ final class GlassPane {
     }
 
 
-    /** Before Android 14 only a window we hold can be copied: that is the activity's. */
+    /** Before API 34 PixelCopy needs a Window, so only the activity's can be copied. */
     @Nullable
     private Window windowOf(View root) {
         if (LaunchActivity.instance != null && LaunchActivity.instance.getWindow() != null && LaunchActivity.instance.getWindow().getDecorView() == root) {

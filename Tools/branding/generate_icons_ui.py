@@ -1,7 +1,6 @@
-"""Writes the app's button and menu icons as vectors in Exhale's hand: 24 units, 2 unit round strokes.
+"""Writes the button and menu icons as vectors: 24 units, 2 unit round strokes. See NOTICE for their licence.
 
-Paths are Exhale's own drawables where it has the icon, otherwise Lucide's (https://lucide.dev, ISC License),
-which Exhale's come from. Each one replaces the picture of the same name. Run from the repository root.
+Each one replaces the picture of the same name. Run from the repository root.
 """
 import glob
 import os
@@ -14,7 +13,6 @@ BELL = "M10.268 21a2 2 0 0 0 3.464 0|M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .
 DOT = "a1.7 1.7 0 1 0 3.4 0 1.7 1.7 0 1 0-3.4 0Z"
 CIRCLE = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z"
 
-# name -> strokes, and optionally width or a filled path
 ICONS = {
     "ic_ab_back": (CHEVRON, 2.3),
     "msg_arrow_back": (CHEVRON, 2.3),
@@ -54,7 +52,6 @@ ICONS = {
     "msg_archive": ("M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z|M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8|M12 11.500v6|m9.500 15 2.500 2.500 2.500-2.500", 2.0),
     "msg_calendar2": ("M8 2v4|M16 2v4|M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z|M3 10h18", 2.0),
 }
-# smiles_inputsearch is drawn smaller inside its fields
 SMALL = {"smiles_inputsearch": (SEARCH, 2.0)}
 
 HEAD = ('<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="24dp"\n    android:height="24dp"\n'

@@ -297,14 +297,11 @@ public class FileLoadOperation {
         boolean isLocallyCreatedFile(String path);
     }
 
-    /** BrinaGram: files at least this big use 128KB parts instead of 32KB ones. */
     private static final int MEDIUM_FILE_SIZE_FROM = 1024 * 1024;
 
     private void updateParams() {
-        // BrinaGram: always use Telegram's large-part request shape (normally server-flagged via
-        // getfileExperimentalParams). Fewer, larger requests mean far fewer round trips on
-        // high-latency links. The in-flight byte budget and the server's per-account speed
-        // limits are unchanged.
+        // Large parts cut round trips on high-latency links; the in-flight byte budget and the server's
+        // limits still apply.
         if (!forceSmallChunk) {
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 8;
@@ -881,7 +878,7 @@ public class FileLoadOperation {
                 currentMaxDownloadRequests = maxDownloadRequestsAnimation;
             } else {
                 boolean bigChunk = totalBytesCount >= bigFileSizeFrom;
-                // 128KB parts divide 1MB evenly, as upload.getFile requires.
+                // upload.getFile requires parts that divide 1 MB evenly.
                 final int mediumChunk = totalBytesCount >= MEDIUM_FILE_SIZE_FROM ? 1024 * 128 : downloadChunkSize;
                 currentDownloadChunkSize = bigChunk ? downloadChunkSizeBig : mediumChunk;
                 currentMaxDownloadRequests = bigChunk ? maxDownloadRequestsBig : maxDownloadRequests;

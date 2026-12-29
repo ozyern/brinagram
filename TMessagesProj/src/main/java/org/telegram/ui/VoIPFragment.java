@@ -174,9 +174,7 @@ public class VoIPFragment implements
     private CallActionButton addBtn, hideBtn, messageBtn;
     private CallPhotoView photoView;
     private TextView callingUserSubtitle;
-    /** Where the name starts, below the status bar. */
     private static final int STATUS_TOP_DP = 70;
-    /** Where the status goes while the encryption key is explained above it. */
     private static final int STATUS_UNDER_KEY_DP = 306;
     private final VoIPBackgroundProvider backgroundProvider = new VoIPBackgroundProvider();
 
@@ -819,7 +817,6 @@ public class VoIPFragment implements
 
             @Override
             protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-                // the photo stands in for the gradient and the pattern drifting over it
                 if (child == gradientLayout || child == voIpCoverView || child == photoView && (currentUserIsVideo || callingUserIsVideo)) {
                     return false;
                 }
@@ -850,7 +847,6 @@ public class VoIPFragment implements
         gradientLayout = new VoIpGradientLayout(context, state != null && state.isConference(), backgroundProvider) {
             @Override
             public void invalidate() {
-                // not drawn, see drawChild
             }
         };
         backgroundProvider.setPhoto(true);
@@ -866,7 +862,6 @@ public class VoIPFragment implements
         frameLayout.addView(voIpCoverView = new VoIpCoverView(context, callingUser, backgroundProvider) {
             @Override
             public void invalidate() {
-                // not drawn, see drawChild
             }
         }, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         frameLayout.addView(photoView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -1044,7 +1039,6 @@ public class VoIPFragment implements
         statusLayout.setFocusableInTouchMode(true);
 
         callingUserPhotoViewMini = new ImageWithWavesView(context) {
-            // the photo is the background: this one only keeps its place in the transitions
             @Override
             public void draw(Canvas canvas) {}
 
@@ -1255,7 +1249,6 @@ public class VoIPFragment implements
         });
         messageBtn.setOnClickListener(view -> {
             if (lockOnScreen || deviceIsLocked || callingUser == null) return;
-            // as from a notification: the chat opens in the app, the call goes on behind it
             final Intent intent = new Intent(activity, LaunchActivity.class);
             intent.setAction("com.tmessages.openchat" + Math.random() + Integer.MAX_VALUE);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -2111,7 +2104,6 @@ public class VoIPFragment implements
             hideUiRunnableWaiting = true;
         }
 
-        // once the call is on, minimizing and adding people are buttons of the pad
         final boolean showBack = showAcceptDeclineView && !lockOnScreen && uiVisible;
         backIcon.setVisibility(showBack ? View.VISIBLE : View.GONE);
         backIcon.setAlpha(showBack ? 1f : 0f);
@@ -2308,13 +2300,11 @@ public class VoIPFragment implements
         }
     }
 
-    /** Height the buttons take at the bottom, for what sits above them. */
     private int padHeight() {
         final boolean ringingIn = currentState == VoIPService.STATE_WAITING_INCOMING || currentState == VoIPService.STATE_BUSY;
         return ringingIn || currentState == VoIPService.STATE_ENDED ? AndroidUtilities.dp(80) : CallPadLayout.fullHeight();
     }
 
-    /** The buttons Telegram keeps in the corners, or does not have. */
     private void updateExtraButtons(VoIPService service) {
         final boolean inCall = currentState != VoIPService.STATE_WAITING_INCOMING && currentState != VoIPService.STATE_BUSY && currentState != VoIPService.STATE_ENDED;
         final boolean canAdd = inCall && currentState != VoIPService.STATE_RINGING && currentState != VoIPService.STATE_EXCHANGING_KEYS
@@ -2322,7 +2312,6 @@ public class VoIPFragment implements
             && service != null && service.privateCall != null && service.privateCall.conference_supported;
         addBtn.setVisibility(canAdd && !lockOnScreen ? View.VISIBLE : View.GONE);
         hideBtn.setVisibility(inCall && !lockOnScreen ? View.VISIBLE : View.GONE);
-        // a chat stays behind the phone's lock, and a conference has no single one
         messageBtn.setVisibility(inCall && !lockOnScreen && !deviceIsLocked && participantsView == null ? View.VISIBLE : View.GONE);
         addBtn.animationDelay = hideBtn.animationDelay = messageBtn.animationDelay = 48;
     }

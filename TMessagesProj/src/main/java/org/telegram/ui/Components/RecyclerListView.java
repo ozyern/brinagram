@@ -2671,15 +2671,18 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     private org.telegram.ui.Components.glass.InsetGroupedDecoration insetGrouped;
 
-    /** Enables the iOS inset grouped card style for this list (settings-style screens). */
     public void setInsetGrouped(boolean enabled) {
         if (enabled == (insetGrouped != null)) {
+            return;
+        }
+        if (enabled && hasSections()) {
+            // Sections already draw the cards; this decoration would paint the backdrop over them.
+            org.telegram.ui.Components.glass.BounceEdgeEffectFactory.apply(this);
             return;
         }
         if (enabled) {
             insetGrouped = new org.telegram.ui.Components.glass.InsetGroupedDecoration(resourcesProvider);
             addItemDecoration(insetGrouped);
-            // settings-style lists also get the iOS rubber-band overscroll
             org.telegram.ui.Components.glass.BounceEdgeEffectFactory.apply(this);
             addOnChildAttachStateChangeListener(insetGroupedAttachListener);
             for (int i = 0; i < getChildCount(); i++) {
@@ -3327,14 +3330,14 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     public void setSections() {
-        setSections(dp(12), dp(16), false);
+        setSections(dp(16), dp(22), false);
     }
     public void setSections(boolean topPadding) {
-        setSections(dp(12), dp(16), topPadding);
+        setSections(dp(16), dp(22), topPadding);
     }
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         setSections(
-            view -> !(view instanceof TextInfoPrivacyCell || view instanceof ShadowSectionCell || view instanceof FiltersSetupActivity.HintInnerCell || view instanceof GraySectionCell || view instanceof CollapseTextCell) && !Objects.equals(view.getTag(), TAG_NOT_SECTION),
+            view -> !(view instanceof TextInfoPrivacyCell || view instanceof ShadowSectionCell || view instanceof FiltersSetupActivity.HintInnerCell || view instanceof GraySectionCell || view instanceof CollapseTextCell || view instanceof org.telegram.ui.Cells.HeaderCell) && !Objects.equals(view.getTag(), TAG_NOT_SECTION),
             padding,
             roundRadius,
             this::drawBackgroundRect,
@@ -3451,6 +3454,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                         if (last) outRect.bottom = padding;
                     }
                 }
+            } else if (view instanceof org.telegram.ui.Cells.HeaderCell) {
+                outRect.left = outRect.right = Math.max(0, padding - dp(4));
             }
         }
 

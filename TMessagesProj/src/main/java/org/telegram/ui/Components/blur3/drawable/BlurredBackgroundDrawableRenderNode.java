@@ -56,22 +56,18 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
 
     private LiquidGlassEffect liquidGlassEffect;
     private boolean dock, menu;
-    /** A bitmap can change without telling its drawables. */
+    /** A bitmap can change without notifying its drawables. */
     private final boolean live;
-    /** The lens is drawn: it paints the film and the edge itself. */
     private boolean glassLens;
-    /** Transparent style: the film alone. */
     private boolean glassPlain;
     private int glassFilm;
     private int glassVersion = -1;
 
-    /** This surface is the main dock: it follows the dock switch of the glass settings. */
     public void setDock(boolean dock) {
         this.dock = dock;
         renderNodeInvalidated = true;
     }
 
-    /** This surface belongs to a menu: it follows the menu switch, and stays readable at any size. */
     public void setMenu() {
         menu = true;
         renderNodeInvalidated = true;
@@ -81,10 +77,6 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         return liquidGlassEffect != null && glassFilm != 0 ? glassFilm : backgroundColor;
     }
 
-    /**
-     * Applies the glass settings. A surface whose theme color says more than "light" or "dark" (an accent
-     * button, a dark notice over a light page) keeps that color as its film.
-     */
     @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
     private void updateGlass() {
         final boolean on = dock ? GlassConfig.dockEnabled : menu ? GlassConfig.menusEnabled : GlassConfig.barsEnabled;

@@ -2643,14 +2643,13 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
             private boolean mHasFadeLeft, mHasFadeRight;
 
-            private final org.telegram.ui.Components.glass.LiquidLens lens = new org.telegram.ui.Components.glass.LiquidLens(this).setSwell(0.1f, 0.2f).setTugDp(0f);
+            private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setSwell(0.1f, 0.2f).setTugDp(0f);
             private View lensChild;
             private View lensDownChild;
             private View lensOverChild;
             private boolean lensDragging;
             private float lensDownX, lensFingerX;
 
-            /** The selected tab's lens can be picked up and slid along the bar to choose another. */
             @Override
             public boolean dispatchTouchEvent(MotionEvent e) {
                 final float x = e.getX();
@@ -2710,7 +2709,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             protected void dispatchDraw(@NonNull Canvas canvas) {
                 mHasFadeLeft = mHasFadeRight = false;
 
-                // one capsule travels between the tabs; they no longer draw their own
                 View selected = null;
                 for (int a = 0, N = getChildCount(); a < N; a++) {
                     final View child = getChildAt(a);

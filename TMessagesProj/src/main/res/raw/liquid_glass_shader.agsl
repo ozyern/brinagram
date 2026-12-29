@@ -1,19 +1,17 @@
-// Brinagram liquid glass: the lens, legibility, film and lit edge of one rounded surface.
-// Lens, dispersion and highlight math from Kyant0/backdrop (Apache-2.0, Copyright 2025 Kyant), as
-// tuned in Exhale (GPL-3.0).
+// Lens, dispersion and highlight math: Copyright 2025 Kyant, Apache-2.0. Modified; see NOTICE.
 
 uniform shader img;
 
 uniform float2 center;
-uniform float2 size;            // half size of the glass rect
+uniform float2 size;
 uniform float4 radius;          // (leftTop, rightTop, rightBottom, leftBottom)
 uniform float2 lens;            // refraction height and amount, px
-uniform float depth;            // 1: the bend also leans to the middle
+uniform float depth;
 uniform float dispersion;       // chromatic aberration, 0 = none
-uniform float saturation;       // 1 = unchanged
+uniform float saturation;
 uniform float legibility;       // > 0 dims glare (dark glass), < 0 lifts shade (light glass)
 uniform float4 film;            // premultiplied tint
-uniform float4 rim;             // color of the lit edge, opacity in a (not premultiplied)
+uniform float4 rim;             // alpha is not premultiplied
 uniform float2 rim_shape;       // width px, falloff
 
 float radiusAt(float2 p) {
@@ -71,7 +69,6 @@ half4 main(float2 coord) {
     c = half4(film) + c * half(1.0 - film.a);
 
     if (rim.a > 0.0) {
-        // light from the top left, its reflection at the bottom right
         float facing = pow(abs(dot(grad, float2(0.7071, 0.7071))), rim_shape.y);
         float line = 1.0 - smoothstep(rim_shape.x * 0.4, rim_shape.x * 1.6, inside);
         half a = half(rim.a * facing * line);

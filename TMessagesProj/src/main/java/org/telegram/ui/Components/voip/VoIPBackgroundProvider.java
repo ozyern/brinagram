@@ -29,7 +29,6 @@ public class VoIPBackgroundProvider {
     private int totalHeight = 0;
     private int degree;
     private boolean hasVideo;
-    /** Over a photo, as over video, panes are plain films: there is no gradient to take their light from. */
     private boolean photo;
     private final Paint whiteVideoPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint darkVideoPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

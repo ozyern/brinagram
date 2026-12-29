@@ -17,10 +17,6 @@ import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 
-/**
- * The BrinaGram medallion for the welcome screen: a warm glow behind it, a gentle floating
- * motion, and a specular glint that sweeps across every few seconds.
- */
 public class MedallionView extends View {
 
     private static final long FLOAT_PERIOD = 4200;
@@ -51,7 +47,6 @@ public class MedallionView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        // fades out before the view's edge, so the glow is never cut off
         final float glowRadius = Math.min(w, h) * 0.5f;
         glowPaint.setShader(new RadialGradient(0, 0, glowRadius,
             new int[] {0x66E8465A, 0x22E8465A, 0x00E8465A},

@@ -80,7 +80,6 @@ public class ShutterButton extends View {
 
     private boolean videoMode;
 
-    /** Video mode: a tap starts recording and the next tap stops it (no hold needed). */
     public void setVideoMode(boolean videoMode) {
         this.videoMode = videoMode;
     }
@@ -125,8 +124,6 @@ public class ShutterButton extends View {
         return state;
     }
 
-    // BrinaGram camera shutter: a thin translucent ring around a glowing orange disc that
-    // dips when pressed and morphs into a red rounded square while recording.
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint discPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.RectF recordRect = new android.graphics.RectF();
@@ -148,7 +145,6 @@ public class ShutterButton extends View {
             androidx.core.graphics.ColorUtils.blendARGB(0xFFE8742A, 0xFFE0322B, record),
             android.graphics.Shader.TileMode.CLAMP));
         discPaint.setShadowLayer(AndroidUtilities.dp(12), 0, 0, androidx.core.graphics.ColorUtils.blendARGB(0x66F08A3C, 0x66FF453A, record));
-        // recording: shrink to a 26dp rounded square
         final float half = discR + (AndroidUtilities.dp(13) - discR) * record;
         final float corner = half * (1f - 0.65f * record);
         recordRect.set(cx - half, cy - half, cx + half, cy + half);
@@ -192,7 +188,7 @@ public class ShutterButton extends View {
                 setHighlighted(false);
                 AndroidUtilities.cancelRunOnUIThread(longPressed);
                 if (videoMode && state != State.RECORDING) {
-                    delegate.shutterLongPressed(); // start recording
+                    delegate.shutterLongPressed();
                 } else if (processRelease) {
                     delegate.shutterReleased();
                 }

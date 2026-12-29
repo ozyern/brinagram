@@ -37,12 +37,9 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.ActionBar.ActionBarMenu;
-import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeDescription;
-import org.telegram.ui.Cells.DividerCell;
 import org.telegram.ui.Cells.LetterSectionCell;
 import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.EmptyTextProgressView;
@@ -154,7 +151,7 @@ public class CountrySelectActivity extends BaseFragment {
                 super.dispatchDraw(canvas);
             }
 
-            /** The list is recorded into the glass source from here, the only place with its draw order. */
+            /** The only place with the list's draw order, so it is recorded into the glass source here. */
             private void recordGlassSource(FrameLayout parent) {
                 if (glassSource == null || glassSource.inRecording() || listView == null || parent.getWidth() <= 0 || parent.getHeight() <= 0) {
                     return;
@@ -187,7 +184,6 @@ public class CountrySelectActivity extends BaseFragment {
         listView.setClipToPadding(false);
         listView.setPadding(0, 0, 0, AndroidUtilities.dp(SEARCH_BAR_SPACE_DP));
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        org.telegram.ui.Components.glass.LargeTitleHeader.attach(actionBar, listView, frameLayout, LocaleController.getString(R.string.ChooseCountry), null);
         createSearchBar(context, frameLayout);
 
         listView.setOnItemClickListener((view, position) -> {
@@ -221,7 +217,7 @@ public class CountrySelectActivity extends BaseFragment {
 
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                fragmentView.invalidate(); // the glass refracts the list, so it follows every frame
+                fragmentView.invalidate();
             }
         });
 
@@ -230,10 +226,8 @@ public class CountrySelectActivity extends BaseFragment {
 
     private static final int SEARCH_BAR_SPACE_DP = 74;
     private static final int SEARCH_BAR_HEIGHT_DP = 46;
-    /** How far the glass reaches past the bar's own bounds, for its rim and shadow. */
     private static final int SEARCH_GLASS_PADDING_DP = 7;
 
-    /** What the search bar's glass bends and blurs: live from Android 12, a plain pane before that. */
     private BlurredBackgroundSourceRenderNode glassSource;
 
     private Drawable createSearchGlass(View bar, FrameLayout parent) {
@@ -249,7 +243,6 @@ public class CountrySelectActivity extends BaseFragment {
             .setPadding(AndroidUtilities.dp(SEARCH_GLASS_PADDING_DP));
     }
 
-    /** The search field floats in a pill of real liquid glass at the bottom, and rides above the keyboard. */
     private void createSearchBar(Context context, FrameLayout parent) {
         final FrameLayout searchBar = new FrameLayout(context);
         searchBar.setBackground(createSearchGlass(searchBar, parent));
@@ -306,10 +299,9 @@ public class CountrySelectActivity extends BaseFragment {
                 }
             }
         });
-        // the view is larger than the pill by the glass's padding, so the pill keeps its place
         parent.addView(searchBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_BAR_HEIGHT_DP + SEARCH_GLASS_PADDING_DP * 2, android.view.Gravity.BOTTOM, 16 - SEARCH_GLASS_PADDING_DP, 0, 16 - SEARCH_GLASS_PADDING_DP, 14 - SEARCH_GLASS_PADDING_DP));
 
-        // above the keyboard and navigation bar, minus whatever the window already resized away
+        // The window may already have been resized for the keyboard.
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(parent, (v, insets) -> {
             final int inset = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime() | androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom;
             v.post(() -> {
@@ -432,7 +424,6 @@ public class CountrySelectActivity extends BaseFragment {
                 return null;
             }
             ArrayList<Country> arr = countries.get(sortedCountries.get(section));
-            // row 0 of each section is its letter
             if (position < 1 || position > arr.size()) {
                 return null;
             }

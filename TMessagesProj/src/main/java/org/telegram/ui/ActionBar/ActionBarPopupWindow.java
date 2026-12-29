@@ -9,7 +9,7 @@
 package org.telegram.ui.ActionBar;
 
 import android.view.HapticFeedbackConstants;
-import org.telegram.ui.Components.glass.LiquidGlassStyle;
+import org.telegram.ui.Components.glass.GlassMetrics;
 import org.telegram.ui.Components.glass.GlassMenuDrawable;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
@@ -178,7 +178,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                 backgroundDrawable.getPadding(bgPaddings);
                 setBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
                 if (backgroundDrawable instanceof GlassMenuDrawable) {
-                    // setBackgroundColor skips a color equal to its white default, as on light themes
+                    // setBackgroundColor() ignores a color equal to its white default, as on light themes.
                     ((GlassMenuDrawable) backgroundDrawable).setBaseColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
                 }
             }
@@ -281,9 +281,8 @@ public class ActionBarPopupWindow extends PopupWindow {
             }
         }
 
-        /** A menu of liquid glass: it opens out of a droplet, and its rows come in with it. */
         public boolean isGlass() {
-            // a menu in two parts draws its background twice, which one droplet cannot be
+            // Two-part menus draw their background twice, which a single droplet cannot represent.
             return backgroundDrawable instanceof GlassMenuDrawable && ((GlassMenuDrawable) backgroundDrawable).isGlass() && gapStartY == -1000000;
         }
 
@@ -348,9 +347,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             }
         }
 
-        // ---- pressed row: one pill that travels between rows and follows the finger ----
-
-        private org.telegram.ui.Components.glass.LiquidLens rowPill;
+        private org.telegram.ui.Components.glass.SelectionLens rowPill;
         private final Rect rowRect = new Rect();
         private View touchRow;
         private View downRow;
@@ -361,10 +358,9 @@ public class ActionBarPopupWindow extends PopupWindow {
         private float downTouchX, downTouchY;
         private float leanX, leanY;
 
-        private org.telegram.ui.Components.glass.LiquidLens rowPill() {
+        private org.telegram.ui.Components.glass.SelectionLens rowPill() {
             if (rowPill == null) {
-                // a solid pill, quick between rows: it neither clears nor stretches like the tab lenses
-                rowPill = new org.telegram.ui.Components.glass.LiquidLens(this)
+                rowPill = new org.telegram.ui.Components.glass.SelectionLens(this)
                     .setSwell(0.01f, 0.04f)
                     .setStretch(0f)
                     .setClearing(0f)
@@ -375,7 +371,6 @@ public class ActionBarPopupWindow extends PopupWindow {
             return rowPill;
         }
 
-        /** The row's rect in this layout's coordinates, or false if it is not inside this layout. */
         private boolean getRowRect(View row, Rect out) {
             float x = 0, y = 0;
             View view = row;
@@ -470,11 +465,9 @@ public class ActionBarPopupWindow extends PopupWindow {
             return super.dispatchTouchEvent(ev);
         }
 
-        /** Updates the pill and the panel's lean towards the finger; call before drawing content. */
         private void updatePressFeedback() {
             View row = fingerDown ? touchRow : null;
             if (!fingerDown) {
-                // a row can also be highlighted by the long-press drag on the menu's button
                 for (int a = 0, N = linearLayout.getChildCount(); a < N; a++) {
                     final View child = linearLayout.getChildAt(a);
                     if (child instanceof ActionBarMenuSubItem && child.isSelected() && child.getVisibility() == VISIBLE) {
@@ -484,7 +477,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                 }
             }
             if (row != null || rowPill != null) {
-                final org.telegram.ui.Components.glass.LiquidLens pill = rowPill();
+                final org.telegram.ui.Components.glass.SelectionLens pill = rowPill();
                 if (row != pillRow) {
                     pill.setVisible(row != null, true);
                     pillRow = row;
@@ -780,7 +773,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                         } else {
                             path.rewind();
                         }
-                        path.addRoundRect(AndroidUtilities.rectTmp, dp(LiquidGlassStyle.MENU_RADIUS_DP), dp(LiquidGlassStyle.MENU_RADIUS_DP), Path.Direction.CW);
+                        path.addRoundRect(AndroidUtilities.rectTmp, dp(GlassMetrics.MENU_RADIUS_DP), dp(GlassMetrics.MENU_RADIUS_DP), Path.Direction.CW);
                         canvas.clipPath(path);
                         for (int i = 0; i < linearLayout.getChildCount(); i++) {
                             if (linearLayout.getChildAt(i) instanceof GapView && linearLayout.getChildAt(i).getVisibility() == View.VISIBLE) {
@@ -1083,7 +1076,6 @@ public class ActionBarPopupWindow extends PopupWindow {
         }
     }
 
-    /** The panel grows from a point near its anchor, a little inside the corner that faces it. */
     private static void updateMenuPivot(ActionBarPopupWindowLayout content) {
         final int width = content.getMeasuredWidth();
         final int height = content.getMeasuredHeight();
@@ -1096,7 +1088,6 @@ public class ActionBarPopupWindow extends PopupWindow {
         content.setPivotY(height * (content.shownFromBottom ? 1f - alongHeight : alongHeight));
     }
 
-    /** The droplet of {@code content} and of every other glass menu beside it. */
     private static ArrayList<Animator> glassMorphs(ViewGroup parent, ActionBarPopupWindowLayout content, boolean open) {
         final ArrayList<Animator> morphs = new ArrayList<>();
         morphs.add(((GlassMenuDrawable) content.backgroundDrawable).morph(open));
@@ -1126,7 +1117,6 @@ public class ActionBarPopupWindow extends PopupWindow {
         return menu;
     }
 
-    /** Glass menus open out of their droplet whichever way they are shown, not with a window animation. */
     private boolean prepareGlass() {
         final ActionBarPopupWindowLayout menu = animationEnabled && !isShowing() ? findMenu() : null;
         if (menu == null || !menu.isGlass()) {
@@ -1177,7 +1167,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             return set;
         }
         final ValueAnimator grow = org.telegram.ui.Components.glass.BrinaMotion.popupEnter(content);
-        // the layout may not have had its final position yet when the animation was set up
+        // The layout may not have its final position when the animation is created.
         grow.addUpdateListener(a -> updateMenuPivot(content));
         set.play(grow);
         return set;
@@ -1296,7 +1286,6 @@ public class ActionBarPopupWindow extends PopupWindow {
                 }
             }
             if (content != null) {
-                // shrink back towards the corner it grew from
                 updateMenuPivot(content);
                 viewGroup.setPivotX(viewGroup == content ? content.getPivotX() : content.getX() + content.getPivotX());
                 viewGroup.setPivotY(viewGroup == content ? content.getPivotY() : content.getY() + content.getPivotY());
@@ -1317,7 +1306,6 @@ public class ActionBarPopupWindow extends PopupWindow {
             } else if (content != null && content.isGlass()) {
                 final ArrayList<Animator> morphs = glassMorphs(viewGroup, content, false);
                 if (viewGroup != content) {
-                    // whatever stands beside the menu fades with it
                     for (int i = 0; i < viewGroup.getChildCount(); i++) {
                         final View child = viewGroup.getChildAt(i);
                         if (!(child instanceof ActionBarPopupWindowLayout) || !((ActionBarPopupWindowLayout) child).isGlass()) {
@@ -1342,7 +1330,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                     } catch (Exception ignore) {
 
                     }
-                    // some callers show the same window again
+                    // Some callers show the same window again.
                     viewGroup.setScaleX(1f);
                     viewGroup.setScaleY(1f);
                     viewGroup.setAlpha(1f);
@@ -1405,7 +1393,6 @@ public class ActionBarPopupWindow extends PopupWindow {
             setBackgroundColor(color);
         }
 
-        // BrinaGram: sections are split by a faint hairline, not a thick grey bar
         private final android.graphics.Paint hairline = new android.graphics.Paint();
 
         @Override

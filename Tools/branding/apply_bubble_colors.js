@@ -1,6 +1,4 @@
-// Applies iOS Messages bubble colors to the bundled dark themes:
-// iMessage-blue outgoing bubbles with white content, dark gray incoming bubbles.
-// Usage: node Tools/branding/apply_imessage_bubbles.js TMessagesProj/src/main/assets/night.attheme ...
+// Usage: node Tools/branding/apply_bubble_colors.js TMessagesProj/src/main/assets/night.attheme ...
 const fs = require('fs');
 
 const WHITE = 0xFFFFFFFF, WHITE_70 = 0xB3FFFFFF, WHITE_80 = 0xCCFFFFFF, WHITE_40 = 0x66FFFFFF;
@@ -71,7 +69,6 @@ for (const file of process.argv.slice(2)) {
     }
     return line;
   });
-  // insert keys the theme did not define, before any wallpaper section
   const missing = Object.keys(COLORS).filter((k) => !seen.has(k)).map((k) => `${k}=${toSigned(COLORS[k])}`);
   const wpIndex = out.findIndex((l) => l.startsWith('WPS') || l.startsWith('WLS'));
   if (wpIndex >= 0) out.splice(wpIndex, 0, ...missing); else {

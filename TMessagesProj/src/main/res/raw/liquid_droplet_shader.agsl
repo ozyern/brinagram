@@ -1,5 +1,3 @@
-// The droplet a menu grows out of, and the panel it becomes; also the glass of alert dialogs.
-// From Exhale (GPL-3.0), ui/component/glass/LiquidDroplet.kt.
 uniform shader content;
 uniform float inset;
 uniform float2 extent;
@@ -39,8 +37,7 @@ float field(float2 p) {
 
 float luma(half3 c) { return dot(float3(c), float3(0.2126, 0.7152, 0.0722)); }
 
-// The page at a point. A closed panel never reads outside what was captured, and gets back the light
-// a half-covered pixel lost: a bent ray that ran off the page would paint its corners black.
+// A bent ray can leave the captured area; without compensation the corners turn black.
 half3 page(float2 at) {
     if (closed < 0.5) return content.eval(at).rgb;
     half4 s = content.eval(clamp(at, float2(0.5), extent - float2(0.5)));
@@ -65,7 +62,6 @@ half3 settle(half3 c) {
     return mix(c, half3(0.985), half(lift));
 }
 
-// Blur spreads a button until it is hardly brighter than the page. What stands out gets its light back.
 half3 shine(half3 c, float2 at) {
     float around = (luma(page(at + float2(glow.y, glow.y))) + luma(page(at + float2(-glow.y, glow.y)))
         + luma(page(at + float2(glow.y, -glow.y))) + luma(page(at - float2(glow.y, glow.y)))) * 0.25;
@@ -103,8 +99,6 @@ half4 main(float2 coord) {
     c = settle(c);
     if (glow.x > 0.0) c = min(shine(c, at), half3(1.0));
 
-    // Light from the top left, caught as a hairline: in the two corners along it, less along the top and
-    // bottom, next to none down the upright sides. Inside it the pane only ever darkens.
     float facing = dot(normal, float2(-0.7071, -0.7071));
     float lit = max(pow(abs(facing), 4.0) * (facing > 0.0 ? 1.0 : 0.8), 0.45 * normal.y * normal.y * normal.y * normal.y);
     float line = (depth - rim.x * 0.6) / (rim.x * 0.6);

@@ -3157,7 +3157,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     public void setVoiceMessagesPlaylist(ArrayList<MessageObject> playlist, boolean unread) {
         if (BrinaConfig.disableVoiceMessageAutoPlay) {
-            playlist = null; // Brinagram: no playing on into the next voice message
+            playlist = null;
         }
         voiceMessagesPlaylist = playlist != null ? new ArrayList<>(playlist) : null;
         if (voiceMessagesPlaylist != null) {

@@ -14,11 +14,9 @@ import org.telegram.ui.Components.glass.GlassConfig;
 
 import java.util.Arrays;
 
-/** The lens, film and lit edge of one glass surface, as the render effect of the node holding its backdrop. */
 @RequiresApi(api = 33)
 public class LiquidGlassEffect {
 
-    /** How a surface bends, tints and catches light; pixels. */
     public static class Optics {
         public float lensHeight, lensAmount;
         public boolean depth;
@@ -29,10 +27,8 @@ public class LiquidGlassEffect {
         public int rim;
         public float rimWidth, rimFalloff = 1f;
 
-        /** The material of the bars, from the glass settings, cut for a pane of this size. */
         public static Optics forBar(int width, int height, boolean dark) {
             final Optics o = new Optics();
-            // the lens is cut for a 68dp bar; smaller panes get a proportionally smaller one
             final float edge = GlassConfig.lensHeightPx();
             final float fit = edge <= 0 ? 1f : Math.min(1f, Math.min(width, height) / 2f * 0.85f / edge);
             o.lensHeight = edge * fit;
@@ -70,12 +66,10 @@ public class LiquidGlassEffect {
         update(width, height, leftTop, rightTop, rightBottom, leftBottom, o, null);
     }
 
-    /** @param inner runs on the backdrop before the lens, e.g. a blur */
     public void update(float width, float height, float leftTop, float rightTop, float rightBottom, float leftBottom, Optics o, @Nullable RenderEffect inner) {
         update(width / 2f, height / 2f, width, height, leftTop, rightTop, rightBottom, leftBottom, o, inner);
     }
 
-    /** For a pane smaller than its node, centered at {@code centerX, centerY}. */
     public void update(float centerX, float centerY, float width, float height, float leftTop, float rightTop, float rightBottom, float leftBottom, Optics o, @Nullable RenderEffect inner) {
         final float[] n = next;
         n[0] = width / 2f;

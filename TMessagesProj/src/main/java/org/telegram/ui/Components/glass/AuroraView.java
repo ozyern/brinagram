@@ -12,21 +12,14 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.LiteMode;
 
-/**
- * Slowly drifting, translucent warm light blobs (champagne, gold, rose) used behind the
- * BrinaGram welcome screen. Blobs follow independent Lissajous paths, so the motion never
- * visibly loops. Animation stops while detached and when animations are disabled in Lite mode.
- */
 public class AuroraView extends View {
 
     private static final int BLOBS = 3;
-    /** x/y path frequencies (cycles per 10s) and phases per blob. */
     private static final float[][] PATHS = {
         {0.31f, 0.23f, 0.0f, 1.3f},
         {0.19f, 0.29f, 2.1f, 0.4f},
         {0.27f, 0.17f, 4.2f, 2.6f},
     };
-    /** blob centers (fraction of width/height) and drift amplitude (fraction). */
     private static final float[][] LAYOUT = {
         {0.18f, 0.22f, 0.22f, 0.12f},
         {0.85f, 0.40f, 0.20f, 0.14f},

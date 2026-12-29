@@ -21,21 +21,10 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ShadowSectionCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 
-/**
- * iOS "inset grouped" list style (like the iOS Settings app).
- *
- * <p>Rows that paint an opaque, non-gray background become rounded cards, inset from the
- * screen edges. Runs of consecutive card rows form one card; only the outer corners are rounded.
- * Section separators ({@link ShadowSectionCell}, {@link TextInfoPrivacyCell}) lose their
- * drop-shadow strips and become plain gaps on the grouped background.
- *
- * <p>Only applied to vertical, non-grid lists. Enable with
- * {@code RecyclerListView#setInsetGrouped(true)}.
- */
 public class InsetGroupedDecoration extends RecyclerView.ItemDecoration {
 
     public static final int CARD_INSET_DP = 16;
-    public static final int CARD_RADIUS_DP = 16;
+    public static final int CARD_RADIUS_DP = 22;
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final Path clipPath = new Path();
@@ -57,7 +46,6 @@ public class InsetGroupedDecoration extends RecyclerView.ItemDecoration {
         return Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider);
     }
 
-    /** True if the row paints an opaque strip that should become (part of) a card. */
     public boolean isCard(View view) {
         if (view == null || view instanceof ShadowSectionCell || view instanceof TextInfoPrivacyCell) {
             return false;
@@ -71,7 +59,7 @@ public class InsetGroupedDecoration extends RecyclerView.ItemDecoration {
             final int c = ((ColorDrawable) d).getColor();
             return Color.alpha(c) == 255 ? c : 0;
         }
-        if (d instanceof LayerDrawable) { // includes RippleDrawable with a solid content layer
+        if (d instanceof LayerDrawable) {
             final LayerDrawable layers = (LayerDrawable) d;
             for (int i = 0; i < layers.getNumberOfLayers(); i++) {
                 final int c = opaqueColorOf(layers.getDrawable(i));
@@ -83,7 +71,6 @@ public class InsetGroupedDecoration extends RecyclerView.ItemDecoration {
         return 0;
     }
 
-    /** Turns shadowed separator strips into plain gaps. Call when a child is attached. */
     public void onChildAttached(View view) {
         if (view instanceof ShadowSectionCell || view instanceof TextInfoPrivacyCell) {
             view.setBackground(null);
@@ -106,10 +93,6 @@ public class InsetGroupedDecoration extends RecyclerView.ItemDecoration {
         }
     }
 
-    /**
-     * Clips a card row so the first/last row of each card gets rounded outer corners.
-     * @return true if the canvas was clipped (caller must restore).
-     */
     public boolean clipChild(Canvas canvas, RecyclerView parent, View child) {
         if (!isSupported(parent) || !isCard(child)) {
             return false;
@@ -119,7 +102,7 @@ public class InsetGroupedDecoration extends RecyclerView.ItemDecoration {
             return false;
         }
         final RecyclerView.LayoutManager lm = parent.getLayoutManager();
-        // A neighbor that is not laid out is off screen, so that card edge is not visible anyway.
+        // A neighbor that is not laid out is off screen, so its edge is not visible.
         final View prev = lm.findViewByPosition(position - 1);
         final View next = lm.findViewByPosition(position + 1);
         final boolean roundTop = position == 0 || (prev != null && !isCard(prev));

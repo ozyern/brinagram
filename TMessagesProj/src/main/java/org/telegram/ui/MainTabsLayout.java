@@ -42,20 +42,12 @@ import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.glass.GlassConfig;
 import org.telegram.ui.Components.glass.GlassTabView;
-import org.telegram.ui.Components.glass.LiquidGlassStyle;
+import org.telegram.ui.Components.glass.GlassMetrics;
 
 import java.util.ArrayList;
 
 import me.vkryl.android.animator.ListAnimator;
 
-/**
- * The dock: Exhale's folding bar (GPL-3.0, FoldingTabBar and FoldingTabGroup) on Views.
- *
- * <p>Equal tabs in a 68dp capsule of glass, with a plain tinted slot under the selected one. Held, or
- * on its way to another tab, the slot lifts off as a drop of clear glass, larger than the bar, that
- * refracts the page and shows the tabs under it magnified and in the accent. A page opens as the drop
- * lands on its tab. Scrolling a page down folds the bar into a 48dp circle holding the selected tab.
- */
 @SuppressLint("ViewConstructor")
 public class MainTabsLayout extends AnimatedLinearLayout {
 
@@ -72,7 +64,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private static final float FOLLOW_STIFFNESS = 1100f;
     private static final float PRESS_STIFFNESS = 800f;
     private static final float SHAPE_STIFFNESS = 420f;
-    /** How near its tab, in tabs, the drop counts as landed. */
     private static final float LANDED_WITHIN = 0.05f;
     private static final float LENS_WIDTH = 1.45f, LENS_HEIGHT = 1.27f, LENS_MAGNIFY = 1.18f;
     private static final float LENS_EDGE_DP = 16f, LENS_BEND_DP = 18f, GLYPH_BEND_DP = 5f;
@@ -103,12 +94,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
     }
 
-    // ---- glass ----
-
     private @Nullable BlurredBackgroundDrawable glass;
     private int glassPadding;
 
-    /** The bar's surface. The dock places it itself, since it shrinks as the bar folds. */
     public void setGlass(@NonNull BlurredBackgroundDrawable glass) {
         this.glass = glass;
         glassPadding = dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f);
@@ -121,8 +109,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     protected boolean verifyDrawable(@NonNull Drawable who) {
         return who == glass || super.verifyDrawable(who);
     }
-
-    // ---- layout ----
 
     private final ArrayList<GlassTabView> shown = new ArrayList<>();
 
@@ -215,14 +201,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         return -1;
     }
 
-    // ---- the slot ----
-
-    /** Where the slot is, in tabs. NaN until a tab was selected. */
     private float value = Float.NaN;
     private float target;
     private float press;
     private float scaleX = 1f, scaleY = 1f;
-    /** Speed of the slot in bar lengths per second, on a spring of its own. */
     private float velocity, velocityRate;
     private float lastValue = Float.NaN;
     private long lastFrameNanos;
@@ -285,7 +267,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
     private int glideId;
 
-    /** Sends the slot to a tab; {@code open} is clicked as it lands. */
     private void glide(int index, boolean pressed, @Nullable GlassTabView open) {
         final int id = ++glideId;
         final long start = SystemClock.uptimeMillis();
@@ -310,7 +291,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 }
                 if (!opened && (left < LANDED_WITHIN || waited > 400)) {
                     open.performClick();
-                    // the pager ignores clicks while it is still on its way to another page
+                    // The pager ignores clicks while it is still settling.
                     opened = open.isTabSelected();
                     if (!opened && waited > 1000) {
                         opened = true;
@@ -348,13 +329,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             drain();
             snapTo(index);
         } else if (!touching && !swiping && Math.abs(target - index) > 0.01f) {
-            // changed from outside the bar, e.g. by the back button
             glide(index, Math.abs(value - index) > 0.5f, null);
         }
         invalidate();
     }
 
-    /** A page swipe is under way: the slot rides it, held, between {@code from} and {@code to}. */
     private boolean swiping, swipeSwelled;
 
     public void setGestureCapsule(@Nullable View from, @Nullable View to, float fraction, boolean active) {
@@ -389,8 +368,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         snapTo(b < 0 ? a : lerp((float) a, (float) b, fraction));
     }
 
-    // ---- touch: the gesture belongs to the whole bar ----
-
     private boolean touching;
     private boolean onSlot, onCircle, longPressed;
     private int downIndex, tickedIndex;
@@ -419,7 +396,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        // MainTabsActivity keeps the dock "disabled" at all times; what matters is whether it is shown
+        // MainTabsActivity keeps the dock disabled at all times; only visibility matters.
         if (getVisibility() != View.VISIBLE || getAlpha() < 0.5f || shown.isEmpty() || Float.isNaN(value)) {
             return false;
         }
@@ -432,7 +409,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 if (folded) {
                     final float m = dp(DialogsActivity.MAIN_TABS_MARGIN);
                     if (x > m * 2f + dp(FOLDED_HEIGHT_DP) || e.getY() < getHeight() - m * 2f - dp(FOLDED_HEIGHT_DP)) {
-                        return false; // the page shows beside the circle
+                        return false;
                     }
                     touching = true;
                     return true;
@@ -501,7 +478,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                     drain();
                     tugSpring.animateToFinalPosition(0f);
                     final int landed = cancelled ? Math.max(0, selected) : Math.max(0, Math.min(lastIndex(), Math.round(target)));
-                    // released on its own tab it still clicks: the page scrolls to the top
                     if (landed == selected) {
                         glide(landed, false, null);
                         if (!cancelled) {
@@ -538,8 +514,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         touching = false;
     }
 
-    // ---- folding ----
-
     private boolean folded;
     private float fold;
     private float scrolled;
@@ -554,10 +528,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         return folded;
     }
 
-    /** A page behind the dock was scrolled; positive is towards its end. */
     public void onPageScroll(int consumed, int unconsumed) {
         if (folded && unconsumed < -1) {
-            setFolded(false); // pulled past the top
+            setFolded(false);
             return;
         }
         if (consumed == 0) {
@@ -579,7 +552,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         if (this.folded == folded) {
             return;
         }
-        // folded, only the selected tab is within reach
+        if (folded && !org.telegram.messenger.BrinaConfig.dockFolds) {
+            return;
+        }
         if (folded && (touching || swiping || getVisibility() != VISIBLE || AndroidUtilities.isAccessibilityTouchExplorationEnabled())) {
             return;
         }
@@ -606,9 +581,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
     private static final float OMEGA = 7.8f;
 
-    /** A critically damped spring over a fixed time: lands without passing the end. */
     private static final TimeInterpolator CRITICAL = t -> t >= 1f ? 1f : critical(t) + (1f - critical(1f)) * t;
-    /** An underdamped one (0.74): passes it by about 3%. */
     private static final TimeInterpolator SPRING = t -> t >= 1f ? 1f : spring(t) + (1f - spring(1f)) * t;
 
     private static float critical(float t) {
@@ -619,8 +592,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         final double zeta = 0.74, root = Math.sqrt(1 - zeta * zeta), w = OMEGA * root * t;
         return (float) (1 - Math.exp(-zeta * OMEGA * t) * (Math.cos(w) + zeta / root * Math.sin(w)));
     }
-
-    // ---- drawing ----
 
     private final RectF lens = new RectF();
     private final Path lensPath = new Path();
@@ -699,7 +670,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
     private float glassRadius = -1f;
 
-    /** The tabs with their slot, in the coordinates of the open bar. */
     private void drawGroup(Canvas canvas) {
         final float tug = tugOffset();
         final boolean dark = GlassTabView.isGlassDark(resourcesProvider);
@@ -719,7 +689,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             return;
         }
 
-        // pulled along, the drop stretches and thins by about the same volume
         final float stretch = clamp(Math.abs(velocity / 10f) * 0.5f, 0f, 0.16f);
         final float w = tabWidth * scaleX * (1f + stretch), h = slotHeight * scaleY * (1f - stretch * 0.6f);
         final float r = Math.min(w, h) / 2f;
@@ -738,15 +707,14 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         if (refracts) {
             super.dispatchDraw(canvas);
         } else {
-            // nothing hides the tabs under a drop that cannot show the page: they are left out
             canvas.save();
-            LiquidGlassStyle.clipOut(canvas, lensPath);
+            GlassMetrics.clipOut(canvas, lensPath);
             super.dispatchDraw(canvas);
             canvas.restore();
         }
 
         canvas.save();
-        LiquidGlassStyle.clipOut(canvas, lensPath);
+        GlassMetrics.clipOut(canvas, lensPath);
         shadowPaint.setColor(0xFF000000);
         shadowPaint.setShadowLayer(dp(24), 0, dp(4), Theme.multAlpha(0xFF000000, 0.06f * held));
         shadowPaint.setAlpha(Math.round(255 * 0.06f * held));
@@ -768,7 +736,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             canvas.drawRoundRect(lens, r, r, rimPaint);
         }
 
-        // the edge's own shade
         canvas.save();
         canvas.clipPath(lensPath);
         rimPaint.setStrokeWidth(dp(8) * held);
@@ -787,7 +754,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         canvas.drawRect(lens, fillPaint);
     }
 
-    /** The tabs once more, in the accent: what the drop shows. */
     private void drawLitTabs(Canvas canvas, float magnify) {
         for (int i = 0; i < shown.size(); i++) {
             final GlassTabView tab = shown.get(i);
@@ -820,14 +786,13 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             lensOptics = new LiquidGlassEffect.Optics();
             glyphOptics = new LiquidGlassEffect.Optics();
         }
-        // one size for the whole gesture, so a drag does not reallocate the buffers every frame
+        // Fixed for the whole gesture, so that a drag does not reallocate the buffers.
         final int nodeWidth = (int) Math.ceil(tabWidth() * LENS_WIDTH * 1.3f);
         final int nodeHeight = (int) Math.ceil((getHeight() - getPaddingTop() - getPaddingBottom()) * LENS_HEIGHT * 1.15f);
         final int left = (int) Math.floor(cx - nodeWidth / 2f), top = (int) Math.floor(cy - nodeHeight / 2f);
 
         lensNode.setPosition(0, 0, nodeWidth, nodeHeight);
         RecordingCanvas c = lensNode.beginRecording(nodeWidth, nodeHeight);
-        // the page, and over it the bar as it stands; neither is tugged along with the tabs
         c.translate(-left - tug, -top);
         final float ox = glass.getSourceOffsetX(), oy = glass.getSourceOffsetY();
         c.save();
@@ -857,7 +822,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         c.translate(-left, -top);
         drawLitTabs(c, magnify);
         glyphNode.endRecording();
-        // bent less than the glass around them: never enough to fold a label back on itself
         glyphOptics.lensHeight = lensOptics.lensHeight;
         glyphOptics.lensAmount = dpf2(GLYPH_BEND_DP) * pull * held;
         glyphEffect.update(cx - left, cy - top, w, h, r, r, r, r, glyphOptics, null);
@@ -874,7 +838,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         canvas.restore();
     }
 
-    /** A drag tugs the tabs a little way along. */
     private float tugOffset() {
         if (tugRaw == 0f || getWidth() == 0) {
             return 0f;

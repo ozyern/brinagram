@@ -327,7 +327,6 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         withCancelDialog = progressViewStyle == ALERT_TYPE_SPINNER;
     }
 
-    /** Drawn as a pane of liquid glass (glass settings, Android 13). */
     private final boolean glassDialog;
     private GlassMenuDrawable glassBackground;
 
@@ -339,7 +338,6 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         dismissed = false;
         final boolean popupMotion = progressViewStyle == ALERT_TYPE_MESSAGE && getWindow() != null;
         if (popupMotion) {
-            // our own motion, in place of the system's window animation
             getWindow().setWindowAnimations(R.style.DialogNoAnimation);
         }
         super.show();
@@ -694,7 +692,6 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     }
 
     protected View inflateContent(boolean setContent) {
-        // BrinaGram: plain message alerts use the iOS layout — centered text, stacked full-width buttons
         brinaCentered = progressViewStyle == ALERT_TYPE_MESSAGE && bottomView == null;
         containerView = new AlertDialogView(getContext());
         containerView.setOrientation(LinearLayout.VERTICAL);
@@ -1786,10 +1783,6 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
     }
 
-    /**
-     * iOS alert buttons: the main action first in bold, the others regular, each a full-width
-     * 50dp row separated by hairlines. Destructive (red) buttons keep their color.
-     */
     private void applyBrinaButtons() {
         final LinearLayout layout = (LinearLayout) buttonsLayout;
         final View positive = layout.findViewWithTag(Dialog.BUTTON_POSITIVE);
@@ -1819,12 +1812,11 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, glassDialog ? 15 : 17);
             button.setTypeface(child == positive ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
             if (button.getCurrentTextColor() == getThemedColor(dialogButtonColorKey)) {
-                button.setTextColor(textColor); // keeps red for destructive buttons
+                button.setTextColor(textColor);
             }
             button.setBackground(Theme.createSimpleSelectorRoundRectDrawable(0, 0, pressed, pressed));
         }
         if (glassDialog && layout.getChildCount() == 2) {
-            // two short answers stand side by side, split by a hairline
             final float cell = (getDialogWidth() - backgroundPaddings.left - backgroundPaddings.right) / 2f - dp(24);
             for (int i = 0; i < 2; i++) {
                 final View child = layout.getChildAt(i);

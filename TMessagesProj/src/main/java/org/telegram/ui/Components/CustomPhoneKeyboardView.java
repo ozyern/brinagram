@@ -39,7 +39,6 @@ public class CustomPhoneKeyboardView extends ViewGroup {
 
     private View viewToFindFocus;
 
-    /** Round keys in the proportions of {@link org.telegram.ui.Components.glass.PinLayout}. */
     private boolean pinLayout;
 
     private boolean dispatchBackWhenEmpty;
@@ -69,7 +68,7 @@ public class CustomPhoneKeyboardView extends ViewGroup {
 
     public CustomPhoneKeyboardView(Context context) {
         super(context);
-        setClipChildren(false); // a pressed key swells slightly past its slot
+        setClipChildren(false);
 
         for (int i = 0; i < 11; i++) {
             if (i == 9) continue;
@@ -144,7 +143,7 @@ public class CustomPhoneKeyboardView extends ViewGroup {
             @Override
             public boolean onTouchEvent(MotionEvent event) {
                 if (event.getAction() == MotionEvent.ACTION_DOWN && !isEnabled()) {
-                    return false; // hidden: there is nothing to delete
+                    return false;
                 }
                 if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
                     if (postedLongClick || runningLongClick) {
@@ -168,12 +167,11 @@ public class CustomPhoneKeyboardView extends ViewGroup {
         for (int a = 0; a < views.length; a++) {
             final View v = views[a];
             if (v == null) continue;
-            ScaleStateListAnimator.apply(v, -0.1f, 1.4f); // glass swells under the finger
+            ScaleStateListAnimator.apply(v, -0.1f, 1.4f);
             v.setBackground(getButtonDrawable(a));
         }
     }
 
-    /** The keypad's height, in dp, for the PIN layout on this screen. */
     public static int getPinHeightDp() {
         final int px = org.telegram.ui.Components.glass.PinLayout.keypadHeight(
             org.telegram.messenger.AndroidUtilities.displaySize.x,
@@ -208,7 +206,6 @@ public class CustomPhoneKeyboardView extends ViewGroup {
         getViewTreeObserver().removeOnPreDrawListener(backButtonUpdater);
     }
 
-    /** In the PIN layout the delete key only shows when there is something to delete. */
     private void updateBackButton() {
         final boolean show = !isPinLayoutActive() || hasSomethingToDelete();
         if (show != backButtonShown) {
@@ -221,7 +218,7 @@ public class CustomPhoneKeyboardView extends ViewGroup {
 
     private boolean hasSomethingToDelete() {
         if (dispatchBackWhenEmpty) {
-            return true; // deleting past the start moves back to the previous field
+            return true;
         }
         final View focus = viewToFindFocus != null ? viewToFindFocus.findFocus() : null;
         final EditText field = focus instanceof EditText ? (EditText) focus : editText;
@@ -299,8 +296,7 @@ public class CustomPhoneKeyboardView extends ViewGroup {
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         if (isPinLayoutActive()) {
-            // rows hang from this view's top: its height comes from an estimate of the screen, and
-            // measuring from the real screen's bottom pushed the first row out of the view
+            // The height is an estimate of the screen; measuring from the bottom can push the first row out.
             final int screenHeight = getRootView().getHeight() > 0 ? getRootView().getHeight() : org.telegram.ui.Components.glass.PinLayout.estimatedScreenHeight();
             final int keySize = pinKeySize();
             final int topInset = dp(org.telegram.ui.Components.glass.PinLayout.KEYPAD_TOP_INSET_DP);
@@ -353,7 +349,6 @@ public class CustomPhoneKeyboardView extends ViewGroup {
         }
     }
 
-    /** BrinaGram: every key is a pane of liquid glass; the delete key has no plate. */
     private Drawable getButtonDrawable(int index) {
         if (index == 11) {
             return Theme.createSimpleSelectorRoundRectDrawable(dp(pinLayout ? 40 : 28), 0, ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), 24));
@@ -369,7 +364,6 @@ public class CustomPhoneKeyboardView extends ViewGroup {
 
     public void updateColors() {
         backButton.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-        // on the PIN layout the delete key is a small solid glyph with no plate of its own
         final boolean pinKeys = isPinLayoutActive();
         backButton.setImageResource(pinKeys ? R.drawable.brina_pin_delete : R.drawable.msg_clear_input);
         backButton.setScaleType(pinKeys ? ImageView.ScaleType.CENTER : ImageView.ScaleType.FIT_CENTER);
@@ -394,7 +388,6 @@ public class CustomPhoneKeyboardView extends ViewGroup {
         private final Rect rect = new Rect();
         private boolean pinStyle;
 
-        /** The digit alone, medium weight and larger, with no letters beneath it. */
         private void setPinStyle(boolean value) {
             pinStyle = value;
             numberTextPaint.setTextSize(dp(value ? org.telegram.ui.Components.glass.PinLayout.DIGIT_SP : 26));
@@ -431,7 +424,6 @@ public class CustomPhoneKeyboardView extends ViewGroup {
             symbolsTextPaint.getTextBounds(mSymbols, 0, mSymbols.length(), rect);
             float textOffsetSymbols = rect.height() / 2f;
 
-            // number centered, letters beneath it (or the number alone, centered)
             final boolean hasSymbols = !pinStyle && mSymbols.length() > 0;
             final float numberY = getHeight() / 2f + textOffsetNumber - (hasSymbols ? dp(5) : 0);
             canvas.drawText(mNumber, getWidth() / 2f - numberWidth / 2f, numberY, numberTextPaint);

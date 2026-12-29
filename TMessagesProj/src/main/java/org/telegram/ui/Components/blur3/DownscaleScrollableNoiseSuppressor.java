@@ -432,14 +432,12 @@ public class DownscaleScrollableNoiseSuppressor {
 
         private int glassVersion = -1;
 
-        /** The blur and vibrancy dials of the glass settings. True if they changed since the last call. */
         private boolean applyGlassConfig() {
             if (renderNodesForGlass == null || glassVersion == GlassConfig.version) {
                 return false;
             }
             glassVersion = GlassConfig.version;
             final float frost = GlassConfig.frostDp();
-            // clear glass is captured at full resolution, frosted glass need not be
             final int scale = frost >= 6f ? 4 : frost >= 3f ? 2 : 1;
             renderNodesForGlass.setScale(scale, scale);
             final RenderEffect vibrancy = RenderNodeEffects.createSaturationXRenderEffect(GlassConfig.saturation());

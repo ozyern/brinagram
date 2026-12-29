@@ -3572,7 +3572,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
             }
 
-            drawCommunityAvatar = false; // every chat has a plain round avatar
+            drawCommunityAvatar = false;
 
             if (currentDialogFolderId != 0) {
                 Theme.dialogs_archiveAvatarDrawable.setCallback(this);
@@ -3699,7 +3699,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
                 reactionsMentionsAnimator.start();
             }
-            drawMonoforumAvatar = false; // every chat has a plain round avatar
+            drawMonoforumAvatar = false;
 
             avatarImage.setRoundRadius(dp(28));
         }

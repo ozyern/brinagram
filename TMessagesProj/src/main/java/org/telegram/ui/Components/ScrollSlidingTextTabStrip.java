@@ -9,7 +9,6 @@
 package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
-import static org.telegram.messenger.AndroidUtilities.dpr;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
 import android.animation.LayoutTransition;
@@ -694,7 +693,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
     }
 
 
-    private final org.telegram.ui.Components.glass.LiquidLens lens = new org.telegram.ui.Components.glass.LiquidLens(this).setRefraction(1.08f);
+    private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setRefraction(1.08f);
 
     private void updateLens() {
         float l = indicatorX + indicatorXAnimationDx;
@@ -736,7 +735,6 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         super.dispatchDraw(canvas);
         canvas.restore();
 
-        // outside the track's clip: the lens swells past the edges of the track
         final boolean dark = org.telegram.ui.Components.glass.GlassTabView.isGlassDark(resourcesProvider);
         final int selectorColor = Theme.multAlpha(processColor(Theme.getColor(activeTextColorKey, resourcesProvider)), .15f * tabsContainer.getAlpha());
         canvas.save();

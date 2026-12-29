@@ -29,7 +29,6 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.opengl.GLES20;
 import android.opengl.GLUtils;
 import android.os.Looper;
@@ -46,11 +45,9 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.graphics.ColorUtils;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
@@ -74,6 +71,9 @@ import org.telegram.tgnet.Vector;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.setup.SetupAmbientDrawable;
+import org.telegram.ui.setup.SetupStyle;
+import org.telegram.ui.setup.SetupWelcomeView;
 import org.telegram.ui.ActionBar.ThemeColors;
 import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.Components.BottomPagesView;
@@ -95,9 +95,7 @@ import javax.microedition.khronos.opengles.GL10;
 
 public class IntroActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private final static int ICON_WIDTH_DP = 200, ICON_HEIGHT_DP = 150;
-    private final static int WELCOME_BACKGROUND = 0xFF000000;
     private final static float WELCOME_TITLE_SP = 36;
-    /** Large titles are set slightly tight. */
     private final static float WELCOME_TITLE_TRACKING = -0.02f;
 
     private final Object pagerHeaderTag = new Object(),
@@ -260,16 +258,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         introTextureView = textureView;
         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
 
-        // BrinaGram: the brand medallion replaces the Telegram sphere on the first page and
-        // crossfades into the animated GL icons as the user swipes.
         medallionView = new org.telegram.ui.Components.glass.MedallionView(context);
-        // square and larger than the icon area, so the logo has room and its glow is never cut off
         frameLayout2.setClipChildren(false);
         frameContainerView.setClipChildren(false);
         frameLayout2.addView(medallionView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_WIDTH_DP, Gravity.CENTER));
         textureView.setAlpha(0f);
 
-        // Warm drifting glow; above the opaque GL view (so it tints it evenly) but below text and buttons.
         auroraView = new org.telegram.ui.Components.glass.AuroraView(context);
         frameContainerView.addView(auroraView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
@@ -467,58 +461,15 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         return fragmentView;
     }
 
-    /**
-     * One quiet dark page: the name, the quote in a gradient, and the button. The swipe pages and
-     * their GL icons stay hidden; a hidden TextureView never gets a surface, so GL never starts.
-     */
+    /** A hidden TextureView never gets a surface, so the GL renderer does not start. */
     private void createWelcomePage(Context context, View themeButton) {
-        frameLayout2.setVisibility(View.GONE);
-        viewPager.setVisibility(View.GONE);
-        bottomPages.setVisibility(View.GONE);
-        auroraView.setVisibility(View.GONE);
-        themeButton.setVisibility(View.GONE);
-
-        final LinearLayout welcome = new LinearLayout(context);
-        welcome.setOrientation(LinearLayout.VERTICAL);
-
-        final TextView nameView = new TextView(context);
-        nameView.setText(BrinaBrand.APP_NAME);
-        nameView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, WELCOME_TITLE_SP);
-        nameView.setTypeface(AndroidUtilities.bold());
-        nameView.setLetterSpacing(WELCOME_TITLE_TRACKING);
-        nameView.setTextColor(0xFFFFFFFF);
-        welcome.addView(nameView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        final TextView quoteView = new TextView(context) {
-            @Override
-            protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-                super.onSizeChanged(w, h, oldw, oldh);
-                getPaint().setShader(new android.graphics.LinearGradient(0, 0, w * 0.82f, h * 0.35f,
-                    new int[] {0xFF3D8BFF, 0xFF6C63FF, 0xFFB14DFF, 0xFFF04FC8}, null, android.graphics.Shader.TileMode.CLAMP));
-            }
-        };
-        quoteView.setText(LocaleController.getString(R.string.BrinaWelcomeQuote));
-        quoteView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, WELCOME_TITLE_SP);
-        quoteView.setTypeface(AndroidUtilities.bold());
-        quoteView.setLetterSpacing(WELCOME_TITLE_TRACKING);
-        quoteView.setTextColor(0xFF6C63FF);
-        quoteView.setLineSpacing(dp(3), 1f);
-        welcome.addView(quoteView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 0));
-
-        frameContainerView.addView(welcome, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 28, 120, 28, 0));
-
-        // the lines rise into place one after the other, as the first-run animation clears
-        final long revealAfter = Math.max(0L, org.telegram.ui.Components.glass.BrinaSetupAnimation.remainingMillis() - 350L);
-        final View[] lines = {nameView, quoteView, startMessagingButton};
-        for (int i = 0; i < lines.length; i++) {
-            lines[i].setAlpha(0f);
-            lines[i].setTranslationY(dp(22));
-            lines[i].animate().alpha(1f).translationY(0f)
-                .setStartDelay(revealAfter + 80L + 110L * i)
-                .setDuration(620)
-                .setInterpolator(org.telegram.ui.Components.CubicBezierInterpolator.EASE_OUT_QUINT)
-                .start();
+        for (View view : new View[] {frameLayout2, viewPager, bottomPages, auroraView, themeButton, startMessagingButton}) {
+            view.setVisibility(View.GONE);
         }
+        final SetupWelcomeView welcome = new SetupWelcomeView(context, () -> startMessagingButton.performClick(), () -> presentFragment(new LanguageSelectActivity()));
+        frameContainerView.addView(welcome, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        final long revealAfter = Math.max(0L, org.telegram.ui.Components.glass.BrinaSetupAnimation.remainingMillis() - 350L);
+        welcome.play(revealAfter + 80L);
     }
 
     @SuppressLint("SourceLockedOrientationActivity")
@@ -551,7 +502,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
     @Override
     public int getNavigationBarColor() {
-        return WELCOME_BACKGROUND;
+        return SetupStyle.canvas();
     }
 
     @Override
@@ -1052,7 +1003,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         startMessagingButtonBackground.setDark(true);
         auroraView.setDark(true);
         logoDrawable.setColorFilter(Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultTitle), 0.9f), PorterDuff.Mode.MULTIPLY);
-        fragmentView.setBackgroundColor(WELCOME_BACKGROUND);
+        final SetupAmbientDrawable backdrop = new SetupAmbientDrawable(SetupStyle.dark());
+        fragmentView.setBackground(backdrop);
+        backdrop.setGlow(1f, 2400);
         switchLanguageTextView.setTextColor(0x99EBEBF5);
         startMessagingButton.setTextColor(0xFFFFFFFF);
         startMessagingButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(26), Color.TRANSPARENT, 0x1FFFFFFF));
@@ -1082,6 +1035,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
     @Override
     public boolean isLightStatusBar() {
-        return false; // the page is dark on every theme
+        return false;
     }
 }

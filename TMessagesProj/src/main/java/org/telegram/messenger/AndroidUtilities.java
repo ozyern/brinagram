@@ -2390,6 +2390,9 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        if (TYPEFACE_ROBOTO_MEDIUM.equals(assetPath) && SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return bold();
+        }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {
                 try {
@@ -5329,7 +5332,7 @@ public class AndroidUtilities {
 
     public static void setLightStatusBar(Activity activity, boolean enable) {
         if (activity != null) {
-            setLightStatusBar(activity.getWindow(), enable);
+            setLightStatusBar(activity.getWindow(), org.telegram.ui.Components.glass.BrinaSplash.lightStatusBar(enable));
         }
     }
 

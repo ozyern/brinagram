@@ -24,13 +24,6 @@ import androidx.annotation.Nullable;
 
 import org.telegram.messenger.AndroidUtilities;
 
-/**
- * Popup panel: a faintly translucent charcoal (or, on light themes, near-white) gradient with a
- * thin lit rim, so whatever is behind the menu stays dimly visible through it.
- *
- * <p>It wraps the themed nine-patch, which keeps providing the soft shadow and the paddings that
- * popup positioning code relies on; only the shadow around the panel is drawn from it.
- */
 public class GlassMenuDrawable extends Drawable {
 
     private final Drawable base;
@@ -51,7 +44,6 @@ public class GlassMenuDrawable extends Drawable {
         rimPaint.setStyle(Paint.Style.STROKE);
     }
 
-    /** Picks the dark or light panel to suit the color the popup was themed with. */
     public void setBaseColor(int color) {
         invisible = (color >>> 24) == 0;
         final boolean newDark = androidx.core.graphics.ColorUtils.calculateLuminance(color | 0xFF000000) < 0.5f;
@@ -62,8 +54,6 @@ public class GlassMenuDrawable extends Drawable {
         invalidateSelf();
     }
 
-    // ---- liquid glass ----
-
     private static final float CORNER_DP = 40f, DIALOG_CORNER_DP = 16f;
     private static final float DROPLET_RADIUS_DP = 22f, NECK_DP = 26f, BEAD_DP = 40f;
     private static final float SWELL_BY = 0.06f, LAND_BY = 0.42f, SPREAD_FROM = 0.14f;
@@ -72,14 +62,12 @@ public class GlassMenuDrawable extends Drawable {
     private @Nullable GlassPane pane;
     private GlassPane.Shape shape;
     private boolean dialog;
-    /** The menu's growth out of its droplet: 0 not there yet, 1 open. */
     private float progress = 1f;
     private float triggerX = Float.NaN, triggerY = Float.NaN;
     private boolean triggerKnown;
     private @Nullable ValueAnimator animator;
     private final RectF panel = new RectF();
 
-    /** Makes this the liquid glass background of {@code host}, if the device and the settings allow it. */
     public void setGlassHost(@NonNull View host, boolean dialog) {
         if (Build.VERSION.SDK_INT >= 33 && (dialog ? GlassConfig.dialogGlass() : GlassConfig.menuGlass())) {
             glassHost = host;
@@ -95,13 +83,12 @@ public class GlassMenuDrawable extends Drawable {
     }
 
     public float cornerRadius() {
-        return isGlass() ? dp(dialog ? DIALOG_CORNER_DP : CORNER_DP) : dp(LiquidGlassStyle.MENU_RADIUS_DP);
+        return isGlass() ? dp(dialog ? DIALOG_CORNER_DP : CORNER_DP) : dp(GlassMetrics.MENU_RADIUS_DP);
     }
 
     private static float lastTouchX, lastTouchY;
     private static long lastTouchTime;
 
-    /** A menu grows out of the touch that asked for it. */
     public static void noteTouch(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN || event.getActionMasked() == MotionEvent.ACTION_UP) {
             lastTouchX = event.getRawX();
@@ -134,17 +121,14 @@ public class GlassMenuDrawable extends Drawable {
         return Math.max((progress - SPREAD_FROM) / (1f - SPREAD_FROM), 0f);
     }
 
-    /** How far the rows have come in. */
     public float contentAlpha() {
         return isGlass() ? ramp((growth() - 0.30f) / 0.40f) : 1f;
     }
 
-    /** The panel as it stands, between the droplet and its full size. */
     public RectF currentPanel() {
         return panel;
     }
 
-    /** The panel's full size. */
     public RectF fullPanel() {
         return inner;
     }
@@ -173,7 +157,7 @@ public class GlassMenuDrawable extends Drawable {
         }
         locateTrigger();
         final float reach = dp(DROPLET_RADIUS_DP), bead = dp(BEAD_DP);
-        // the window ends just past the panel, so the droplet has to rise inside it
+        // The window ends just past the panel, so the droplet has to rise inside it.
         final float room = Math.min(dp(14), Math.min(inner.width(), inner.height()) / 2f);
         final float fromX = Math.max(inner.left + room, Math.min(inner.right - room, triggerX));
         final float fromY = Math.max(inner.top + room, Math.min(inner.bottom - room, triggerY));
@@ -206,7 +190,6 @@ public class GlassMenuDrawable extends Drawable {
         if (Build.VERSION.SDK_INT >= 33 && pane != null && pane.draw(canvas, shape, dark, alpha)) {
             return;
         }
-        // no view of the page: before the first copy of it lands, or in the plain style
         final boolean plain = GlassConfig.style == GlassConfig.STYLE_TRANSPARENT;
         fillPaint.setShader(null);
         fillPaint.setColor(dark ? 0xFF222222 : 0xFFF5F5F7);
@@ -225,7 +208,6 @@ public class GlassMenuDrawable extends Drawable {
         invalidateSelf();
     }
 
-    /** The menu rising out of its droplet, or sinking back into it. Not started. */
     @NonNull
     public Animator morph(boolean open) {
         if (animator != null) {
@@ -249,7 +231,6 @@ public class GlassMenuDrawable extends Drawable {
         return morph;
     }
 
-    /** Back to an open menu at rest: some callers show the same window again. */
     public void reset() {
         progress = 1f;
         triggerKnown = false;
@@ -270,7 +251,7 @@ public class GlassMenuDrawable extends Drawable {
     public void draw(@NonNull Canvas canvas) {
         final Rect b = getBounds();
         inner.set(b.left + padding.left, b.top + padding.top, b.right - padding.right, b.bottom - padding.bottom);
-        final float r = dp(LiquidGlassStyle.MENU_RADIUS_DP);
+        final float r = dp(GlassMetrics.MENU_RADIUS_DP);
         if (invisible || inner.width() <= 0 || inner.height() <= 0) {
             base.draw(canvas);
             return;
@@ -279,11 +260,11 @@ public class GlassMenuDrawable extends Drawable {
             drawGlass(canvas);
             return;
         }
-        // the nine-patch's own body would show through the translucent panel: keep only its shadow
+        // The nine-patch body would show through the translucent panel; only its shadow is drawn.
         panelPath.rewind();
         panelPath.addRoundRect(inner, r, r, Path.Direction.CW);
         canvas.save();
-        LiquidGlassStyle.clipOut(canvas, panelPath);
+        GlassMetrics.clipOut(canvas, panelPath);
         base.draw(canvas);
         canvas.restore();
         if (inner.top != shaderTop || inner.bottom != shaderBottom) {

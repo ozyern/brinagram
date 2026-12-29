@@ -17892,6 +17892,11 @@ public class MessagesController extends BaseController implements NotificationCe
         boolean needGetDiff = false;
         boolean needReceivedQueue = false;
         boolean updateStatus = false;
+        if (updates instanceof TLRPC.TL_updateShort && updates.update instanceof TL_update.TL_updateLoginToken) {
+            // Arrives before sign-in, when there is no user state to update.
+            AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.loginTokenUpdated));
+            return;
+        }
         if (updates instanceof TLRPC.TL_updateShort) {
             ArrayList<TLRPC.Update> arr = new ArrayList<>();
             arr.add(updates.update);

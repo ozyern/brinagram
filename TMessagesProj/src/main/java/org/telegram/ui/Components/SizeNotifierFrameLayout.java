@@ -360,7 +360,6 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     }
 
 
-    /** When set, shown instead of any wallpaper handed to {@link #setBackgroundImage}. */
     private Drawable forcedBackground;
 
     public void setForcedBackground(Drawable drawable) {

@@ -15,10 +15,6 @@ import androidx.annotation.Nullable;
 
 import org.telegram.ui.ActionBar.Theme;
 
-/**
- * A disc of glass for round bar controls (back button, toolbar icons): the film and lit edge of the
- * bars, from the glass settings, and a soft drop shadow. Can also act as a pressed-state background via {@link #setPressLight}.
- */
 public class GlassCircleDrawable extends Drawable {
 
     private final Theme.ResourcesProvider resourcesProvider;
@@ -39,7 +35,6 @@ public class GlassCircleDrawable extends Drawable {
     private Boolean darkGlass;
     private int fixedDiameter;
 
-    /** Draws a disc of this size centered in the bounds instead of filling them. */
     public GlassCircleDrawable setFixedDiameter(int px) {
         fixedDiameter = px;
         invalidateSelf();
@@ -48,7 +43,6 @@ public class GlassCircleDrawable extends Drawable {
 
     private boolean bare;
 
-    /** Draws only the press light, for icons grouped on a capsule that is already the glass. */
     public void setBare(boolean value) {
         if (bare != value) {
             bare = value;
@@ -56,7 +50,6 @@ public class GlassCircleDrawable extends Drawable {
         }
     }
 
-    /** Overrides the theme: dark glass (for light glyphs) or light glass (for dark glyphs). */
     public void setDarkGlass(boolean darkGlass) {
         this.darkGlass = darkGlass;
         invalidateSelf();
@@ -114,7 +107,6 @@ public class GlassCircleDrawable extends Drawable {
         shadow.setShadowLayer(dp(6), 0, dp(1.5f), Theme.multAlpha(0x33000000, a));
         canvas.drawCircle(cx, cy, r - dpf2(0.5f), shadow);
 
-        // nothing blurred lies behind: the film of the bars, a little lifted so the disc still reads
         fill.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.10f : 0.80f) * a));
         canvas.drawCircle(cx, cy, r, fill);
         fill.setColor(Theme.multAlpha(GlassConfig.barTint(dark), a));

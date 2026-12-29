@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# One-time setup for signed BrinaGram release builds on GitHub Actions.
-#
+# One-time signing setup for GitHub Actions release builds.
 # Creates a private release keystore OUTSIDE the repository (~/.brinagram) and stores it,
 # plus its passwords, as GitHub repository secrets used by .github/workflows/release.yml.
-#
 # Usage:  bash Tools/ci/setup_signing.sh [owner/repo]
 # Needs:  keytool (any JDK), gh (logged in), node or openssl (for a random password).
-#
 # Optional: export TELEGRAM_APP_ID / TELEGRAM_APP_HASH (from https://my.telegram.org)
 # before running, and they are stored as secrets too.
 set -euo pipefail

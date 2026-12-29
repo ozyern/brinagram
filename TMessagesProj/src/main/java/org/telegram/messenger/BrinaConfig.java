@@ -3,46 +3,26 @@ package org.telegram.messenger;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/**
- * Brinagram's own settings (Settings → Brinagram).
- *
- * <p>Stored in the "brinaconfig" preferences. Each field is read directly by the Telegram code it
- * changes; see the call sites for what each one hooks.
- */
 public final class BrinaConfig {
 
     private static final String PREFS = "brinaconfig";
     private static final Object lock = new Object();
     private static volatile boolean loaded;
 
-    // Chats
-    /** ChatActivity: a plain black (or white) chat background instead of the wallpaper. */
     public static boolean plainChatBackground = true;
-    /** ChatActivity: dismiss the keyboard when the message list is dragged. */
     public static boolean hideKeyboardOnChatScroll;
-    /** ChatActivity: no "swipe up for the next unread channel" at the end of a channel. */
     public static boolean disableJumpToNextChannel;
-    /** ChatGreetingsView: no sticker suggestion in empty private chats. */
     public static boolean disableGreetingSticker;
-    /** ChatActivityEnterView: the record button only records voice, never round videos. */
     public static boolean disableInstantCamera;
-    /** MediaController: do not keep playing the next unread voice message. */
     public static boolean disableVoiceMessageAutoPlay;
-    /** MediaController: ignore the proximity sensor (no switching to the earpiece). */
     public static boolean disableProximityEvents;
-    /** ChatMessageCell: keep the time and ticks inside plain text bubbles. */
     public static boolean showMessageTime;
 
-    // General
-    /** VoIPHelper: confirm before starting a call. */
     public static boolean askBeforeCall = true;
-    /** DialogsActivity: hide the stories row above the chat list. */
     public static boolean hideStories;
-    /** LocaleController: show 4777 instead of 4.8K. */
+    public static boolean dockFolds = true;
     public static boolean disableNumberRounding;
 
-    // Connection
-    /** ConnectionsManager: connect over IPv6 whenever the network has it. */
     public static boolean preferIPv6;
 
     private BrinaConfig() {}
@@ -70,13 +50,13 @@ public final class BrinaConfig {
             showMessageTime = p.getBoolean("showMessageTime", false);
             askBeforeCall = p.getBoolean("askBeforeCall", true);
             hideStories = p.getBoolean("hideStories", false);
+            dockFolds = p.getBoolean("dockFolds", true);
             disableNumberRounding = p.getBoolean("disableNumberRounding", false);
             preferIPv6 = p.getBoolean("preferIPv6", false);
             loaded = true;
         }
     }
 
-    /** Flips a boolean setting by key and returns the new value. */
     public static boolean toggle(String key) {
         load();
         final boolean value;
@@ -87,6 +67,7 @@ public final class BrinaConfig {
             case "disableGreetingSticker": value = disableGreetingSticker = !disableGreetingSticker; break;
             case "disableInstantCamera": value = disableInstantCamera = !disableInstantCamera; break;
             case "disableVoiceMessageAutoPlay": value = disableVoiceMessageAutoPlay = !disableVoiceMessageAutoPlay; break;
+            case "dockFolds": value = dockFolds = !dockFolds; break;
             case "disableProximityEvents": value = disableProximityEvents = !disableProximityEvents; break;
             case "showMessageTime": value = showMessageTime = !showMessageTime; break;
             case "askBeforeCall": value = askBeforeCall = !askBeforeCall; break;

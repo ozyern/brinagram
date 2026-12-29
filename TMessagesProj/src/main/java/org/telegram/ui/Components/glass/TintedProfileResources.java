@@ -6,14 +6,8 @@ import androidx.core.graphics.ColorUtils;
 
 import org.telegram.ui.ActionBar.Theme;
 
-/**
- * Colors for profile pages on dark themes: a deep, muted backdrop that only hints at the photo's
- * hue, and cards that read as a pane of glass lying on it. Text is white so it reads on any hue.
- * Light themes pass through unchanged.
- */
 public final class TintedProfileResources implements Theme.ResourcesProvider {
 
-    /** How much white a card adds to the backdrop beneath it. */
     private static final float CARD_LIGHT = 0.09f;
 
     private int backdropTop = 0xFF1C1C1E;
@@ -23,7 +17,6 @@ public final class TintedProfileResources implements Theme.ResourcesProvider {
     private int cardBottom = 0xFF17171A;
     private int card = 0xFF1C1C1E;
 
-    /** Derives the palette from the photo's average color. */
     public void setTint(int color) {
         final float[] hsv = new float[3];
         Color.colorToHSV(color | 0xFF000000, hsv);

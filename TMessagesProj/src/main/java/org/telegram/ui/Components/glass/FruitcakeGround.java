@@ -9,21 +9,15 @@ import android.graphics.Shader;
 
 import org.telegram.messenger.AndroidUtilities;
 
-/**
- * The Fruitcake ground: crimson velvet lit from above, with knitted snowflakes set out on it in ivory and blush
- * dots. Ported from Exhale's FruitcakeBackdrop (GPL-3.0); here it is painted once per screen size and lies still.
- */
 public final class FruitcakeGround {
 
     private FruitcakeGround() {}
 
-    /** The chat background, for the screen held upright. */
     public static Bitmap screen() {
         final int a = AndroidUtilities.displaySize.x, b = AndroidUtilities.displaySize.y + AndroidUtilities.statusBarHeight;
         return paint(Math.max(1, Math.min(a, b)), Math.max(1, Math.max(a, b)), AndroidUtilities.density);
     }
 
-    /** A picture for the theme list: the corner of the page around its largest flake. */
     public static Bitmap preview(int width, int height) {
         final Bitmap picture = Bitmap.createBitmap(Math.max(1, width), Math.max(1, height), Bitmap.Config.ARGB_8888);
         draw(new Canvas(picture), picture.getWidth(), picture.getHeight(), AndroidUtilities.density);

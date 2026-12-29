@@ -1,0 +1,37 @@
+uniform float2 extent;
+uniform float dark;
+uniform float arc;
+uniform float glow;
+uniform float phase;
+
+float3 arcColor(float y) {
+    float3 c = mix(float3(0.878, 0.925, 0.969), float3(0.902, 0.929, 0.925), smoothstep(0.0, 0.08, y));
+    c = mix(c, float3(0.945, 0.910, 0.870), smoothstep(0.08, 0.145, y));
+    c = mix(c, float3(0.930, 0.882, 0.890), smoothstep(0.145, 0.205, y));
+    c = mix(c, float3(0.898, 0.902, 0.922), smoothstep(0.205, 0.25, y));
+    return mix(c, float3(0.945, 0.941, 0.953), smoothstep(0.25, 0.42, y));
+}
+
+float3 edgeColor(float x) {
+    float3 c = mix(float3(0.894, 0.694, 0.914), float3(0.961, 0.835, 0.796), smoothstep(0.0, 0.5, x));
+    return mix(c, float3(0.698, 0.824, 0.976), smoothstep(0.45, 1.0, x));
+}
+
+half4 main(float2 p) {
+    float2 uv = p / extent;
+    float side = uv.x - 0.5;
+    float y = max(uv.y - 0.28 * side * side - 0.012 * sin(phase), 0.0);
+    float3 canvas = float3(0.945, 0.941, 0.953);
+    float3 tint = arcColor(y) - canvas;
+    float3 onBlack = max(tint - min(tint.r, min(tint.g, tint.b)), 0.0) * 1.7 * (1.0 - smoothstep(0.05, 0.42, y));
+    float3 color = mix(canvas + tint * arc, onBlack * arc, dark);
+
+    float2 q = float2(side + 0.12 * sin(phase * 0.7), (1.02 - uv.y) * extent.y / extent.x);
+    float lit = glow * exp(-(q.x * q.x * 1.6 + q.y * q.y * 9.0));
+    float3 edge = edgeColor(clamp(uv.x + 0.18 * sin(phase * 0.7), 0.0, 1.0));
+    color = mix(color, mix(edge, edge * 0.55, dark), lit * mix(0.95, 0.55, dark));
+
+    // Half a step of noise to prevent banding.
+    float noise = fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    return half4(half3(color + noise / 255.0), 1.0);
+}

@@ -23,10 +23,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.glass.GlassRim;
 
-/**
- * A button of the call screen with one job: a glyph on a pane of glass with its name below. The end
- * button is the same thing as a wide red pill.
- */
 @SuppressLint("ViewConstructor")
 public class CallActionButton extends View {
 
@@ -40,7 +36,6 @@ public class CallActionButton extends View {
     private static final int PILL_WIDTH_DP = 140, PILL_HEIGHT_DP = 58;
     private static final int GLYPH_DP = 27;
 
-    /** The pane behind a round button: a film that thickens towards a lit edge. */
     public static class Pane {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -113,7 +108,6 @@ public class CallActionButton extends View {
         final float cx = w / 2f, cy = dp(SIZE_DP) / 2f;
         final float pw = Math.min(w - dp(8), dp(PILL_WIDTH_DP)), ph = dp(PILL_HEIGHT_DP);
         pillRect.set(cx - pw / 2f, cy - ph / 2f, cx + pw / 2f, cy + ph / 2f);
-        // brighter along the top and bottom, where the light bends into the edge
         pillPaint.setShader(new LinearGradient(0, pillRect.top, 0, pillRect.bottom,
             new int[] {0xFFE4604F, 0xFFC94D3D, END_COLOR, 0xFFE8604E}, new float[] {0f, 0.1f, 0.88f, 1f}, Shader.TileMode.CLAMP));
     }

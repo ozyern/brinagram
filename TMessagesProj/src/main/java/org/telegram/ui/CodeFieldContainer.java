@@ -33,7 +33,6 @@ public class CodeFieldContainer extends LinearLayout {
 
     public CodeNumberField[] codeField;
 
-    /** Set when the code is shown as a row of dots rather than digits in boxes. */
     private PinDots dots;
     private boolean[] dotsFilled;
 
@@ -47,7 +46,6 @@ public class CodeFieldContainer extends LinearLayout {
         return type != LoginActivity.AUTH_TYPE_FLASH_CALL;
     }
 
-    /** A wrong code: the dots drop out of their slots. */
     void onFieldError() {
         if (dots != null) {
             dots.fall();
@@ -56,8 +54,42 @@ public class CodeFieldContainer extends LinearLayout {
 
     @Override
     public void setTranslationX(float translationX) {
-        // dots answer a wrong code by falling: the shake callers ask for stays out of it
         super.setTranslationX(dots != null ? 0f : translationX);
+    }
+
+    private boolean cells;
+
+    public void setCells(boolean value) {
+        cells = value;
+        if (dots != null && codeField != null) {
+            for (CodeNumberField field : codeField) {
+                field.getLayoutParams().width = AndroidUtilities.dp(dotStepDp(codeField.length));
+            }
+            requestLayout();
+        }
+        invalidate();
+    }
+
+    private int dotStepDp(int count) {
+        if (cells) {
+            return Math.min(50, (int) ((AndroidUtilities.displaySize.x / AndroidUtilities.density - 64) / count));
+        }
+        return Math.round(AndroidUtilities.displaySize.x * PinLayout.DOT_STEP / AndroidUtilities.density);
+    }
+
+    private void drawCell(Canvas canvas, int index, View child) {
+        if (!isFocusSuppressed) {
+            codeField[index].animateFocusedProgress(child.isFocused() ? 1f : 0f);
+        }
+        final float half = Math.min(child.getWidth() / 2f - AndroidUtilities.dp(3), AndroidUtilities.dp(22)), cx = (child.getLeft() + child.getRight()) / 2f;
+        final float r = AndroidUtilities.dp(13), focus = codeField[index].getFocusedProgress(), error = codeField[index].getErrorProgress();
+        AndroidUtilities.rectTmp.set(cx - half, child.getTop() + strokeWidth, cx + half, child.getBottom() - strokeWidth);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(org.telegram.ui.setup.SetupStyle.card());
+        canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setColor(ColorUtils.blendARGB(ColorUtils.blendARGB(org.telegram.ui.setup.SetupStyle.cardRim(), org.telegram.ui.setup.SetupStyle.accent(), focus), Theme.getColor(Theme.key_text_RedBold), error));
+        canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, paint);
     }
 
     private void drawDots(Canvas canvas) {
@@ -72,6 +104,9 @@ public class CodeFieldContainer extends LinearLayout {
         for (int i = 0; i < codeField.length; i++) {
             final View child = codeField[i];
             final int color = success ? ColorUtils.blendARGB(textColor, Theme.getColor(Theme.key_checkbox), codeField[i].getSuccessProgress()) : textColor;
+            if (cells) {
+                drawCell(canvas, i, child);
+            }
             dots.draw(canvas, i, (child.getLeft() + child.getRight()) / 2f, (child.getTop() + child.getBottom()) / 2f, radius, color);
         }
     }
@@ -86,7 +121,7 @@ public class CodeFieldContainer extends LinearLayout {
     protected void dispatchDraw(Canvas canvas) {
         if (dots != null && codeField != null) {
             drawDots(canvas);
-            return; // the fields keep focus and input, but are never drawn
+            return; // The fields hold focus and input but are never drawn.
         }
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
@@ -236,7 +271,7 @@ public class CodeFieldContainer extends LinearLayout {
                 int height;
                 int gapSize;
                 if (dots != null) {
-                    width = Math.round(AndroidUtilities.displaySize.x * PinLayout.DOT_STEP / AndroidUtilities.density);
+                    width = dotStepDp(length);
                     height = currentType == LoginActivity.AUTH_TYPE_MISSED_CALL ? 34 : 42;
                     gapSize = 0;
                 } else if (currentType == TYPE_PASSCODE) {

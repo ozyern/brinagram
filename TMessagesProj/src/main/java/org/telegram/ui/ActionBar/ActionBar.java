@@ -96,7 +96,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private BlurredBackgroundDrawable glassDrawableMenu;
     private INavigationLayout.BackButtonState backButtonState = INavigationLayout.BackButtonState.BACK;
     public ImageView backButtonImageView;
-    /** BrinaGram: large 28sp title for top-level screens (Chats). */
     public boolean brinaLargeTitle;
     private BackupImageView avatarSearchImageView;
     private Drawable backButtonDrawable;
@@ -200,7 +199,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean glassModeIsForum;
     private boolean glassPillStacked;
 
-    // BrinaGram: unread count beside the back arrow, in one pill (iOS Messages)
     private String backCounterText;
     private final android.text.TextPaint backCounterPaint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     {
@@ -212,14 +210,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final String text = count <= 0 ? null : count > 999 ? "999+" : String.valueOf(count);
         if (!android.text.TextUtils.equals(text, backCounterText)) {
             backCounterText = text;
-            if (backButtonImageView instanceof org.telegram.ui.Components.glass.LiquidGlassButtonView) {
-                ((org.telegram.ui.Components.glass.LiquidGlassButtonView) backButtonImageView).setDiscVisible(text == null);
+            if (backButtonImageView instanceof org.telegram.ui.Components.glass.GlassButtonView) {
+                ((org.telegram.ui.Components.glass.GlassButtonView) backButtonImageView).setDiscVisible(text == null);
             }
             invalidate();
         }
     }
 
-    /** Extra width the back pill takes for the counter. */
     private int backCounterExtra() {
         if (backCounterText == null || !glassMode || backButtonImageView == null || backButtonImageView.getVisibility() != View.VISIBLE) {
             return 0;
@@ -293,9 +290,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (backButtonImageView != null) {
             return;
         }
-        backButtonImageView = new org.telegram.ui.Components.glass.LiquidGlassButtonView(getContext(), resourcesProvider);
+        backButtonImageView = new org.telegram.ui.Components.glass.GlassButtonView(getContext(), resourcesProvider);
         if (itemsColor != 0) {
-            ((org.telegram.ui.Components.glass.LiquidGlassButtonView) backButtonImageView).setGlyphColor(itemsColor);
+            ((org.telegram.ui.Components.glass.GlassButtonView) backButtonImageView).setGlyphColor(itemsColor);
         }
         backButtonImageView.setScaleType(ImageView.ScaleType.CENTER);
         backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsBackgroundColor));
@@ -1848,8 +1845,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         } else {
             itemsColor = color;
-            if (backButtonImageView instanceof org.telegram.ui.Components.glass.LiquidGlassButtonView && color != 0) {
-                ((org.telegram.ui.Components.glass.LiquidGlassButtonView) backButtonImageView).setGlyphColor(color);
+            if (backButtonImageView instanceof org.telegram.ui.Components.glass.GlassButtonView && color != 0) {
+                ((org.telegram.ui.Components.glass.GlassButtonView) backButtonImageView).setGlyphColor(color);
             }
             if (backButtonImageView != null) {
                 if (itemsColor != 0) {
@@ -2280,7 +2277,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private int scrollEdgeHeight;
     private boolean scrollEdgeDark;
 
-    /** Messages melt away under the header, leaving the status bar and the glass controls readable. */
     private void drawScrollEdge(Canvas canvas) {
         final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         if (scrollEdgeHeight != getHeight() || scrollEdgeDark != dark || scrollEdgePaint.getShader() == null) {
@@ -2319,13 +2315,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             final int rightDefault = getWidth() - rightOffset;
             final int widthDefault = rightDefault - leftDefault;
             final int left, right;
-            // BrinaGram: a small pill holds the name, overlapping the bottom of the avatar above it
             final boolean stacked = chatAvatarContainer != null && chatAvatarContainer.isBrinaStacked()
                 && searchFactor <= 0f && actionModeFactor <= 0f;
             if (chatAvatarContainer != null) {
                 final int width = lerp(Math.min(widthDefault, (int) animatorAvatarContainerWidth.getFactor() + p * 2), widthDefault, Math.max(searchFactor, actionModeFactor));
                 if (stacked) {
-                    // centered on the screen, as bar titles are, unless a long name has to give way
                     left = Math.max(leftDefault, Math.min(rightDefault - width, (getWidth() - width) / 2));
                 } else {
                     left = (rightDefault + leftDefault - width) / 2;
@@ -2371,7 +2365,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
         if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu) {
-            // the capsule is the glass: icons on it don't sit on discs of their own as well
             setMenuDiscsBare(menu);
             setMenuDiscsBare(actionMode);
             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);

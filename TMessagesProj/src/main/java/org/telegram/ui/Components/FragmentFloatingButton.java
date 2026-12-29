@@ -212,8 +212,23 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         }
     }
 
+    private boolean standIn;
+
+    public void setStandIn(boolean value) {
+        standIn = value;
+        invalidate();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        return !standIn && super.dispatchTouchEvent(event);
+    }
+
     @Override
     public void draw(@NonNull Canvas canvas) {
+        if (standIn) {
+            return;
+        }
         if (iBlur3Background != null) {
             iBlur3Background.draw(canvas);
         }

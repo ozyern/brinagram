@@ -17,18 +17,10 @@ import androidx.dynamicanimation.animation.SpringForce;
 
 import org.telegram.ui.ActionBar.Theme;
 
-/**
- * A round control made of glass: the back button (and other bar icons).
- *
- * <p>A 44dp disc of glass. Pressed, it swells by 4dp on a spring, leans a little after the finger and
- * stretches along the way it is dragged, glyph and all, and lights up. No ripple. The figures are
- * those of Exhale's glass buttons.
- */
-public class LiquidGlassButtonView extends ImageView {
+public class GlassButtonView extends ImageView {
 
     private static final float PRESS_GROWTH_DP = 4f;
     private static final float FOLLOW = 0.05f;
-    /** How much white the pane takes on while held. */
     private static final float PRESS_LIGHT = 0.14f;
 
     private final Theme.ResourcesProvider resourcesProvider;
@@ -39,20 +31,20 @@ public class LiquidGlassButtonView extends ImageView {
     private float offsetX, offsetY;
     private float downX, downY;
 
-    private final SpringAnimation pressSpring = new SpringAnimation(this, new FloatPropertyCompat<LiquidGlassButtonView>("press") {
+    private final SpringAnimation pressSpring = new SpringAnimation(this, new FloatPropertyCompat<GlassButtonView>("press") {
         @Override
-        public float getValue(LiquidGlassButtonView object) {
+        public float getValue(GlassButtonView object) {
             return object.pressProgress;
         }
 
         @Override
-        public void setValue(LiquidGlassButtonView object, float value) {
+        public void setValue(GlassButtonView object, float value) {
             object.pressProgress = value;
             object.invalidate();
         }
     }).setSpring(new SpringForce().setDampingRatio(0.5f).setStiffness(300f));
 
-    public LiquidGlassButtonView(Context context, Theme.ResourcesProvider resourcesProvider) {
+    public GlassButtonView(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
         this.disc = new GlassCircleDrawable(resourcesProvider);
@@ -60,7 +52,6 @@ public class LiquidGlassButtonView extends ImageView {
         setScaleType(ScaleType.CENTER);
     }
 
-    /** The disc is dark glass behind a light glyph and light glass behind a dark one. */
     public void setGlyphColor(int color) {
         disc.setDarkGlass(androidx.core.graphics.ColorUtils.calculateLuminance(color | 0xFF000000) > 0.5f);
         invalidate();
@@ -68,7 +59,6 @@ public class LiquidGlassButtonView extends ImageView {
 
     private boolean discVisible = true;
 
-    /** Hides the round pane when the button is part of a wider pill drawn by its parent. */
     public void setDiscVisible(boolean visible) {
         if (discVisible != visible) {
             discVisible = visible;
@@ -76,12 +66,7 @@ public class LiquidGlassButtonView extends ImageView {
         }
     }
 
-    public void setDiameter(int px) {
-        diameter = px;
-        invalidate();
-    }
-
-    /** The glass draws its own press feedback; Telegram's ripple backgrounds are ignored. */
+    /** Bar buttons are given ripple backgrounds; the glass draws its own press state. */
     @Override
     public void setBackground(Drawable background) {
         super.setBackground(null);

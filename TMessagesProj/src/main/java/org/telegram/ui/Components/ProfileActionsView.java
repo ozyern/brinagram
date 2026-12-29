@@ -230,7 +230,6 @@ public class ProfileActionsView extends View {
         invalidate();
     }
 
-    /** Other people's pages show round glass buttons, icon only; labels stay for accessibility. */
     private boolean isCircles() {
         return mode != MODE_MY_PROFILE && Theme.isCurrentThemeDark();
     }
@@ -329,7 +328,6 @@ public class ProfileActionsView extends View {
                         final float circleAlpha = action.getAlpha() * alphaFraction1;
                         circleFillPaint.setColor(Theme.multAlpha(0xFFFFFFFF, 0.11f * circleAlpha));
                         canvas.drawRoundRect(AndroidUtilities.rectTmp, circleRadius, circleRadius, circleFillPaint);
-                        // lit from above: a rim that is brightest along the top
                         final float stroke = dpf2(1f);
                         circleRimPaint.setStyle(Paint.Style.STROKE);
                         circleRimPaint.setStrokeWidth(stroke);

@@ -18,7 +18,7 @@ public class FilledTabsView extends View {
     private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint selectedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path selectedPath = new Path();
-    private final org.telegram.ui.Components.glass.LiquidLens lens = new org.telegram.ui.Components.glass.LiquidLens(this).setRefraction(1.05f);
+    private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setRefraction(1.05f);
 
     private int textColor = 0xFFFFFFFF;
     private int selectedTextColor = 0xFFFFFFFF;

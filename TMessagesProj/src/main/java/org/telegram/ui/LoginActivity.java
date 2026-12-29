@@ -77,7 +77,6 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
@@ -221,8 +220,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 @SuppressLint("HardwareIds")
 public class LoginActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
-    /** BrinaGram: champagne gold, as on the welcome screen. */
-    private static final int BRINA_GOLD = 0xFFC08A52;
+    private static final int BRINA_GOLD = org.telegram.ui.setup.SetupStyle.accent();
     public final static boolean ENABLE_PASTED_TEXT_PROCESSING = false;
     private final static int SHOW_DELAY = SharedConfig.getDevicePerformanceClass() <= SharedConfig.PERFORMANCE_CLASS_AVERAGE ? 150 : 100;
 
@@ -360,6 +358,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     private Runnable keyboardHideCallback;
 
     private ImageView backButtonView;
+    private org.telegram.ui.setup.SetupBar setupBar;
+    private final org.telegram.ui.setup.PageSlide pageSlide = new org.telegram.ui.setup.PageSlide();
     private RadialProgressView radialProgressView;
 
     private ImageView proxyButtonView;
@@ -578,6 +578,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 } else {
                     marginLayoutParams.bottomMargin = dp(14) + keyboardOffset;
                 }
+                ((MarginLayoutParams) setupBar.getLayoutParams()).bottomMargin = marginLayoutParams.bottomMargin;
 
                 int statusBarHeight = AndroidUtilities.isTablet() ? 0 : AndroidUtilities.statusBarHeight;
                 marginLayoutParams = (MarginLayoutParams) backButtonView.getLayoutParams();
@@ -628,7 +629,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         sizeNotifierFrameLayout.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         keyboardLinearLayout = new LinearLayout(context);
-        keyboardLinearLayout.setClipChildren(false); // a pressed key swells slightly past its slot
+        keyboardLinearLayout.setClipChildren(false);
         keyboardLinearLayout.setOrientation(LinearLayout.VERTICAL);
         scrollView.addView(keyboardLinearLayout, LayoutHelper.createScroll(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT));
 
@@ -665,6 +666,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }
         };
         keyboardLinearLayout.addView(slideViewsContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f));
+        final Space barSpace = new Space(context);
+        barSpace.setMinimumHeight(dp(org.telegram.ui.setup.SetupStyle.BUTTON_HEIGHT + 14));
+        keyboardLinearLayout.addView(barSpace);
         keyboardView = new CustomPhoneKeyboardView(context);
         keyboardView.setViewToFindFocus(slideViewsContainer);
         keyboardLinearLayout.addView(keyboardView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, CustomPhoneKeyboardView.KEYBOARD_HEIGHT_DP));
@@ -732,7 +736,15 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         floatingButton.setButtonVisible(doneButtonVisible[DONE_TYPE_FLOATING], false);
         floatingAutoAnimator = VerticalPositionAutoAnimator.attach(floatingButton);
         sizeNotifierFrameLayout.addView(floatingButton, FragmentFloatingButton.createDefaultLayoutParamsBig());
-        floatingButton.setOnClickListener(view -> onDoneButtonPressed());
+        floatingButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        floatingButton.setStandIn(true);
+        setupBar = new org.telegram.ui.setup.SetupBar(context, () -> {
+            if (onBackPressed(true)) {
+                finishFragment();
+            }
+        }, this::onDoneButtonPressed);
+        VerticalPositionAutoAnimator.attach(setupBar);
+        sizeNotifierFrameLayout.addView(setupBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, org.telegram.ui.setup.SetupStyle.BUTTON_HEIGHT, Gravity.BOTTOM, 34, 0, 34, 14));
         floatingAutoAnimator.addUpdateListener((animation, value, velocity) -> {
             if (phoneNumberConfirmView != null) {
                 phoneNumberConfirmView.updateFabPosition();
@@ -842,10 +854,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         return /*AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y || AndroidUtilities.isTablet() || */ AndroidUtilities.isAccessibilityTouchExplorationEnabled();
     }
 
-    /** Height the phone number form needs above the keypad; shorter screens keep the compact keypad. */
-    private static final int PHONE_FORM_MIN_HEIGHT_DP = 330;
+    private static final int PHONE_FORM_MIN_HEIGHT_DP = 440;
 
-    /** Every page with the custom keypad uses the PIN layout: a taller keypad of round keys. */
     private boolean isPinPage() {
         final SlideView view = views != null ? views[currentViewNum] : null;
         if (view == null || !view.hasCustomKeyboard()
@@ -1328,6 +1338,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             showDoneAnimation[currentDoneType].cancel();
         }
         doneButtonVisible[currentDoneType] = show;
+        updateSetupBar(animated);
         if (animated) {
             showDoneAnimation[currentDoneType] = new AnimatorSet();
             if (floating) {
@@ -1376,6 +1387,14 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (floating) {
                 floatingButton.setButtonVisible(show, animated);
             }
+        }
+    }
+
+    private void updateSetupBar(boolean animated) {
+        if (setupBar != null && views[currentViewNum] != null) {
+            final boolean back = views[currentViewNum].needBackButton() || newAccount || activityMode != MODE_LOGIN;
+            backButtonView.setVisibility(View.GONE);
+            setupBar.show(back, doneButtonVisible[DONE_TYPE_FLOATING], animated);
         }
     }
 
@@ -1445,6 +1464,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
         if (floating) {
             floatingButton.setProgressVisible(show, animated);
+            setupBar.next.setLoading(show);
             return;
         }
 
@@ -1537,7 +1557,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     }
 
     public void setPage(@ViewNumber int page, boolean animated, Bundle params, boolean back) {
-        // once this call has settled which page is current
+        // Runs after this call has settled which page is current.
         AndroidUtilities.runOnUIThread(this::updateKeyboardLayout);
         boolean needFloatingButton = page == VIEW_PHONE_INPUT || page == VIEW_REGISTER || page == VIEW_PASSWORD ||
                 page == VIEW_NEW_PASSWORD_STAGE_1 || page == VIEW_NEW_PASSWORD_STAGE_2 || page == VIEW_ADD_EMAIL || page == VIEW_CODE_PHRASE || page == VIEW_CODE_WORD;
@@ -1576,31 +1596,20 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             newView.setParams(params, false);
             setParentActivityTitle(newView.getHeaderName());
             newView.onShow();
-            newView.setX(back ? -AndroidUtilities.displaySize.x : AndroidUtilities.displaySize.x);
             newView.setVisibility(View.VISIBLE);
 
-            AnimatorSet pagesAnimation = new AnimatorSet();
-            pagesAnimation.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    if (currentDoneType == DONE_TYPE_FLOATING && needFloatingButton) {
-                        showDoneButton(true, true);
-                    }
-                    outView.setVisibility(View.GONE);
-                    outView.onHide();
-                    outView.setX(0);
-                }
+            if (needFloatingButton) {
+                showDoneButton(true, true);
+            }
+            pageSlide.start(outView, newView, back, () -> {
+                outView.setVisibility(View.GONE);
+                outView.onHide();
             });
-            pagesAnimation.playTogether(
-                    ObjectAnimator.ofFloat(outView, View.TRANSLATION_X, back ? AndroidUtilities.displaySize.x : -AndroidUtilities.displaySize.x),
-                    ObjectAnimator.ofFloat(newView, View.TRANSLATION_X, 0));
-            pagesAnimation.setDuration(300);
-            pagesAnimation.setInterpolator(new AccelerateDecelerateInterpolator());
-            pagesAnimation.start();
+            updateSetupBar(true);
 
             setCustomKeyboardVisible(newView.hasCustomKeyboard(), true);
         } else {
-            backButtonView.setVisibility(views[page].needBackButton() || newAccount ? View.VISIBLE : View.GONE);
+            pageSlide.finish();
             views[currentViewNum].setVisibility(View.GONE);
             views[currentViewNum].onHide();
             currentViewNum = page;
@@ -1610,6 +1619,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             views[page].onShow();
 
             setCustomKeyboardVisible(views[page].hasCustomKeyboard(), false);
+            updateSetupBar(false);
         }
     }
 
@@ -1664,7 +1674,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     args.putBoolean("afterSignup", afterSignup);
                     MainTabsActivity mainTabsActivity = new MainTabsActivity();
                     mainTabsActivity.prepareDialogsActivity(args);
-                    presentFragment(mainTabsActivity, true);
+                    presentFragment(org.telegram.ui.setup.SetupWizardActivity.shouldShow()
+                        ? new org.telegram.ui.setup.SetupWizardActivity().setDestination(mainTabsActivity) : mainTabsActivity, true);
                 }
 
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.mainUserInfoChanged);
@@ -2058,8 +2069,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER);
 
+            final ImageView emblem = new ImageView(context);
+            emblem.setImageResource(R.drawable.brina_mark_mono);
+            emblem.setColorFilter(new PorterDuffColorFilter(org.telegram.ui.setup.SetupStyle.accent(), PorterDuff.Mode.SRC_IN));
+            addView(emblem, LayoutHelper.createLinear(44, 44, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 8));
+
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleView.setTypeface(AndroidUtilities.bold());
             titleView.setText(getString(activityMode == MODE_CHANGE_PHONE_NUMBER ? R.string.ChangePhoneNewNumber : R.string.YourNumber));
             titleView.setGravity(Gravity.CENTER);
@@ -2104,7 +2120,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 tv.setMaxLines(1);
                 tv.setSingleLine(true);
                 tv.setEllipsize(TextUtils.TruncateAt.END);
-                tv.setGravity(LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT); // the value sits at the row's far end
+                tv.setGravity(LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT);
                 return tv;
             });
 
@@ -2502,7 +2518,14 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 return false;
             });
 
-            int bottomMargin = 72;
+            if (activityMode == MODE_LOGIN) {
+                final org.telegram.ui.setup.SetupRow qr = new org.telegram.ui.setup.SetupRow(context, R.drawable.msg_qrcode, org.telegram.ui.setup.SetupStyle.accent(), getString(R.string.BrinaSetupQr), null, false, false);
+                qr.setBackground(new org.telegram.ui.setup.SetupCardDrawable(org.telegram.ui.setup.SetupStyle.CARD_RADIUS));
+                qr.setOnClickListener(v -> showQrLogin());
+                addView(qr, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52, 16, 4, 16, 8));
+            }
+
+            int bottomMargin = 24;
             if (newAccount && activityMode == MODE_LOGIN) {
                 syncContactsBox = new CheckBoxCell(context, 2);
                 syncContactsBox.setText(getString("SyncContacts", R.string.SyncContacts), "", syncContacts, false);
@@ -3692,7 +3715,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             confirmTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
 
             titleTextView = new TextView(context);
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleTextView.setTypeface(AndroidUtilities.bold());
             titleTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
             titleTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
@@ -3722,7 +3745,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 missedCallPhoneIcon.setImageResource(R.drawable.login_phone1);
 
                 addView(frameLayout, LayoutHelper.createLinear(64, 64, Gravity.CENTER_HORIZONTAL, 0, 16, 0, 0));
-                frameLayout.setVisibility(GONE); // the taller keypad leaves no room for artwork
+                frameLayout.setVisibility(GONE);
                 addView(titleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 8, 0, 0));
 
                 missedCallDescriptionSubtitle = new TextView(context);
@@ -3869,7 +3892,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 timeText.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteValueText));
 
                 if (nextType == AUTH_TYPE_CALL || nextType == AUTH_TYPE_SMS || nextType == AUTH_TYPE_PHRASE || nextType == AUTH_TYPE_WORD || nextType == AUTH_TYPE_MISSED_CALL || nextType == AUTH_TYPE_FRAGMENT_SMS) {
-//                    timeText.setTextColor(loginSecondaryText());
                     if (nextType == AUTH_TYPE_CALL || nextType == AUTH_TYPE_MISSED_CALL) {
                         timeText.setText(getString(R.string.Calling));
                     } else {
@@ -4289,7 +4311,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (!usesPinLayout() || codeFieldContainer == null || !org.telegram.ui.Components.glass.PinLayout.applies(getResources().getConfiguration())) {
                 return;
             }
-            // the message and dots sit at fixed places on the screen, wherever this page starts
             getLocationInWindow(pinLocation);
             final float top = pinLocation[1] - getTranslationY();
             final int screenHeight = getRootView().getHeight();
@@ -5443,7 +5464,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(lockFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleView.setTypeface(AndroidUtilities.bold());
             titleView.setText(getString(R.string.YourPasswordHeader));
             titleView.setGravity(Gravity.CENTER);
@@ -5797,7 +5818,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             innerLinearLayout.addView(waitFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleView.setTypeface(AndroidUtilities.bold());
             titleView.setText(getString(R.string.ResetAccount));
             titleView.setGravity(Gravity.CENTER);
@@ -6006,7 +6027,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(inboxFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleView.setTypeface(AndroidUtilities.bold());
             titleView.setText(getString(activityMode == MODE_CHANGE_LOGIN_EMAIL ? R.string.EnterNewEmail : R.string.AddEmailTitle));
             titleView.setGravity(Gravity.CENTER);
@@ -6369,10 +6390,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             inboxFrameLayout.addView(inboxImageView, LayoutHelper.createFrame(120, 120, Gravity.CENTER_HORIZONTAL));
             inboxFrameLayout.setVisibility(AndroidUtilities.isSmallScreen() || (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y && !AndroidUtilities.isTablet()) ? GONE : VISIBLE);
             addView(inboxFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
-            inboxFrameLayout.setVisibility(GONE); // the taller keypad leaves no room for artwork
+            inboxFrameLayout.setVisibility(GONE);
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleView.setTypeface(AndroidUtilities.bold());
             titleView.setText(getString(activityMode == MODE_CHANGE_LOGIN_EMAIL ? R.string.CheckYourNewEmail : setup ? R.string.VerificationCode : R.string.CheckYourEmail));
             titleView.setGravity(Gravity.CENTER);
@@ -7174,10 +7195,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             inboxFrameLayout.addView(inboxImageView, LayoutHelper.createFrame(120, 120, Gravity.CENTER_HORIZONTAL));
             inboxFrameLayout.setVisibility(AndroidUtilities.isSmallScreen() || (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y && !AndroidUtilities.isTablet()) ? GONE : VISIBLE);
             addView(inboxFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
-            inboxFrameLayout.setVisibility(GONE); // the taller keypad leaves no room for artwork
+            inboxFrameLayout.setVisibility(GONE);
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleView.setTypeface(AndroidUtilities.bold());
             titleView.setText(getString(R.string.EnterCode));
             titleView.setGravity(Gravity.CENTER);
@@ -7466,7 +7487,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             outlineFields = new OutlineTextContainerView[codeField.length];
 
             titleTextView = new TextView(context);
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleTextView.setTypeface(AndroidUtilities.bold());
             titleTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             titleTextView.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -8038,7 +8059,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
             titleTextView = new TextView(context);
             titleTextView.setText(getString(R.string.RegistrationProfileInfo));
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleTextView.setTypeface(AndroidUtilities.bold());
             titleTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             titleTextView.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -8555,20 +8576,75 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         return null;
     }
 
-    private org.telegram.ui.Components.glass.PinBackdropDrawable loginBackdrop;
+    private org.telegram.ui.setup.SetupAmbientDrawable loginBackdrop;
 
-    /** Secondary text over the luminous backdrop: the theme's grays turn muddy on indigo. */
     private static int loginSecondaryText() {
         return Theme.isCurrentThemeDark() ? 0xCCFFFFFF : Theme.getColor(Theme.key_windowBackgroundWhiteGrayText6);
     }
 
-    /** Links over the luminous backdrop: the theme's blue disappears into it. */
     private static int loginLinkText() {
         return Theme.isCurrentThemeDark() ? 0xFFFFFFFF : Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4);
     }
 
+    private static void frostInputs(ViewGroup parent) {
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            final View child = parent.getChildAt(i);
+            if (child instanceof OutlineTextContainerView) {
+                ((OutlineTextContainerView) child).setFrosted(true);
+            } else if (child instanceof CodeFieldContainer) {
+                ((CodeFieldContainer) child).setCells(true);
+            } else if (child instanceof ViewGroup) {
+                frostInputs((ViewGroup) child);
+            }
+        }
+    }
+
+    private void askPasswordAfterQr() {
+        needShowProgress(0);
+        ConnectionsManager.getInstance(currentAccount).sendRequest(new TL_account.getPassword(), (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            needHideProgress(false);
+            if (error != null) {
+                needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), error.text);
+                return;
+            }
+            final TL_account.Password password = (TL_account.Password) response;
+            if (!TwoStepVerificationActivity.canHandleCurrentPassword(password, true)) {
+                AlertsCreator.showUpdateAppAlert(getParentActivity(), getString(R.string.UpdateAppAlert), true);
+                return;
+            }
+            final Bundle bundle = new Bundle();
+            final SerializedData data = new SerializedData(password.getObjectSize());
+            password.serializeToStream(data);
+            bundle.putString("password", Utilities.bytesToHex(data.toByteArray()));
+            setPage(VIEW_PASSWORD, true, bundle, false);
+        }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
+    }
+
+    private void showQrLogin() {
+        if (getParentActivity() == null || progressRequestId != 0) {
+            return;
+        }
+        AndroidUtilities.hideKeyboard(fragmentView);
+        org.telegram.ui.setup.QrLogin.show(getParentActivity(), currentAccount, new org.telegram.ui.setup.QrLogin.Listener() {
+            @Override
+            public void onAuthorized(TLRPC.TL_auth_authorization authorization) {
+                onAuthSuccess(authorization);
+            }
+
+            @Override
+            public void onPasswordNeeded() {
+                askPasswordAfterQr();
+            }
+
+            @Override
+            public void onError(TLRPC.TL_error error) {
+                needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), error.text != null && error.text.startsWith("FLOOD_WAIT") ? getString(R.string.FloodWait) : error.text);
+            }
+        });
+    }
+
     private void updateColors() {
-        loginBackdrop = new org.telegram.ui.Components.glass.PinBackdropDrawable(Theme.isCurrentThemeDark());
+        loginBackdrop = new org.telegram.ui.setup.SetupAmbientDrawable(Theme.isCurrentThemeDark());
         fragmentView.setBackground(loginBackdrop);
 
         backButtonView.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
@@ -8579,6 +8655,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
         radialProgressView.setProgressColor(BRINA_GOLD);
 
+        setupBar.back.updateColors();
+        setupBar.next.updateColors();
+        frostInputs((ViewGroup) slideViewsContainer);
         floatingButton.updateColors();
         floatingButtonIcon.setColor(0xFFFFFFFF);
         floatingButtonIcon.setBackgroundColor(BRINA_GOLD);
@@ -9011,7 +9090,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(imageView, LayoutHelper.createLinear(95, 95, Gravity.CENTER_HORIZONTAL, 0, 10, 0, 5));
 
             titleTextView = new TextView(context);
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26); // BrinaGram: large title
+            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             titleTextView.setTypeface(AndroidUtilities.bold());
             titleTextView.setLineSpacing(AndroidUtilities.dp(2), 1.0f);
             titleTextView.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -9205,7 +9284,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     isResendingCode = true;
                     timeText.invalidate();
                     timeText.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteValueText));
-//                    timeText.setTextColor(loginSecondaryText());
                     timeText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
                     if (nextType == AUTH_TYPE_CALL || nextType == AUTH_TYPE_MISSED_CALL) {
                         timeText.setText(getString(R.string.Calling));
@@ -9323,7 +9401,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             codeField.setCursorColor(getThemedColor(Theme.key_windowBackgroundWhiteInputFieldActivated));
             codeField.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteHintText));
             outlineField.updateColor();
-//            cancelButton.setTextColor(loginLinkText());
         }
 
         @Override

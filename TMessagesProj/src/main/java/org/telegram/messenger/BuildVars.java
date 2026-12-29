@@ -26,7 +26,7 @@ public class BuildVars {
     public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
 
-    public static int APP_ID = BuildConfig.BRINA_APP_ID != 0 ? BuildConfig.BRINA_APP_ID : 4; // BrinaGram: own api_id from CI secrets
+    public static int APP_ID = BuildConfig.BRINA_APP_ID != 0 ? BuildConfig.BRINA_APP_ID : 4;
     public static String APP_HASH = BuildConfig.BRINA_APP_HASH.isEmpty() ? "014b35b6184100b085b0d0572f9b5103" : BuildConfig.BRINA_APP_HASH;
 
     // SafetyNet key for Google Identity SDK, set it to empty to disable

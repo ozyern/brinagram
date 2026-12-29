@@ -6,10 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Knitted snowflakes set out on one grid of round dots. Ported from Exhale's DotMatrix (GPL-3.0). The grid is a
- * whole number of pixels wide and counted from the right edge, so no dot is softer than the next.
- */
 final class DotGrid {
 
     static final float PITCH_DP = 8.2f;
@@ -21,11 +17,8 @@ final class DotGrid {
     private static final float CORE = 0.36f;
     private static final float ARM = 0.62f;
 
-    /** A knitted snowflake, the same in all eight directions from its middle. */
     static final class Motif {
-        /** Dots as x, y (from the middle) and whether it is an ivory one. */
         final List<int[]> dots = new ArrayList<>();
-        /** From the middle to the tip of an arm. */
         final int reach;
 
         private Motif(Map<Integer, Boolean> eighth) {
@@ -50,7 +43,6 @@ final class DotGrid {
             return (x + 100) * 1000 + y + 100;
         }
 
-        /** Eight petals round an open cross, a diamond in every notch: the star on a winter jumper. */
         static Motif rose(int petal) {
             final Map<Integer, Boolean> m = new HashMap<>();
             m.put(key(0, 0), true);
@@ -71,7 +63,6 @@ final class DotGrid {
             return new Motif(m);
         }
 
-        /** Long bare arms that branch at their tips. */
         static Motif crystal() {
             final Map<Integer, Boolean> m = new HashMap<>();
             for (int a = 0; a <= 15; a++) m.put(key(a, 0), true);
@@ -83,7 +74,6 @@ final class DotGrid {
             return new Motif(m);
         }
 
-        /** A diamond riding on each arm. */
         static Motif frost() {
             final Map<Integer, Boolean> m = new HashMap<>();
             for (int a = 0; a <= 13; a++) m.put(key(a, 0), true);
@@ -100,20 +90,6 @@ final class DotGrid {
             return new Motif(m);
         }
 
-        /** One large flake in single lines: eight arms, the longer four with three pairs of twigs. */
-        static Motif snowflake() {
-            final Map<Integer, Boolean> m = new HashMap<>();
-            for (int a = 0; a <= 46; a++) m.put(key(a, 0), true);
-            for (int[] twig : new int[][] {{28, 6}, {34, 6}, {40, 4}}) {
-                for (int k = 1; k <= twig[1]; k++) m.put(key(twig[0] + k, k), true);
-            }
-            for (int d = 0; d <= 31; d++) m.put(key(d, d), true);
-            for (int[] twig : new int[][] {{22, 6}, {26, 5}}) {
-                for (int k = 1; k <= twig[1]; k++) m.put(key(twig[0] + k, twig[0]), true);
-            }
-            return new Motif(m);
-        }
-
         static Motif star() {
             final Map<Integer, Boolean> m = new HashMap<>();
             m.put(key(0, 0), true);
@@ -127,7 +103,6 @@ final class DotGrid {
         }
     }
 
-    /** A motif with its middle this many dots in from the right and down from the top, or from the left and up from the foot. */
     static final class Flake {
         final Motif motif;
         final int across, down;
@@ -148,10 +123,8 @@ final class DotGrid {
     final int pitch;
     final float radius;
     final int columns, rows;
-    /** Each dot's colour and strength, row by row from the top right; 0 where there is none. */
     final int[] cells;
 
-    /** Exhale's page: flakes come in from the edges, and more of them down the length of a tall one. */
     static DotGrid page(float w, float h, float density) {
         final float unit = density * clamp(Math.min(w, h) / density / 560f, 0.36f, 1f);
         final DotGrid grid = new DotGrid(w, h, unit);
@@ -200,7 +173,6 @@ final class DotGrid {
         }
         final int at = row * columns + column;
         final float x = centreX(column) / w, y = centreY(row) / h;
-        // quietest where there is something to read
         final float deep = clamp(Math.min(Math.min(x, 1f - x) / 0.40f, Math.min(y, 1f - y) / 0.34f), 0f, 1f);
         final float shown = strength * (1f - 0.52f * deep * deep * (3f - 2f * deep));
         if (shown < 0.012f || cells[at] != 0) {
@@ -219,7 +191,6 @@ final class DotGrid {
         }
     }
 
-    /** Frost along the top hangs in shallow waves, brightest a little right of the middle. */
     private void frost() {
         for (int column = 0; column < columns; column++) {
             final float along = (w - column * pitch) / w - 0.58f;
@@ -253,7 +224,6 @@ final class DotGrid {
         return (int) (a + (b - a) * at) << shift;
     }
 
-    /** Ivory and champagne in the middle of a flake, blush along its arms, pink at their tips. */
     private static int tone(boolean ivory, float out) {
         final int core = ivory ? IVORY : CHAMPAGNE;
         if (out < CORE) return core;

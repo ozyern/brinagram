@@ -1,4 +1,4 @@
-"""Builds assets/fruitcake.attheme: Telegram's Night theme recoloured with Exhale's Fruitcake palette.
+"""Builds assets/fruitcake.attheme: Telegram's Night theme recoloured with the Fruitcake palette.
 
 Greys move onto a cranberry-velvet ramp that ends in ivory, blues become cranberry; greens, reds, oranges and
 translucent whites and blacks keep their meaning. Run from the repository root.
@@ -7,7 +7,6 @@ import colorsys
 import re
 
 MAIN = "TMessagesProj/src/main/"
-# lightness of a Night grey -> Fruitcake colour
 RAMP = [(0, 0x21050C), (28, 0x2E0B14), (40, 0x3A101B), (58, 0x44161F), (90, 0x6B4A46), (130, 0x99807A),
         (165, 0xB9A096), (225, 0xEBDCD2), (255, 0xF8EEE6)]
 CRANBERRY = 0xE85464
@@ -48,7 +47,6 @@ def recolour(argb):
     spread = max(r, g, b) - min(r, g, b)
     if spread <= 28 or light < 0.2 and 160 < hue * 360 < 290:
         level = round(0.3 * r + 0.59 * g + 0.11 * b)
-        # translucent greys lie over something already in the palette
         return argb if alpha < 255 and level < 60 else alpha << 24 | ramp(level)
     if 175 < hue * 360 < 290:
         rgb = mix(CRANBERRY, 0xF8EEE6, (light - 0.6) * 1.6) if light > 0.6 else mix(0x5A1420, CRANBERRY, min(1, max(0, light - 0.2) / 0.32))
@@ -65,7 +63,6 @@ for line in open(MAIN + "assets/night.attheme", encoding="utf8"):
         else:
             night[key] = int(value) & 0xFFFFFFFF
 
-# keys Night leaves to the light theme's blue
 java = open(MAIN + "java/org/telegram/ui/ActionBar/ThemeColors.java", encoding="utf8").read()
 names = dict(re.findall(r'colorKeysMap\.put\((key_\w+), "(\w+)"\)', java))
 for key, value in re.findall(r"defaultColors\[(key_\w+)\]\s*=\s*(\w+);", java):

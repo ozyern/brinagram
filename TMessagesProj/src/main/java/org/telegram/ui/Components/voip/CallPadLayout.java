@@ -9,11 +9,6 @@ import android.widget.FrameLayout;
 
 import org.telegram.messenger.AndroidUtilities;
 
-/**
- * The buttons of a call as a phone's dialer has them: a row of four, and below it one either side of a
- * wide end button. While the call is still ringing in there is no end button; what is shown then sits
- * in one row under the accept buttons.
- */
 public class CallPadLayout extends FrameLayout {
 
     private static final int ROW_PITCH_DP = 112;
@@ -40,7 +35,6 @@ public class CallPadLayout extends FrameLayout {
         addView(right);
     }
 
-    /** Height with both rows, the space under them included. */
     public static int fullHeight() {
         return dp(ROW_PITCH_DP + CallActionButton.HEIGHT_DP) + bottomSpace();
     }

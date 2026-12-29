@@ -2752,8 +2752,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
         });
-        // BrinaGram: the plus takes the left side of the composer, the smile moves into the field's
-        // right end and only appears while a keyboard is up
         messageEditTextContainer.addView(emojiButton, useBrinaComposer()
             ? LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT)
             : LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.LEFT, 2, 0, 0, 0));
@@ -2838,7 +2836,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                     return super.dispatchTouchEvent(event);
                 }
 
-                // the plus stays put while typing; only recording takes it away
                 @Override
                 public void setAlpha(float alpha) {
                     super.setAlpha(useBrinaComposer() && !isBrinaPlusHidden() ? 1f : alpha);
@@ -2861,7 +2858,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             };
             attachButton.setScaleType(ImageView.ScaleType.CENTER);
             attachButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.MULTIPLY));
-            // BrinaGram: a plus on a glass disc instead of the paperclip
             attachButton.setImageResource(R.drawable.brina_input_plus);
             attachButton.setBackground(new org.telegram.ui.Components.glass.GlassCircleDrawable(resourcesProvider).setFixedDiameter(AndroidUtilities.dp(useBrinaComposer() ? 40 : 34)));
             messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | (useBrinaComposer() ? Gravity.LEFT : Gravity.RIGHT)));
@@ -8798,9 +8794,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
-    /** BrinaGram composer: width of the round plus to the left of the field. */
     public static final int BRINA_PLUS_WIDTH_DP = 50;
-    /** From the pill's left edge to the text and hint. */
     private static final int BRINA_FIELD_INSET_DP = 14;
     private Drawable brinaWaveform;
 
@@ -8812,7 +8806,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     private boolean brinaEmojiShown = true;
     private ValueAnimator brinaEmojiAnimator;
 
-    /** The smile belongs to the keyboard: it shows only while the keyboard or emoji panel is open. */
     private void updateBrinaEmojiButton(boolean animated) {
         if (emojiButton == null || !useBrinaComposer()) {
             return;
@@ -8835,7 +8828,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         brinaEmojiAnimator = ValueAnimator.ofFloat(brinaEmojiFactor, show ? 1f : 0f);
         brinaEmojiAnimator.setDuration(show ? 260 : 160);
-        brinaEmojiAnimator.setInterpolator(show ? org.telegram.ui.Components.glass.LiquidLens.SPRING : CubicBezierInterpolator.EASE_OUT);
+        brinaEmojiAnimator.setInterpolator(show ? org.telegram.ui.Components.glass.SelectionLens.SPRING : CubicBezierInterpolator.EASE_OUT);
         brinaEmojiAnimator.addUpdateListener(a -> {
             brinaEmojiFactor = (float) a.getAnimatedValue();
             updateEmojiButtonParams();
@@ -8847,7 +8840,6 @@ public class ChatActivityEnterView extends FrameLayout implements
         return recordingAudioVideo || recordedAudioPanel != null && recordedAudioPanel.getVisibility() == VISIBLE;
     }
 
-    /** How far the field's pill must start from the left, to leave room for the round plus. */
     public int getBrinaPillLeftInset() {
         return useBrinaComposer() && attachButton != null && !isBrinaPlusHidden() ? dp(BRINA_PLUS_WIDTH_DP) : 0;
     }
@@ -8882,7 +8874,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
         }
         if (useBrinaComposer()) {
-            // the smile sits at the field's right end at all times
             layoutParams.rightMargin = Math.max(layoutParams.rightMargin, dp(50));
         }
         if (oldRightMargin != layoutParams.rightMargin) {
@@ -12758,7 +12749,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (show == 2) {
             return;
         }
-        // once this call has settled which panel is open
+        // Runs after this call has settled which panel is open.
         AndroidUtilities.runOnUIThread(() -> updateBrinaEmojiButton(true));
         if (show == 1) {
             if (contentType == 0) {
@@ -14653,7 +14644,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (deleteRichDraftButton != null) {
                 ((MarginLayoutParams) deleteRichDraftButton.getLayoutParams()).leftMargin = dp(3);
             }
-            // BrinaGram: the pill starts right after the plus, so the text needs its own inset
             final int textLeft = useBrinaComposer() ? dp(BRINA_PLUS_WIDTH_DP + BRINA_FIELD_INSET_DP) : dp(50);
             if (messageEditText != null) {
                 ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = textLeft;
@@ -15277,7 +15267,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             updateColors();
             checkBackgroundRect();
-            // BrinaGram: the plain send button is the Brinagram medallion itself
             final boolean medallionMode = isNewDesignSendButton && !isInScheduleMode() && starsPrice <= 0
                 && Math.abs(backgroundRect.width() - backgroundRect.height()) < dp(1);
             if (medallionMode && brinaMedallion == null) {
@@ -15563,7 +15552,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 drawableInverse.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_messagePanelVoicePressed, resourcesProvider), PorterDuff.Mode.SRC_IN));
             }
             if (isNewDesignSendButton) {
-                backgroundPaint.setColor(0xFFC08A52); // BrinaGram gold for the pill variants
+                backgroundPaint.setColor(0xFFC08A52);
             } else if (shouldDrawBackground()) {
                 backgroundPaint.setColor(getFillColor());
             } else {

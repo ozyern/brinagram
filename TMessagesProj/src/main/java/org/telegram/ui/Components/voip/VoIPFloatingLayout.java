@@ -338,7 +338,6 @@ public class VoIPFloatingLayout extends FrameLayout {
         this.uiVisible = uiVisible;
     }
 
-    /** The room the call's buttons take below. */
     public void setUiBottomPadding(int padding) {
         uiBottomPadding = padding;
     }

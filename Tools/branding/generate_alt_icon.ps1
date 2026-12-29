@@ -1,6 +1,3 @@
-# Generates the alternate "Portrait" launcher icon from Tools/branding/brinagram_alt_icon_source.png
-#   drawable-nodpi/brina_alt_background.png  full-bleed adaptive background (108dp @ xxxhdpi)
-#   mipmap-*/brina_alt_launcher.png, brina_alt_launcher_round.png  legacy round icons
 param(
     [string]$Source = "$PSScriptRoot\brinagram_alt_icon_source.png",
     [string]$Res = "$PSScriptRoot\..\..\TMessagesProj\src\main\res"

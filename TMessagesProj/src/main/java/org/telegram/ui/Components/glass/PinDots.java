@@ -9,11 +9,6 @@ import androidx.annotation.NonNull;
 
 import org.telegram.ui.ActionBar.Theme;
 
-/**
- * The row of dots of a PIN or code. Empty slots stay put as faint dots. A digit sparks a white dot
- * into its slot, swelling past its size with a soft bloom before it settles; a wrong code drops
- * the filled dots out of their slots one after another.
- */
 public final class PinDots {
 
     private static final int EMPTY = 0, POPPING = 1, FILLED = 2, SHRINKING = 3, FALLING = 4;
@@ -47,7 +42,6 @@ public final class PinDots {
         return state.length;
     }
 
-    /** Brings every slot to the given state, animating those that changed. */
     public void update(@NonNull boolean[] filled) {
         final long now = SystemClock.uptimeMillis();
         for (int i = 0; i < state.length; i++) {
@@ -65,7 +59,6 @@ public final class PinDots {
         }
     }
 
-    /** Fills the first {@code count} slots. */
     public void setFilledCount(int count) {
         final boolean[] filled = new boolean[state.length];
         for (int i = 0; i < filled.length; i++) {
@@ -74,7 +67,6 @@ public final class PinDots {
         update(filled);
     }
 
-    /** Drops the filled dots one by one; the last two swap turns, so it never reads as a sweep. */
     public void fall() {
         int filledCount = 0;
         final int[] order = new int[state.length];
@@ -96,7 +88,6 @@ public final class PinDots {
         host.invalidate();
     }
 
-    /** Draws one slot centered on (x, y). */
     public void draw(@NonNull Canvas canvas, int index, float x, float y, float radius, int color) {
         paint.setColor(Theme.multAlpha(color, EMPTY_ALPHA));
         canvas.drawCircle(x, y, radius, paint);
@@ -136,7 +127,7 @@ public final class PinDots {
                 if (elapsed >= FALL_MS) {
                     state[index] = EMPTY;
                 } else if (elapsed < 0) {
-                    drawFilled(canvas, x, y, radius, color); // waiting its turn
+                    drawFilled(canvas, x, y, radius, color);
                     host.invalidate();
                 } else {
                     final float f = elapsed / (float) FALL_MS;

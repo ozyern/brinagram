@@ -28,10 +28,6 @@ import org.telegram.ui.Components.glass.GlassPreviewView;
 import java.util.ArrayList;
 import java.util.Locale;
 
-/**
- * Settings → Brinagram → Liquid Glass: a live preview over one slider from clear to tinted, and behind
- * "Advanced glass settings" every dial of the material. After Exhale's glass settings.
- */
 public class GlassSettingsActivity extends UniversalFragment {
 
     private static final int ID_ADVANCED = 1;
@@ -76,22 +72,15 @@ public class GlassSettingsActivity extends UniversalFragment {
     }
 
     @Override
-    protected boolean useLargeTitle() {
-        return false;
-    }
-
-    @Override
     public View createView(Context context) {
         intensityView = advanced ? null : createIntensityView(context);
         final FrameLayout content = (FrameLayout) super.createView(context);
-        // the preview stays in sight while the dials below it are turned
         preview = new GlassPreviewView(context);
         content.addView(preview, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 190, Gravity.TOP, 16, 12, 16, 0));
         ((FrameLayout.LayoutParams) listView.getLayoutParams()).topMargin = dp(12 + 190 + 8);
         return content;
     }
 
-    /** Shows the values as they are now, here and on every surface drawn next. */
     private void refresh(boolean store) {
         if (store) {
             GlassConfig.save();
@@ -299,7 +288,6 @@ public class GlassSettingsActivity extends UniversalFragment {
     private interface SetColor { void set(int color); }
     private interface Format { String format(float value); }
 
-    /** One dial in a dialog. The glass follows it at once; Cancel puts it back. */
     private void slider(int title, int info, float min, float max, float byDefault, Get get, Set set, Format format) {
         final Context context = getContext();
         if (context == null) {
@@ -354,7 +342,6 @@ public class GlassSettingsActivity extends UniversalFragment {
         });
     }
 
-    /** The theme's own color, or one from the picker. */
     private void color(int title, int info, int current, int themed, SetColor set) {
         final Context context = getContext();
         if (context == null) {

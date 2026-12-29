@@ -58,7 +58,6 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
-import android.text.style.ImageSpan;
 import android.util.LongSparseArray;
 import android.util.Property;
 import android.util.StateSet;
@@ -886,12 +885,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         private Rect blurBounds = new Rect();
 
-        // BrinaGram: the header has no hard edge, the list dissolves into its blur
         private static final int HEADER_FADE_DP = 26;
         private final Paint headerFadeMask = new Paint();
         private boolean headerFadePending;
 
-        /** How much of the header's foot the list shows through. */
         private int getHeaderFade() {
             if (inPreviewMode || whiteActionBar) {
                 return 0;
@@ -1667,7 +1664,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return -lerp(dp(4), dp(SEARCH_FIELD_HEIGHT), animatorSearchVisible.getFloatValue());
     }
 
-    /** BrinaGram: 0 with the search field in its own row, 1 once it has moved up over the title and stays there. */
     private float getSearchPinnedProgress() {
         if (fragmentSearchField == null || !isSupportSearch()) {
             return 0f;
@@ -1676,7 +1672,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return moved * (1f - progressToActionMode) * (1f - getRightSlidingProgress());
     }
 
-    /** How far the title and the buttons beside it have gone: they are out of the way before the field arrives. */
     private float getSearchPinnedFade() {
         return MathUtils.clamp(getSearchPinnedProgress() / 0.6f, 0, 1);
     }
@@ -3342,7 +3337,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 return super.dispatchTouchEvent(ev);
             }
         };
-        // 36dp tall in its 48dp row
         fragmentSearchField.setPadding(dp(4), dp(6), dp(4), dp(6));
         fragmentSearchField.setCancelButtonEnabled(true);
         fragmentSearchField.setPivotX(0);
@@ -3573,7 +3567,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
                 logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
                 logoDrawable.setColorFilter(getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
-                // BrinaGram: the app name as text, not the Telegram wordmark image, as a large title
                 actionBar.brinaLargeTitle = true;
                 SpannableStringBuilder ssb = org.telegram.ui.Components.glass.BrinaWordmarkDrawable.asText(19.5f);
                 actionBar.setTitle(ssb, statusDrawable);
@@ -5372,7 +5365,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public boolean dispatchTouchEvent(MotionEvent ev) {
-                // faded out, it lies under the search field
                 if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && getSearchPinnedFade() >= 0.5f) {
                     return false;
                 }
@@ -8991,7 +8983,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         scrollYOffset = value;
-        // BrinaGram: the large title shrinks towards a normal one as the list scrolls up
         if (actionBar != null && actionBar.brinaLargeTitle && actionBar.getTitleTextView() != null) {
             final View title = actionBar.getTitleTextView();
             final float collapse = MathUtils.clamp(-value / Math.max(1f, getMaxScrollYOffset()), 0f, 1f);
@@ -13916,7 +13907,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         io.show();
-        // BrinaGram: the menu opens below its button instead of covering it
     }
 
     @Override
@@ -14183,7 +14173,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (fragmentSearchField == null) {
             return;
         }
-        // over the list the field is glass, in its own row a plain fill
         fragmentSearchField.setBlurredBackgroundVisibility(Math.max(animatorSearchVisible.getFloatValue(), getSearchPinnedProgress()));
     }
 

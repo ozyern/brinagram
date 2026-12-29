@@ -20,7 +20,6 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider
 
 public class BlurredBackgroundProviderImpl {
 
-    /** Tint opacity of glass surfaces. Lower = more see-through, iOS-like. */
     public static final float LIQUID_GLASS_TINT_ALPHA = 0.6f;
 
     public static float glassTintAlpha() {
@@ -35,10 +34,8 @@ public class BlurredBackgroundProviderImpl {
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            // iOS-style floating dock: bright specular top rim, faint bottom rim, soft deep shadow
             .setStrokeColorTop(0x14000000, 0x38FFFFFF)
             .setStrokeColorBottom(0x1C000000, 0x14FFFFFF)
-            // the glass itself stands off the page without one
             .setShadowColor(GlassConfig.dock() ? 0 : 0x24000000, GlassConfig.dock() ? 0 : 0x55000000)
             .setShadowLayer(dpf2(10f), 0, dpf2(3f))
             .setStrokeWidth(dpf2(0.67f), dpf2(0.67f))

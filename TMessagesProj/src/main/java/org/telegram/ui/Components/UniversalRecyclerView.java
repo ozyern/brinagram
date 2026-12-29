@@ -61,7 +61,6 @@ public class UniversalRecyclerView extends RecyclerListView {
             onLongClick,
             fragment.getResourceProvider()
         );
-        // BrinaGram: full-screen settings-style lists use the iOS inset grouped style.
         setInsetGrouped(true);
     }
 
@@ -429,11 +428,13 @@ public class UniversalRecyclerView extends RecyclerListView {
         }
     }
 
+    private static final int SECTION_PADDING_DP = 16, SECTION_RADIUS_DP = 22;
+
     public void setSections() {
-        setSections(dp(12), dp(16), false);
+        setSections(dp(SECTION_PADDING_DP), dp(SECTION_RADIUS_DP), false);
     }
     public void setSections(boolean topPadding) {
-        setSections(dp(12), dp(16), topPadding);
+        setSections(dp(SECTION_PADDING_DP), dp(SECTION_RADIUS_DP), topPadding);
     }
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         super.setSections(

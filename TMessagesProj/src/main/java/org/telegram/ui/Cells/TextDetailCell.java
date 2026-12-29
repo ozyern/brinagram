@@ -209,7 +209,6 @@ public class TextDetailCell extends FrameLayout {
         setWillNotDraw(!needDivider);
     }
 
-    /** Shows the small label above the main text instead of below it. */
     public void setLabelAbove() {
         final FrameLayout.LayoutParams valueParams = (FrameLayout.LayoutParams) valueTextView.getLayoutParams();
         final FrameLayout.LayoutParams textParams = (FrameLayout.LayoutParams) textView.getLayoutParams();

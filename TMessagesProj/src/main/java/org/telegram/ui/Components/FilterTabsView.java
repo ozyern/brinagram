@@ -1449,10 +1449,9 @@ public class FilterTabsView extends FrameLayout {
         return result;
     }
 
-    private final org.telegram.ui.Components.glass.LiquidLens lens = new org.telegram.ui.Components.glass.LiquidLens(this).setSwell(0.14f, 0.3f).setTugDp(0f);
+    private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setSwell(0.14f, 0.3f).setTugDp(0f);
 
-    /** The selection and, if there is one, the tabs seen through it. */
-    private void drawSelector(Canvas canvas, org.telegram.ui.Components.glass.LiquidLens.Content content) {
+    private void drawSelector(Canvas canvas, org.telegram.ui.Components.glass.SelectionLens.Content content) {
         final int height = getMeasuredHeight();
         selectorDrawable.setAlpha((int) (255 * listView.getAlpha()));
         float indicatorX = 0;
@@ -1507,7 +1506,6 @@ public class FilterTabsView extends FrameLayout {
             }
         }
         if (indicatorWidth != 0) {
-            // while the list itself is moved about, the selection only lies under it
             final boolean still = listView.getTranslationX() == 0f && listView.getScaleX() == 1f;
             canvas.save();
             canvas.translate(listView.getTranslationX(), 0);

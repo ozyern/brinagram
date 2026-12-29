@@ -6,7 +6,6 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 
-/** A centered row of {@link PinDots}, spaced in proportion to the screen. */
 public final class PinDotsView extends View {
 
     private final PinDots dots = new PinDots(this);

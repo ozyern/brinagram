@@ -18,18 +18,11 @@ import androidx.annotation.Nullable;
 
 import org.telegram.messenger.BrinaBrand;
 
-/**
- * "Brinagram" in a drawn geometric hand: letters of even weight built from circles and straight stems with flat
- * ends, single-storey a and g, and an r that is a stem and a quarter of a circle. Tint with a color filter.
- */
 public class BrinaWordmarkDrawable extends Drawable {
 
-    // font units: the baseline is y = 0, a capital is 100 tall
     private static final float STROKE = 14.5f;
     private static final float CAP = 100f;
-    /** From the middle of a round letter's line to its centre. */
     private static final float R = 28.5f;
-    /** Height of the small letters: the round ones touch it with their outer edge. */
     private static final float X = 2f * R + STROKE;
     private static final float GAP = 11.5f;
     private static final float DESCENT = 28f;
@@ -41,7 +34,6 @@ public class BrinaWordmarkDrawable extends Drawable {
     private float width;
     private float dotX;
 
-    /** @param capHeightDp height of the capital B */
     public BrinaWordmarkDrawable(float capHeightDp) {
         unit = dpf2(capHeightDp) / CAP;
         paint.setColor(0xFFFFFFFF);
@@ -56,7 +48,6 @@ public class BrinaWordmarkDrawable extends Drawable {
     private void build() {
         final float s = STROKE / 2f;
         float x = 0;
-        // B: the upper bowl a little smaller than the lower
         final float top = -CAP + s, foot = -s, waist = -CAP * 0.53f;
         final float upper = (waist - top) / 2f, lower = (foot - waist) / 2f;
         final float left = x + s;
@@ -76,7 +67,6 @@ public class BrinaWordmarkDrawable extends Drawable {
         x = a(x, true);
         x = r(x);
         x = a(x, false);
-        // m: two arches narrower than n's
         final float arch = 21.5f;
         stem(x + s, -X);
         arch(x + s, arch);
@@ -89,7 +79,6 @@ public class BrinaWordmarkDrawable extends Drawable {
         path.lineTo(x, top);
     }
 
-    /** Out of the stem at x, over, and down to the baseline. */
     private void arch(float x, float radius) {
         final float top = -X + STROKE / 2f;
         path.moveTo(x, top + radius);
@@ -119,7 +108,6 @@ public class BrinaWordmarkDrawable extends Drawable {
         return x + STROKE + 2 * radius + GAP * 0.85f;
     }
 
-    /** A full circle against a stem; a g carries the stem down into a hook. */
     private float a(float x, boolean tail) {
         final float s = STROKE / 2f, cy = -X / 2f, right = x + s + 2 * R;
         path.addOval(x + s, cy - R, right, cy + R, Path.Direction.CW);
@@ -134,7 +122,6 @@ public class BrinaWordmarkDrawable extends Drawable {
         return right + s + GAP;
     }
 
-    /** The name as text that is drawn as the wordmark, in the color of the text around it. */
     public static SpannableStringBuilder asText(float capHeightDp) {
         final BrinaWordmarkDrawable mark = new BrinaWordmarkDrawable(capHeightDp);
         final SpannableStringBuilder text = new SpannableStringBuilder(BrinaBrand.APP_NAME);

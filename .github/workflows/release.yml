@@ -15,12 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions:
-      contents: write   # needed to publish GitHub Releases for tags
+      contents: write   # Required to publish releases.
 
     env:
       NDK_VERSION: 27.2.12479018
       CMAKE_VERSION: 3.22.1
-      # arm64 + armv7 cover real phones; x86 builds are only useful for emulators.
+      # x86 builds are only useful on emulators.
       ABIS: arm64-v8a,armeabi-v7a
 
     steps:

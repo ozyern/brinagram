@@ -1,8 +1,5 @@
 // Usage: node Tools/branding/generate_ninepatches.js TMessagesProj/src/main/res
-// Radii must match LiquidGlassStyle.MENU_RADIUS_DP / SHEET_RADIUS_DP.
-// Regenerates Telegram's popup / sheet nine-patches in an iOS style:
-// larger continuous corners and a soft, wide, slightly offset shadow.
-// Padding (content area) is read from the original file and preserved exactly.
+// The popup radius must match GlassMetrics.MENU_RADIUS_DP.
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 
 function readPng(file) {
@@ -41,7 +38,6 @@ function writePng(file, w, h, rgba) {
   fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]));
 }
 
-// signed distance to rounded rect with per-corner radii (tl, tr, br, bl)
 function sdRect(px, py, L, T, R, B, rad) {
   const cx = (L + R) / 2, cy = (T + B) / 2, hx = (R - L) / 2, hy = (B - T) / 2, x = px - cx, y = py - cy;
   const r = x < 0 ? (y < 0 ? rad[0] : rad[3]) : (y < 0 ? rad[1] : rad[2]);
@@ -49,7 +45,6 @@ function sdRect(px, py, L, T, R, B, rad) {
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
 }
 
-/** spec: { radiusDp, topOnly, shadowAlpha, shadowOffsetDp } */
 function generate(file, scale, spec) {
   const pad = originalPadding(file);
   const R = Math.round(spec.radiusDp * scale);
@@ -57,7 +52,7 @@ function generate(file, scale, spec) {
   const stretch = 2;
   const W = pad.l + R + stretch + R + pad.r;
   const H = spec.topOnly ? pad.t + R + stretch + 2 : pad.t + R + stretch + R + pad.b;
-  const L = pad.l, T = pad.t, Rt = W - pad.r, Bt = spec.topOnly ? H + R * 4 : H - pad.b; // sheets run off the bottom
+  const L = pad.l, T = pad.t, Rt = W - pad.r, Bt = spec.topOnly ? H + R * 4 : H - pad.b;
   const sigma = Math.max(1, Math.min(pad.l, pad.t) / 2.4), off = spec.shadowOffsetDp * scale;
   const iw = W + 2, ih = H + 2, img = Buffer.alloc(iw * ih * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -72,11 +67,9 @@ function generate(file, scale, spec) {
     img[i] = img[i + 1] = img[i + 2] = c; img[i + 3] = Math.round(a * 255);
   }
   const mark = (x, y) => { const i = (y * iw + x) * 4; img[i] = img[i + 1] = img[i + 2] = 0; img[i + 3] = 255; };
-  // stretch guides (top row / left column) — middle segment between corners
   for (let x = L + R; x < L + R + stretch; x++) mark(x + 1, 0);
   if (spec.topOnly) { for (let y = T + R; y < H; y++) mark(0, y + 1); }
   else { for (let y = T + R; y < T + R + stretch; y++) mark(0, y + 1); }
-  // content padding guides (bottom row / right column)
   for (let x = pad.l; x < W - pad.r; x++) mark(x + 1, ih - 1);
   for (let y = pad.t; y < H - pad.b; y++) mark(iw - 1, y + 1);
   writePng(file, iw, ih, img);

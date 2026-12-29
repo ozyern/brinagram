@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- BrinaGram brand colors; the splash film starts from black -->
     <color name="brina_splash_background">#FF000000</color>
     <color name="brina_gold">#FFD4AE7C</color>
 </resources>

@@ -134,7 +134,6 @@ public class PopupSwipeBackLayout extends FrameLayout {
         int i = indexOfChild(child);
         final boolean glass = getParent() instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout && ((ActionBarPopupWindow.ActionBarPopupWindowLayout) getParent()).isGlass();
         if (glass) {
-            // nothing opaque can slide over glass: the first page fades out from under the second
             if (i != 0 || transitionProgress <= 0) {
                 return super.drawChild(canvas, child, drawingTime);
             }

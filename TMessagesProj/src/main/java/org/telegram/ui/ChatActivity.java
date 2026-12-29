@@ -4641,12 +4641,10 @@ public class ChatActivity extends BaseFragment implements
             actionBar.setForcedMenuMinWidth(dp(46));
             avatarContainer.setActionBar(actionBar);
         } else if (avatarContainer.getParent() == actionBar) {
-            // every chat: without this the bar paints a wide slab and the header never stacks
             actionBar.setChatAvatarContainer(avatarContainer);
             avatarContainer.setActionBar(actionBar);
         }
 
-        // the header's name pill hangs a little below the action bar
         contentView.setClipChildren(false);
         chatInputViewsContainer = new ChatInputViewsContainer(context);
         chatInputViewsContainer.setClipChildren(false);
@@ -30078,7 +30076,6 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
-        // BrinaGram: unread count beside the back arrow, as in iOS Messages
         if (actionBar != null && !inPreviewMode) {
             actionBar.setBackCounter(getMessagesStorage().getMainUnreadCount());
         }
@@ -44543,7 +44540,7 @@ public class ChatActivity extends BaseFragment implements
         if (contentView == null || parentThemeDelegate != null) {
             return;
         }
-        // before the per-chat theme check below: this setting also covers chats with their own theme
+        // Also covers chats with their own theme, hence before the check below.
         org.telegram.messenger.BrinaConfig.load();
         contentView.setForcedBackground(org.telegram.messenger.BrinaConfig.plainChatBackground
             ? new android.graphics.drawable.ColorDrawable(Theme.isCurrentThemeDark() ? 0xFF000000 : 0xFFFFFFFF)
@@ -46314,7 +46311,6 @@ public class ChatActivity extends BaseFragment implements
                     icons.add(R.drawable.menu_gift);
                 }
             }
-            // BrinaGram: send the same text again
             if (selectedObject != null && selectedObject.type == MessageObject.TYPE_TEXT && selectedObject.messageOwner != null
                     && !TextUtils.isEmpty(selectedObject.messageOwner.message) && chatMode == MODE_DEFAULT && !isTopic && threadMessageObject == null
                     && chatActivityEnterView != null && chatActivityEnterView.getVisibility() == View.VISIBLE && !noforwardsOrPaidMedia) {

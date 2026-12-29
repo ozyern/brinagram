@@ -4016,7 +4016,6 @@ public class Theme {
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
 
-        // Exhale's Fruitcake: one palette, so it has no accents
         themeInfo = new ThemeInfo();
         themeInfo.name = Theme.FRUITCAKE;
         themeInfo.assetName = "fruitcake.attheme";
@@ -9235,7 +9234,6 @@ public class Theme {
 
     public static final String FRUITCAKE = "Fruitcake";
 
-    /** Whether Exhale's Fruitcake theme is in use. */
     public static boolean isFruitcake() {
         return currentTheme != null && FRUITCAKE.equals(currentTheme.name);
     }

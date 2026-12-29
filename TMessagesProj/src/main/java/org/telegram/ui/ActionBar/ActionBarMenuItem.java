@@ -254,7 +254,6 @@ public class ActionBarMenuItem extends FrameLayout {
             if (text) {
                 setBackgroundDrawable(Theme.createSelectorDrawable(backgroundColor, 5));
             } else {
-                // BrinaGram: bar icons sit on a disc of glass, as the back button does
                 final org.telegram.ui.Components.glass.GlassCircleDrawable disc = new org.telegram.ui.Components.glass.GlassCircleDrawable(resourcesProvider)
                     .setFixedDiameter(AndroidUtilities.dp(40));
                 if (iconColor != 0) {

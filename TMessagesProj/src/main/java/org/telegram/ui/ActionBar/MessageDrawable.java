@@ -85,7 +85,6 @@ public class MessageDrawable extends Drawable {
             {0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff}
     };
 
-    /** Corners facing a neighbour in a run of bubbles stay soft, so each bubble keeps its pill shape. */
     private static final int NEAR_RADIUS_DP = 11;
 
     public static final int TYPE_TEXT = 0;
@@ -202,7 +201,6 @@ public class MessageDrawable extends Drawable {
             animatedGradient = false;
         } else if (isOut) {
             color = getColor(isSelected ? Theme.key_chat_outBubbleSelected : Theme.key_chat_outBubble);
-            // BrinaGram: outgoing bubbles are one flat color, whatever gradient the theme has
             gradientColor1 = 0;
             gradientColor2 = 0;
             gradientColor3 = 0;
@@ -689,7 +687,6 @@ public class MessageDrawable extends Drawable {
                 if (currentType == TYPE_MEDIA) {
                     path.moveTo(bounds.right - dp(8) - radToUse, bounds.bottom - padding);
                 } else {
-                    // BrinaGram: the tail's underside curves back into the bubble
                     path.moveTo(bounds.right - dp(1.5f), bounds.bottom - padding);
                     path.quadTo(bounds.right - dp(6), bounds.bottom - padding - dp(0.5f), bounds.right - dp(13), bounds.bottom - padding);
                 }

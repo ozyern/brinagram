@@ -10,14 +10,6 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.LiteMode;
 
-/**
- * Settings of the liquid glass material (Settings → Brinagram → Liquid Glass), and the figures every
- * glass surface draws with. Ported from Exhale (GPL-3.0): AppGlassConfig, GlassEffect and
- * ExhaleGlassTokens; the defaults, ranges and curves are Exhale's.
- *
- * <p>Whether there is any glass at all is still {@link LiteMode#FLAG_LIQUID_GLASS}. Surfaces compare
- * {@link #version} to notice a change while they are on screen.
- */
 public final class GlassConfig {
 
     private GlassConfig() {}
@@ -36,7 +28,6 @@ public final class GlassConfig {
     public static final float DEFAULT_PUCK_OPACITY = 0.8f;
     public static final float DEFAULT_HIGHLIGHT_OPACITY = 0.33f;
 
-    /** 0 clear .. 1 tinted: moves every surface along {@link Curve}. */
     public static float intensity = DEFAULT_INTENSITY;
     public static float vibrancy = DEFAULT_VIBRANCY;
     public static float blurRadius = DEFAULT_BLUR;
@@ -46,7 +37,6 @@ public final class GlassConfig {
     public static boolean chromaticAberration;
     public static boolean depthEffect;
     public static int style = STYLE_LIQUID;
-    /** Colors: 0 follows the theme. */
     public static int surfaceTint;
     public static float surfaceOpacity = DEFAULT_SURFACE_OPACITY;
     public static int puckColor;
@@ -60,7 +50,6 @@ public final class GlassConfig {
     public static boolean dialogsEnabled = true;
     public static boolean barsEnabled = true;
 
-    /** Grows with every change. */
     public static int version;
 
     static {
@@ -99,7 +88,6 @@ public final class GlassConfig {
         barsEnabled = p.getBoolean("barsEnabled", barsEnabled);
     }
 
-    /** Applies the current field values to surfaces on screen, without storing them. */
     public static void touch() {
         version++;
     }
@@ -131,8 +119,6 @@ public final class GlassConfig {
             .apply();
     }
 
-    // ---- which surfaces are glass ----
-
     public static boolean enabled() {
         return LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
     }
@@ -149,7 +135,6 @@ public final class GlassConfig {
         return enabled() && dialogsEnabled;
     }
 
-    /** Menus drawn as droplets of glass; otherwise they keep the plain panel. */
     public static boolean menuGlass() {
         return menus() && shaders();
     }
@@ -158,12 +143,10 @@ public final class GlassConfig {
         return dialogs() && shaders();
     }
 
-    /** RuntimeShader (the lens) needs Android 13. */
+    /** RuntimeShader requires API 33. */
     public static boolean shaders() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
     }
-
-    // ---- the intensity curve ----
 
     public static final class Curve {
         public float blurScale, tintScale, refractionScale, rimScale, tintDepth;
@@ -195,15 +178,11 @@ public final class GlassConfig {
         return curve;
     }
 
-    // ---- bars: the dock, headers, fields and buttons ----
-
     private static final float MAX_BLUR_DP = 30f;
     private static final float MAX_LENS_DP = 48f;
     private static final float MAX_TINT_ALPHA = 0.6f;
     private static final float TINTED_DARKEN = 0.45f;
-    /** Turns the blur dial into dp of frost: 9dp at the default. */
     private static final float BAR_FROST = 4.5f;
-    /** Share of the opacity dial the theme's own tint takes: a film, not a fill. */
     private static final float DEFAULT_TINT_SHARE = 0.4f;
     private static final float EDGE_HIGHLIGHT_ALPHA = 0.55f;
     private static final float RIM_GAIN = 1.5f;
@@ -224,7 +203,6 @@ public final class GlassConfig {
         return AndroidUtilities.dpf2(lensAmount * MAX_LENS_DP * curve().refractionScale);
     }
 
-    /** The lens dials relative to their defaults, for surfaces with a lens of their own. */
     public static float lensHeightRatio() {
         return lensHeight / DEFAULT_LENS_HEIGHT;
     }
@@ -241,7 +219,6 @@ public final class GlassConfig {
         return dark ? 0xFF171717 : 0xFFFBFBFB;
     }
 
-    /** The film over a bar's glass. */
     public static int barTint(boolean dark) {
         final Curve c = curve();
         int color = surfaceTint != 0 ? surfaceTint : defaultSurfaceTint(dark);
@@ -254,7 +231,6 @@ public final class GlassConfig {
         return ColorUtils.setAlphaComponent(color, Math.round(alpha * 255f));
     }
 
-    /** The lit edge of a bar, opacity included. */
     public static int barRim(boolean dark) {
         final float alpha = clamp((dark ? 0.30f : 0.40f) * highlightOpacity / EDGE_HIGHLIGHT_ALPHA * curve().rimScale * RIM_GAIN, 0f, 1f);
         return ColorUtils.setAlphaComponent(rimColor(), Math.round(alpha * 255f));
@@ -264,7 +240,6 @@ public final class GlassConfig {
         return highlightColor != 0 ? highlightColor : 0xFFFFFFFF;
     }
 
-    /** The dock's selection pill at rest. */
     public static int puckFill(boolean dark) {
         if (puckColor != 0) {
             return ColorUtils.setAlphaComponent(puckColor, Math.round(clamp(puckOpacity, 0f, 1f) * 255f));
@@ -273,7 +248,6 @@ public final class GlassConfig {
         return ColorUtils.setAlphaComponent(dark ? 0xFFFFFFFF : 0xFF000000, Math.round(alpha * 255f));
     }
 
-    /** Labels and icons on glass: {@code themed}, unless adaptive contrast is off. */
     public static int content(int themed, boolean dark) {
         if (adaptiveContrast) {
             return themed;
@@ -281,9 +255,6 @@ public final class GlassConfig {
         return textColor != 0 ? textColor : (dark ? 0xFFFFFFFF : 0xFF1A1A1A);
     }
 
-    // ---- pop-ups: menus and dialogs ----
-
-    /** What the droplet shader draws a pop-up with. */
     public static final class PanelOptics {
         public float blurDp, saturation, lensHeightDp, lensAmountDp, dispersion;
         public float rimAlpha, innerShade, legibility, shade, shadowAlpha, glow;

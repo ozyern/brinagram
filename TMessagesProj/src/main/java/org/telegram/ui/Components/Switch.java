@@ -225,26 +225,29 @@ public class Switch extends View {
         return super.verifyDrawable(who) || rippleDrawable != null && who == rippleDrawable;
     }
 
-    /** The track and thumb of Exhale's glass toggle, as far as a 37dp wide view allows. */
-    private static final float TRACK_RATIO = 64f / 28f;
-    private static final float THUMB_SHARE = 40f / 64f;
+    private static final float TRACK_WIDTH_DP = 44f, TRACK_HEIGHT_DP = 24f, KNOB_DP = 18f;
+    private static final int STOCK_WIDTH_DP = 37;
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        if (getMeasuredWidth() == AndroidUtilities.dp(STOCK_WIDTH_DP)) {
+            setMeasuredDimension(AndroidUtilities.dp(TRACK_WIDTH_DP), Math.max(getMeasuredHeight(), AndroidUtilities.dp(TRACK_HEIGHT_DP)));
+        }
+    }
 
     private final GlassDrop drop = new GlassDrop();
     private final RectF thumbRect = new RectF();
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Runnable drawTrack = () -> drop.canvas().drawRoundRect(rectF, rectF.height() / 2f, rectF.height() / 2f, trackPaint);
 
-    /**
-     * Uses iOS system colors for the standard switch color keys (green when on, translucent gray
-     * fill when off). Custom keys set via {@link #setColors} are respected.
-     */
-    private int iosTrackColor(int key, boolean checked) {
+    private int trackColor(int key, boolean checked) {
         final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)) < 0.5f;
         if (checked && (key == Theme.key_switchTrackChecked || key == Theme.key_switch2TrackChecked)) {
-            return dark ? org.telegram.ui.Components.glass.LiquidGlassStyle.SYSTEM_GREEN_DARK : org.telegram.ui.Components.glass.LiquidGlassStyle.SYSTEM_GREEN;
+            return 0xFF0080FF;
         }
         if (!checked && (key == Theme.key_switchTrack || key == Theme.key_switch2Track)) {
-            return dark ? org.telegram.ui.Components.glass.LiquidGlassStyle.SYSTEM_FILL_DARK : org.telegram.ui.Components.glass.LiquidGlassStyle.SYSTEM_FILL_LIGHT;
+            return dark ? 0xFF535353 : 0xFFD6D6D6;
         }
         return Theme.getColor(key, resourcesProvider);
     }
@@ -405,12 +408,11 @@ public class Switch extends View {
             return;
         }
 
-        // iOS proportions: pill track (51:31) with an inset white thumb.
-        final float trackHeight = Math.min(AndroidUtilities.dpf2(20), getMeasuredHeight());
-        final float trackWidth = Math.min(getMeasuredWidth(), trackHeight * TRACK_RATIO);
-        final float thumbInset = AndroidUtilities.dpf2(1.75f);
+        final float trackHeight = Math.min(AndroidUtilities.dpf2(TRACK_HEIGHT_DP), getMeasuredHeight());
+        final float trackWidth = Math.min(getMeasuredWidth(), trackHeight * TRACK_WIDTH_DP / TRACK_HEIGHT_DP);
+        final float thumbInset = trackHeight * (TRACK_HEIGHT_DP - KNOB_DP) / 2f / TRACK_HEIGHT_DP;
         final float thumbHeight = trackHeight - thumbInset * 2f;
-        final float thumbWidth = trackWidth * THUMB_SHARE;
+        final float thumbWidth = thumbHeight;
         int x = (int) ((getMeasuredWidth() - trackWidth) / 2);
         float y = (getMeasuredHeight() - trackHeight) / 2;
         int tx = (int) (x + thumbInset + thumbWidth / 2f + (trackWidth - thumbInset * 2f - thumbWidth) * progress);
@@ -454,8 +456,8 @@ public class Switch extends View {
                 colorProgress = progress;
             }
 
-            color1 = processColor(iosTrackColor(trackColorKey, false));
-            color2 = processColor(iosTrackColor(trackCheckedColorKey, true));
+            color1 = processColor(trackColor(trackColorKey, false));
+            color2 = processColor(trackColor(trackCheckedColorKey, true));
             if (a == 0 && iconDrawable != null && lastIconColor != (isChecked ? color2 : color1)) {
                 iconDrawable.setColorFilter(new PorterDuffColorFilter(lastIconColor = (isChecked ? color2 : color1), PorterDuff.Mode.MULTIPLY));
             }
@@ -529,7 +531,6 @@ public class Switch extends View {
             paint.setColor(((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff));
 
             final int thumbColor = paint.getColor();
-            // on its way across, the thumb is a drop of glass; it sets again where it stops
             final float glass = a == 0 && GlassConfig.enabled() && GlassConfig.barsEnabled ? 4f * progress * (1f - progress) : 0f;
             final float w = thumbWidth * (1f + 0.2f * glass), h = thumbHeight * (1f + 0.4f * glass);
             thumbRect.set(tx - w / 2f, getMeasuredHeight() / 2f - h / 2f, tx + w / 2f, getMeasuredHeight() / 2f + h / 2f);

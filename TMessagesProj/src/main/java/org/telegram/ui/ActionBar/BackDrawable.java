@@ -127,7 +127,6 @@ public class BackDrawable extends Drawable {
             canvas.rotate(arrowRotation);
         }
         float rotation = currentRotation;
-        // BrinaGram: Exhale's single chevron, whose two arms turn into the strokes of a cross
         if (!alwaysClose) {
             canvas.rotate(currentRotation * (reverseAngle ? -90 : 90));
         } else {

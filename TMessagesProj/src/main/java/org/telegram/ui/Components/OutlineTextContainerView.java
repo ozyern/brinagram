@@ -87,9 +87,15 @@ public class OutlineTextContainerView extends FrameLayout {
         setPadding(0, AndroidUtilities.dp(6), 0, 0);
     }
 
-    /** Rows of a grouped card: a filled panel with rounded outer corners, without outline or label. */
     public static final int GROUPED_NONE = 0, GROUPED_TOP = 1, GROUPED_BOTTOM = 2;
     private int groupedPosition = GROUPED_NONE;
+    private boolean frosted;
+
+    public void setFrosted(boolean value) {
+        frosted = value;
+        invalidate();
+    }
+
     private final Paint groupedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Path groupedPath = new android.graphics.Path();
 
@@ -101,18 +107,27 @@ public class OutlineTextContainerView extends FrameLayout {
 
     private void drawGrouped(Canvas canvas) {
         final boolean dark = Theme.isCurrentThemeDark();
-        final float r = AndroidUtilities.dp(16);
+        final float r = AndroidUtilities.dp(org.telegram.ui.setup.SetupStyle.CARD_RADIUS);
         final float top = groupedPosition == GROUPED_TOP ? r : 0;
         final float bottom = groupedPosition == GROUPED_BOTTOM ? r : 0;
         rect.set(0, 0, getWidth(), getHeight());
         groupedPath.rewind();
         groupedPath.addRoundRect(rect, new float[] {top, top, top, top, bottom, bottom, bottom, bottom}, android.graphics.Path.Direction.CW);
-        // a wrong entry flushes the row red, in place of the outline
-        groupedPaint.setColor(ColorUtils.blendARGB(dark ? 0x1FFFFFFF : 0x0F000000, 0x40FF453A, errorProgress));
+        groupedPaint.setColor(ColorUtils.blendARGB(org.telegram.ui.setup.SetupStyle.card(), 0x40FF453A, errorProgress));
         canvas.drawPath(groupedPath, groupedPaint);
         if (groupedPosition == GROUPED_TOP) {
             groupedPaint.setColor(dark ? 0x26FFFFFF : 0x1F000000);
             canvas.drawRect(AndroidUtilities.dp(16), getHeight() - Math.max(1, AndroidUtilities.dp(0.33f)), getWidth(), getHeight(), groupedPaint);
+        }
+        if (selectionProgress > 0f) {
+            groupedPaint.setStyle(Paint.Style.STROKE);
+            groupedPaint.setStrokeWidth(AndroidUtilities.dpf2(3f)); // The outer half of the stroke is clipped.
+            groupedPaint.setColor(Theme.multAlpha(org.telegram.ui.setup.SetupStyle.accent(), Math.min(1f, selectionProgress)));
+            canvas.save();
+            canvas.clipPath(groupedPath);
+            canvas.drawPath(groupedPath, groupedPaint);
+            canvas.restore();
+            groupedPaint.setStyle(Paint.Style.FILL);
         }
     }
 
@@ -238,22 +253,28 @@ public class OutlineTextContainerView extends FrameLayout {
         float scaleX = useCenter ? 0.75f + 0.25f * (1f - titleProgress) : 0.75f;
         float textWidth = textPaint.measureText(mText) * scaleX;
 
+        final float corner = AndroidUtilities.dp(frosted ? 18 : 8);
+        if (frosted) {
+            rect.set(getPaddingLeft() + stroke, getPaddingTop() + stroke, getWidth() - stroke - getPaddingRight(), getHeight() - stroke - getPaddingBottom());
+            groupedPaint.setColor(org.telegram.ui.setup.SetupStyle.card());
+            canvas.drawRoundRect(rect, corner, corner, groupedPaint);
+        }
         canvas.save();
         rect.set(getPaddingLeft() + AndroidUtilities.dp(PADDING_LEFT - PADDING_TEXT), getPaddingTop(), getWidth() - AndroidUtilities.dp(PADDING_LEFT + PADDING_TEXT) - getPaddingRight(), getPaddingTop() + stroke * 2);
         canvas.clipRect(rect, Region.Op.DIFFERENCE);
         rect.set(getPaddingLeft() + stroke, getPaddingTop() + stroke, getWidth() - stroke - getPaddingRight(), getHeight() - stroke - getPaddingBottom());
-        canvas.drawRoundRect(rect, AndroidUtilities.dp(8), AndroidUtilities.dp(8), outlinePaint);
+        canvas.drawRoundRect(rect, corner, corner, outlinePaint);
         canvas.restore();
 
         float left = getPaddingLeft() + AndroidUtilities.dp(PADDING_LEFT - PADDING_TEXT), lineY = getPaddingTop() + stroke,
-                right = getWidth() - stroke - getPaddingRight() - AndroidUtilities.dp(6);
+                right = getWidth() - stroke - getPaddingRight() - AndroidUtilities.dp(frosted ? 18 : 6);
 
         float activeLeft = left + textWidth + AndroidUtilities.dp(PADDING_LEFT - PADDING_TEXT);
         float fromLeft = left + textWidth / 2f;
         canvas.drawLine(fromLeft + (activeLeft - fromLeft) * (useCenter ? titleProgress : 1f), lineY, right, lineY, outlinePaint);
 
         float fromRight = left + textWidth / 2f + AndroidUtilities.dp(PADDING_TEXT);
-        canvas.drawLine(left, lineY, fromRight + (left - fromRight) * (useCenter ? titleProgress : 1f), lineY, outlinePaint);
+        canvas.drawLine(frosted ? Math.max(left, getPaddingLeft() + corner) : left, lineY, fromRight + (left - fromRight) * (useCenter ? titleProgress : 1f), lineY, outlinePaint);
 
         canvas.save();
         canvas.scale(scaleX, scaleX, getPaddingLeft() + AndroidUtilities.dp(PADDING_LEFT + PADDING_TEXT), textY);

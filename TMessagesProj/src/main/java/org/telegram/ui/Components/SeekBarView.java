@@ -541,7 +541,6 @@ public class SeekBarView extends FrameLayout {
     private final RectF thumbRect = new RectF();
     private final RectF lensRect = new RectF();
 
-    /** A white pill that swells into a drop of glass over the track while it is held; without glass, a dot. */
     private void drawThumb(Canvas canvas, float cx, float cy, float scale, float left, float right, float top, float bottom) {
         if (!GlassConfig.enabled() || !GlassConfig.barsEnabled) {
             canvas.drawCircle(cx, cy, currentRadius * scale, outerPaint1);

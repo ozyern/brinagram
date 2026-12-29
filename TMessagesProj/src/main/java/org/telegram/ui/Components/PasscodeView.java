@@ -117,7 +117,6 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
     private org.telegram.ui.Components.glass.PinDotsView pinDotsView;
     private boolean showingPinError;
 
-    /** Dots follow the digits; the message stays, and the delete key only shows with something to delete. */
     private void checkTitle() {
         final int length = passwordEditText2 == null ? 0 : passwordEditText2.length();
         if (pinDotsView != null) {
@@ -182,7 +181,6 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 addView(textView, LayoutHelper.createFrame(50, 50, Gravity.TOP | Gravity.LEFT));
                 dotTextViews.add(textView);
             }
-            // only the digits' bookkeeping is used now: what shows is the row of dots
             for (int a = 0; a < getChildCount(); a++) {
                 getChildAt(a).setVisibility(INVISIBLE);
             }
@@ -835,12 +833,12 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
         numberFrameLayouts = new ArrayList<>(10);
         for (int a = 0; a < 12; a++) {
             PasscodeButton frameLayout = new PasscodeButton(context);
-            ScaleStateListAnimator.apply(frameLayout, -0.1f, 1.4f); // glass swells under the finger
+            ScaleStateListAnimator.apply(frameLayout, -0.1f, 1.4f);
             frameLayout.setTag(a);
             if (a == 11) {
                 frameLayout.setForeground(Theme.createSimpleSelectorRoundRectDrawable(dp(30), 0, 0x26ffffff));
                 frameLayout.setImage(R.drawable.brina_pin_delete);
-                frameLayout.setAlpha(0f); // appears with the first digit
+                frameLayout.setAlpha(0f);
                 frameLayout.setOnLongClickListener(v -> {
                     passwordEditText.setText("");
                     passwordEditText2.eraseAllCharacters(true);
@@ -1295,7 +1293,6 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
     private void onPasscodeError() {
         BotWebViewVibrationEffect.NOTIFICATION_ERROR.vibrate();
         if (SharedConfig.passcodeType == SharedConfig.PASSCODE_TYPE_PIN) {
-            // the dots fall; the message says why
             showingPinError = true;
             subtitleView.setText(LocaleController.getString(R.string.BrinaPinIncorrect));
         } else {
@@ -1560,7 +1557,6 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
             }
             ((MotionBackgroundDrawable) backgroundDrawable).setParentView(backgroundFrameLayout);
         }
-        // the lock always sits on its own luminous wallpaper, whatever the chat wallpaper is
         backgroundDrawable = new org.telegram.ui.Components.glass.PinBackdropDrawable(true);
         backgroundFrameLayout.setBackgroundColor(backgroundFrameLayoutColor = 0);
 
@@ -1856,7 +1852,6 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
         final LayoutParams dotsParams = (LayoutParams) pinDotsView.getLayoutParams();
         final View titleView = numbersTitleContainer.getChildAt(0);
         if (pinExact) {
-            // the whole screen is the keypad's frame, so everything can sit at its own proportion
             layoutParams = (LayoutParams) numbersFrameLayout.getLayoutParams();
             layoutParams.width = width;
             layoutParams.height = height;
@@ -2053,7 +2048,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
         public void setNum(int num) {
             imageView.setVisibility(View.GONE);
             textView1.setVisibility(View.VISIBLE);
-            textView2.setVisibility(View.GONE); // digits stand alone
+            textView2.setVisibility(View.GONE);
             textView1.setText("" + num);
             textView2.setText(letter(num));
         }

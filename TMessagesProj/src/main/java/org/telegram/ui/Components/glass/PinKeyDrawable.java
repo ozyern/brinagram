@@ -16,15 +16,10 @@ import androidx.annotation.Nullable;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 
-/**
- * A round key of a PIN pad: a film of glass with a lit edge that floods with white light
- * while pressed. {@link #lightOnly()} leaves out the glass, for keys that have their own.
- */
 public final class PinKeyDrawable extends Drawable {
 
     private static final long LIGHT_IN_MS = 70;
     private static final long LIGHT_OUT_MS = 170;
-    /** Strong enough to read as a flood of light, low enough that the digit stays legible. */
     private static final float LIGHT_ALPHA = 0.6f;
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);

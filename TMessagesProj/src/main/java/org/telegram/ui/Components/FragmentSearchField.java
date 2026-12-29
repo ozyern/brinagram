@@ -55,12 +55,10 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private static final int ANIMATOR_ID_SEARCH_FILTERS_WIDTH = 2;
     private static final int ANIMATOR_ID_CANCEL_VISIBLE = 3;
 
-    /** Field metrics: the glyph sits this far in, and text starts just past it. */
     private static final int GLYPH_INSET_DP = 8;
     private static final int TEXT_INSET_DP = 34;
     private static final int TEXT_SIZE_SP = 17;
     private static final int CANCEL_GAP_DP = 10;
-    /** The system's tertiary fill and secondary label, on dark and light backgrounds. */
     private static final int SYSTEM_FILL_DARK = 0x3D767680;
     private static final int SYSTEM_FILL_LIGHT = 0x1F767680;
     private static final int SECONDARY_LABEL_DARK = 0x99EBEBF5;
@@ -156,7 +154,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         closeIcon.setVisibility(GONE);
         closeIcon.setOnClickListener(v -> {
             if (cancelButtonEnabled && !hasRemovableFilters()) {
-                editText.getText().clear(); // with a Cancel button beside the field, this only clears
+                editText.getText().clear();
             } else if (hasRemovableFilters()) {
                 if (searchFiltersListener != null) {
                     searchFiltersListener.hideActionMode();
@@ -179,7 +177,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         cancelButton.setText(LocaleController.getString(R.string.Cancel));
         cancelButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, TEXT_SIZE_SP);
         cancelButton.setGravity(Gravity.CENTER);
-        cancelButton.setVisibility(INVISIBLE); // measured even while hidden, so the field knows how far to draw back
+        cancelButton.setVisibility(INVISIBLE);
         cancelButton.setOnClickListener(v -> {
             if (onCloseSearch != null) {
                 onCloseSearch.run();
@@ -289,7 +287,6 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         editText.setPadding(pLeft, 0, pRight, 0);
     }
 
-    /** How far the field has drawn back to make room for the Cancel button beside it. */
     private int getCancelInset() {
         if (!cancelButtonEnabled) {
             return 0;
@@ -297,10 +294,6 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         return (int) ((cancelButton.getMeasuredWidth() + dp(CANCEL_GAP_DP)) * animatorCancelVisible.getFloatValue());
     }
 
-    /**
-     * Shows a Cancel button beside the field while search is open (see {@link #setCloseButtonVisible});
-     * it runs the close listener, and the button inside the field only clears the text.
-     */
     public void setCancelButtonEnabled(boolean enabled) {
         cancelButtonEnabled = enabled;
         checkCloseButtonVisible();
@@ -382,7 +375,6 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         animatorCancelVisible.setValue(cancelButtonEnabled && closeButtonForcedVisible, true);
     }
 
-    /** Keeps the field's end icons inside it as it draws back from the Cancel button. */
     private void updateCancelLayout(float factor) {
         final float direction = LocaleController.isRTL ? 1f : -1f;
         final float shift = direction * getCancelInset();

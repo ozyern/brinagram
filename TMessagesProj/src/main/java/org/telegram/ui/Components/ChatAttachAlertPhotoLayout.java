@@ -1199,7 +1199,6 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 }
 
                 int y = getMeasuredHeight() - tooltipTextView.getMeasuredHeight() - dp(12);
-                // BrinaGram: the mode switcher takes the tooltip's place under the shutter
                 if (cameraModeSwitcher != null) {
                     if (getMeasuredWidth() == dp(126)) {
                         cameraModeSwitcher.layout(0, 0, 0, 0);
@@ -1211,7 +1210,6 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                     }
                 }
                 if (y == -1) {
-                    // tooltip hidden in favour of the mode switcher
                 } else if (getMeasuredWidth() == dp(126)) {
                     tooltipTextView.layout(cx - tooltipTextView.getMeasuredWidth() / 2, getMeasuredHeight(), cx + tooltipTextView.getMeasuredWidth() / 2, getMeasuredHeight() + tooltipTextView.getMeasuredHeight());
                 } else {
@@ -1424,7 +1422,6 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
 
         switchCameraButton = new ImageView(context);
         switchCameraButton.setScaleType(ImageView.ScaleType.CENTER);
-        // BrinaGram camera: controls sit on dark discs, as in the system camera
         switchCameraButton.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(48), 0x33FFFFFF));
         cameraPanel.addView(switchCameraButton, LayoutHelper.createFrame(48, 48, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
         switchCameraButton.setOnClickListener(v -> {

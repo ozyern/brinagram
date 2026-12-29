@@ -216,7 +216,6 @@ public class ChatInputViewsContainer extends FrameLayout {
         checkBlurredHeight(false);
     }
 
-    /** Extra space to the left of the pill, for the round plus; animates when it changes. */
     private int inputBubbleExtraLeft;
     private final org.telegram.ui.Components.AnimatedFloat inputBubbleExtraLeftAnimated =
         new org.telegram.ui.Components.AnimatedFloat(this, 320, org.telegram.ui.Components.CubicBezierInterpolator.EASE_OUT_QUINT);

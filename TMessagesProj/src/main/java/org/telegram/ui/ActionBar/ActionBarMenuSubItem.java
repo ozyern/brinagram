@@ -45,7 +45,7 @@ public class ActionBarMenuSubItem extends FrameLayout {
     private PorterDuff.Mode iconColorMode;
     private int selectorColor;
 
-    int selectorRad = org.telegram.ui.Components.glass.LiquidGlassStyle.MENU_RADIUS_DP;
+    int selectorRad = org.telegram.ui.Components.glass.GlassMetrics.MENU_RADIUS_DP;
     boolean top;
     boolean bottom;
 
@@ -114,7 +114,6 @@ public class ActionBarMenuSubItem extends FrameLayout {
         makeCheckView(needCheck);
     }
 
-    /** A row of a liquid glass menu: 42dp, a small icon and a 14sp label that all start on one line. */
     private final boolean glassRow;
 
     @Override
@@ -136,7 +135,6 @@ public class ActionBarMenuSubItem extends FrameLayout {
         return glassRow ? Math.max(dp(216), super.getSuggestedMinimumWidth()) : super.getSuggestedMinimumWidth();
     }
 
-    /** Where the label starts after the icon. */
     private int iconSpace() {
         return dp(glassRow ? 36 : 43);
     }
@@ -245,7 +243,6 @@ public class ActionBarMenuSubItem extends FrameLayout {
 
     public void setTextAndIcon(CharSequence text, int icon, Drawable iconDrawable) {
         if (!glassRow && checkView == null && !android.text.TextUtils.isEmpty(text)) {
-            // BrinaGram: text-only context menus
             textView.setText(text);
             iconResId = icon;
             imageView.setVisibility(GONE);
@@ -460,11 +457,9 @@ public class ActionBarMenuSubItem extends FrameLayout {
     }
 
     public void updateBackground() {
-        // BrinaGram: the pressed row lights up as an inset pill, not a full-width bar
         final int r = dp(22);
-        // setBackground() replaces the view padding with the drawable's insets: keep ours
+        // setBackground() replaces the view padding with the drawable's insets.
         final int pl = getPaddingLeft(), pt = getPaddingTop(), pr = getPaddingRight(), pb = getPaddingBottom();
-        // inside a popup panel the pill is drawn by the panel, so it can travel between rows
         setBackground(isInsidePopupLayout() ? null : new android.graphics.drawable.InsetDrawable(Theme.createRadSelectorDrawable(selectorColor, r, r),
             dp(6), dp(2), dp(6), dp(2)));
         setPadding(pl, pt, pr, pb);

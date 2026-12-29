@@ -666,6 +666,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         checkLayout();
         checkSystemBarColors();
         handleIntent(getIntent(), false, savedInstanceState != null, false, null, true, true);
+        checkPreviewSetup(getIntent());
         try {
             String os1 = Build.DISPLAY;
             String os2 = Build.USER;
@@ -1157,7 +1158,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 AndroidUtilities.setLightStatusBar(this, enable);
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && checkNavigationBar && (!useCurrentFragment || currentFragment == null || !currentFragment.isInPreviewMode())) {
-                int color = currentFragment != null && useCurrentFragment ? currentFragment.getNavigationBarColor() : Theme.getColor(Theme.key_windowBackgroundGray, null, true);
+                final boolean ownColor = useCurrentFragment || currentFragment instanceof IntroActivity || currentFragment instanceof org.telegram.ui.setup.SetupWizardActivity;
+                int color = currentFragment != null && ownColor ? currentFragment.getNavigationBarColor() : Theme.getColor(Theme.key_windowBackgroundGray, null, true);
 
                 int mode = 0; // 0 - default, 1 - light, 2 - dark
                 if (currentFragment instanceof ChatActivity) {
@@ -6248,6 +6250,20 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         handleIntent(intent, true, false, false, null, true, true);
+        checkPreviewSetup(intent);
+    }
+
+    private void checkPreviewSetup(Intent intent) {
+        final String extra = org.telegram.ui.setup.SetupWizardActivity.EXTRA_PREVIEW;
+        if (intent == null || !intent.getBooleanExtra(extra, false) || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return;
+        }
+        intent.removeExtra(extra);
+        AndroidUtilities.runOnUIThread(() -> {
+            if (actionBarLayout != null && !(actionBarLayout.getLastFragment() instanceof org.telegram.ui.setup.SetupWizardActivity)) {
+                actionBarLayout.presentFragment(org.telegram.ui.setup.SetupWizardActivity.preview(), false, true, true, false);
+            }
+        });
     }
 
     public void onNewIntent(Intent intent, Browser.Progress progress) {

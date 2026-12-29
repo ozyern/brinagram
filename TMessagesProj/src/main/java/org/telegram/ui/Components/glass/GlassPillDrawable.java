@@ -14,10 +14,6 @@ import androidx.annotation.Nullable;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 
-/**
- * A pane of liquid glass for buttons, keys and fields: an even film and the lit edge of
- * the glass settings. Lights up while pressed.
- */
 public class GlassPillDrawable extends Drawable {
 
     private final RectF rect = new RectF();

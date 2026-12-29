@@ -12,18 +12,10 @@ import android.graphics.drawable.Drawable;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-/**
- * The profile page's backdrop: one gradient in screen space, slightly diagonal so the light falls
- * from the upper left. Everything painted from it lines up however far down the page it starts,
- * so the header, the list and the cards never show a seam.
- */
 public final class ProfileBackdrop {
 
     private ProfileBackdrop() {}
 
-    /**
-     * @param topInScreen where the canvas that will draw this starts, measured from the screen's top
-     */
     @NonNull
     public static LinearGradient shader(int topColor, int bottomColor, float screenWidth, float screenHeight, float topInScreen) {
         final LinearGradient gradient = new LinearGradient(0, 0, screenWidth * 0.3f, screenHeight, topColor, bottomColor, Shader.TileMode.CLAMP);
@@ -33,7 +25,6 @@ public final class ProfileBackdrop {
         return gradient;
     }
 
-    /** Fills its bounds with a backdrop shader. */
     public static final class Fill extends Drawable {
 
         private final Paint paint = new Paint();

@@ -55,8 +55,7 @@ android {
         }
 
         release {
-            // BrinaGram: CI signs with the private keystore from repository secrets.
-            // Without it (local builds) the public sample keystore is used.
+            // CI signs with the keystore from repository secrets; local builds fall back to the sample one.
             def brinaKeystore = System.getenv("BRINA_KEYSTORE_FILE")
             if (brinaKeystore) {
                 storeFile file(brinaKeystore)

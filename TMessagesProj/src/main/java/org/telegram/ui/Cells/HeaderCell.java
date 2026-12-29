@@ -76,6 +76,9 @@ public class HeaderCell extends FrameLayout {
     public HeaderCell(Context context, int textColorKey, int padding, int topMargin, int bottomMargin, boolean text2, boolean animated, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
+        if (textColorKey == Theme.key_windowBackgroundWhiteBlueHeader) {
+            textColorKey = Theme.key_windowBackgroundWhiteGrayText;
+        }
         this.padding = padding;
         this.bottomMargin = bottomMargin;
         this.animated = animated;

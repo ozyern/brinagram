@@ -13,7 +13,6 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.Context;
@@ -111,7 +110,6 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.FloatingDebug.FloatingDebugController;
 import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.HintsController;
-import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.ImageUpdater;
 import org.telegram.ui.Components.InstantCameraView;
 import org.telegram.ui.Components.ItemOptions;
@@ -157,6 +155,8 @@ import me.vkryl.android.animator.FactorAnimator;
 public class SettingsActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, ImageUpdater.ImageUpdaterDelegate, MainTabsActivity.TabFragmentDelegate, FactorAnimator.Target {
 
     private static final int ANIMATOR_ID_SEARCH_PAGE_VISIBLE = 0;
+    private static final int LARGE_TITLE_TOP_DP = 44;
+    private static final int SEARCH_TOP_DP = 110, SEARCH_PIN_DP = 6, SEARCH_HEIGHT_DP = 40;
 
     private final BoolAnimator animatorSearchPageVisible = new BoolAnimator(ANIMATOR_ID_SEARCH_PAGE_VISIBLE,
             this, CubicBezierInterpolator.EASE_OUT_QUINT, 350);
@@ -351,13 +351,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         });
         searchItem.setSearchFieldHint(getString(R.string.Search));
 
-        // the search opens from the field in the list; the button only hosts the search bar
         searchItem.setAlpha(0f);
         searchItem.setClickable(false);
         otherItem = menu.addItem(1, R.drawable.ic_ab_other);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
         otherItem.addSubItem(2, R.drawable.msg_leave, getString(R.string.LogOut));
-        otherItem.setVisibility(View.GONE); // Log Out is a row at the end of the list
+        otherItem.setVisibility(View.GONE);
 
         search = new ProfileActivity.SearchAdapter(this, context) {
             @Override
@@ -391,16 +390,23 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
         actionBarBackground = new View(context) {
+            private final Paint fadePaint = new Paint();
+            private int fadeBottom;
             private final Paint blurScrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override
             protected void onDraw(@NonNull Canvas canvas) {
-                int top = actionBar.getHeight();
-                AndroidUtilities.rectTmp2.set(0, 0, getMeasuredWidth(), top);
-                blurScrimPaint.setColor(Theme.getColor(Theme.key_actionBarDefault, resourceProvider));
-                contentView.drawBlurRect(canvas, 0, AndroidUtilities.rectTmp2, blurScrimPaint, true);
-                if (getParentLayout() != null) {
-                    getParentLayout().drawHeaderShadow(canvas, top);
+                final int bottom = searchPinY() + dp(SEARCH_HEIGHT_DP + 16);
+                AndroidUtilities.rectTmp2.set(0, 0, getMeasuredWidth(), bottom);
+                blurScrimPaint.setColor(Theme.getColor(Theme.key_windowBackgroundGray, resourceProvider));
+                if (fadeBottom != bottom) {
+                    fadeBottom = bottom;
+                    fadePaint.setShader(new LinearGradient(0, bottom - dp(30), 0, bottom, 0, 0xFF000000, Shader.TileMode.CLAMP));
+                    fadePaint.setXfermode(new android.graphics.PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
                 }
+                canvas.saveLayer(0, 0, getMeasuredWidth(), bottom, null);
+                contentView.drawBlurRect(canvas, 0, AndroidUtilities.rectTmp2, blurScrimPaint, true);
+                canvas.drawRect(0, bottom - dp(30), getMeasuredWidth(), bottom, fadePaint);
+                canvas.restore();
             }
         };
         contentView.addView(actionBarBackground, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 200, Gravity.TOP));
@@ -411,15 +417,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         imageUpdater.parentFragment = this;
         imageUpdater.setDelegate(this);
 
-        // large title, search field and profile card, above the setting groups
         topView = new FrameLayout(context);
 
         largeTitleView = new TextView(context);
         largeTitleView.setText(getString(R.string.Settings));
-        largeTitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 34);
-        largeTitleView.setTypeface(AndroidUtilities.bold());
+        largeTitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 40);
+        largeTitleView.setTypeface(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? android.graphics.Typeface.create(null, 600, false) : AndroidUtilities.bold());
         largeTitleView.setSingleLine();
-        topView.addView(largeTitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP | Gravity.FILL_HORIZONTAL, 20, 6, 20, 0));
+        topView.addView(largeTitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, Gravity.TOP | Gravity.FILL_HORIZONTAL, 24, LARGE_TITLE_TOP_DP, 24, 0));
 
         searchFieldView = new LinearLayout(context);
         searchFieldView.setOrientation(LinearLayout.HORIZONTAL);
@@ -431,19 +436,19 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         searchFieldHint = new TextView(context);
         searchFieldHint.setText(getString(R.string.Search));
         searchFieldHint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        searchFieldHint.setTypeface(AndroidUtilities.bold());
         searchFieldView.addView(searchFieldHint, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
         searchFieldView.setOnClickListener(v -> searchItem.openSearch(true));
         ScaleStateListAnimator.apply(searchFieldView, 0.02f, 1.2f);
-        topView.addView(searchFieldView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 42, Gravity.TOP | Gravity.FILL_HORIZONTAL, 16, 60, 16, 0));
+        contentView.addView(searchFieldView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_HEIGHT_DP, Gravity.TOP | Gravity.FILL_HORIZONTAL, 16, 0, 16, 0));
+        listView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateActionBarVisible());
 
         profileCardView = new FrameLayout(context);
         profileCardView.setOnClickListener(v -> presentSettingFragment(new UserInfoActivity()));
         ScaleStateListAnimator.apply(profileCardView, 0.02f, 1.2f);
-        topView.addView(profileCardView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 72, Gravity.TOP | Gravity.FILL_HORIZONTAL, 16, 116, 16, 0));
+        topView.addView(profileCardView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 88, Gravity.TOP | Gravity.FILL_HORIZONTAL, 16, 168, 16, 0));
 
         avatarContainer = new FrameLayout(context);
-        profileCardView.addView(avatarContainer, LayoutHelper.createFrame(48, 48, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL, 12, 0, 12, 0));
+        profileCardView.addView(avatarContainer, LayoutHelper.createFrame(48, 48, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL, 16, 0, 16, 0));
         avatarContainer.setOnClickListener(v -> {
             TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
             if (user == null) {
@@ -490,10 +495,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final LinearLayout profileText = new LinearLayout(context);
         profileText.setOrientation(LinearLayout.VERTICAL);
         profileText.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
-        profileCardView.addView(profileText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, LocaleController.isRTL ? 12 : 72, 0, LocaleController.isRTL ? 72 : 12, 0));
+        profileCardView.addView(profileText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, LocaleController.isRTL ? 16 : 76, 0, LocaleController.isRTL ? 76 : 16, 0));
 
         titleView = new TextView(context);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
         titleView.setTypeface(AndroidUtilities.bold());
         titleView.setSingleLine();
         titleView.setEllipsize(TextUtils.TruncateAt.END);
@@ -527,7 +532,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         navigationBar = new View(context);
 //        fragmentView.addView(navigationBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL));
 
-        updateActionBarVisible(true, false);
+        updateActionBarVisible();
         listView.adapter.update(false);
         setInfo();
         updateColors();
@@ -593,7 +598,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         largeTitleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         searchFieldHint.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
         searchFieldIcon.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteGrayText), PorterDuff.Mode.SRC_IN));
-        searchFieldView.setBackground(Theme.createRoundRectDrawable(dp(21), getThemedColor(Theme.key_windowBackgroundWhite)));
+        searchFieldView.setBackground(searchFieldBackground());
         profileCardView.setBackground(Theme.createRoundRectDrawable(dp(22), getThemedColor(Theme.key_windowBackgroundWhite)));
         searchItem.updateColor();
 
@@ -604,8 +609,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.invalidate();
     }
 
-    private boolean actionBarVisible;
-    private ValueAnimator actionBarVisibleAnimator;
     private float top() {
         if (listView.getChildCount() > 0) {
             final View firstChild = listView.getChildAt(0);
@@ -615,43 +618,36 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
         return 0;
     }
-    private void updateActionBarVisible() {
-        updateActionBarVisible(false, true);
+    private int searchPinY() {
+        return AndroidUtilities.statusBarHeight + dp(SEARCH_PIN_DP);
     }
-    private void updateActionBarVisible(boolean force, boolean animated) {
-        final boolean visible;
-        if (searchItem.isSearchFieldVisible2()) {
-            visible = true;
-        } else if (listView.getChildCount() > 0) {
-            final View firstChild = listView.getChildAt(0);
-            visible = (
-                listView.getChildAdapterPosition(firstChild) > 0 ||
-                firstChild.getY() + dp(54) < actionBar.getHeight() // the large title has scrolled away
-            );
-        } else {
-            visible = false;
-        }
-        if (actionBarVisible == visible && !force) return;
 
-        actionBarVisible = visible;
-        if (actionBarVisibleAnimator != null) {
-            actionBarVisibleAnimator.cancel();
-            actionBarVisibleAnimator = null;
+    private Drawable searchFieldBackground() {
+        final boolean dark = Theme.isCurrentThemeDark();
+        final GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(dp(SEARCH_HEIGHT_DP / 2f));
+        d.setColor(dark ? 0xE61E1E1E : 0x8CFFFFFF);
+        d.setStroke(Math.max(1, dp(dark ? 0.66f : 1f)), dark ? 0x24FFFFFF : 0xE6FFFFFF);
+        return d;
+    }
+
+    private void updateActionBarVisible() {
+        if (searchFieldView == null || actionBarBackground == null) {
+            return;
         }
-        if (!animated) {
-            actionBar.getTitlesContainer().setAlpha(visible ? 1.0f : 0.0f);
-            actionBarBackground.setAlpha(visible ? 1.0f : 0.0f);
-        } else {
-            actionBarVisibleAnimator = ValueAnimator.ofFloat(actionBar.getTitlesContainer().getAlpha(), visible ? 1.0f : 0.0f);
-            actionBarVisibleAnimator.addUpdateListener(a -> {
-                final float t = (float) a.getAnimatedValue();
-                actionBar.getTitlesContainer().setAlpha(t);
-                actionBarBackground.setAlpha(t);
-            });
-            actionBarVisibleAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-            actionBarVisibleAnimator.setDuration(420);
-            actionBarVisibleAnimator.start();
+        final boolean searching = searchItem.isSearchFieldVisible2();
+        final int pin = searchPinY();
+        float natural = -dp(200);
+        if (listView.getChildCount() > 0) {
+            final View first = listView.getChildAt(0);
+            if (listView.getChildAdapterPosition(first) == 0) {
+                natural = first.getY() + dp(SEARCH_TOP_DP);
+            }
         }
+        searchFieldView.setVisibility(searching ? View.GONE : View.VISIBLE);
+        searchFieldView.setTranslationY(Math.max(pin, natural));
+        actionBar.getTitlesContainer().setAlpha(0f);
+        actionBarBackground.setAlpha(searching ? 1f : Math.max(0f, Math.min(1f, (pin + dp(12) - natural) / dp(24))));
     }
 
     @Override
@@ -670,7 +666,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
 
-        items.add(UItem.asCustomShadow(topView, 200));
+        items.add(UItem.asCustomShadow(topView, 272));
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -744,17 +740,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(100, 0xFFE2C08D, 0xFFE2C08D, R.drawable.brina_settings_sparkle, getString(R.string.BrinaSettings)));
-        items.add(SettingCell.Factory.of(2, 0xFFFF9F0A, 0xFFFF9F0A, R.drawable.settings_chat, getString(R.string.SettingsChat)));
-        items.add(SettingCell.Factory.of(5, 0xFF0A84FF, 0xFF0A84FF, R.drawable.settings_sounds, getString(R.string.SettingsNotifications)));
-        items.add(SettingCell.Factory.of(7, 0xFF30D158, 0xFF30D158, R.drawable.settings_folders, getString(R.string.SettingsFolders)));
+        items.add(SettingCell.Factory.of(100, 0xFFFF7700, 0xFFFF7700, R.drawable.brina_set_sliders, getString(R.string.BrinaSettings)));
+        items.add(SettingCell.Factory.of(101, 0xFF0080FF, 0xFF0080FF, R.drawable.brina_set_glass, getString(R.string.BrinaGlassAppearance)));
+        items.add(SettingCell.Factory.of(2, 0xFF00BD13, 0xFF00BD13, R.drawable.brina_set_chats, getString(R.string.SettingsChat)));
+        items.add(SettingCell.Factory.of(5, 0xFF0080FF, 0xFF0080FF, R.drawable.brina_set_notifications, getString(R.string.SettingsNotifications)));
+        items.add(SettingCell.Factory.of(7, 0xFFFFB200, 0xFFFFB200, R.drawable.brina_set_folders, getString(R.string.SettingsFolders)));
         items.add(UItem.asShadow(null));
 
-        items.add(SettingCell.Factory.of(3, 0xFF0A84FF, 0xFF0A84FF, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity)));
-        items.add(SettingCell.Factory.of(8, 0xFF64D2FF, 0xFF64D2FF, R.drawable.settings_devices, getString(R.string.SettingsDevices)));
-        items.add(SettingCell.Factory.of(6, 0xFF30D158, 0xFF30D158, R.drawable.settings_data, getString(R.string.SettingsData)));
-        items.add(SettingCell.Factory.of(9, 0xFFFF9F0A, 0xFFFF9F0A, R.drawable.settings_power, getString(R.string.SettingsPowerSaving)));
-        items.add(SettingCell.Factory.of(10, 0xFFBF5AF2, 0xFFBF5AF2, R.drawable.settings_language, getString(R.string.SettingsLanguage), null, LocaleController.getCurrentLanguageName()));
+        items.add(SettingCell.Factory.of(3, 0xFF0080FF, 0xFF0080FF, R.drawable.brina_set_privacy, getString(R.string.SettingsPrivacySecurity)));
+        items.add(SettingCell.Factory.of(8, 0xFFFF7700, 0xFFFF7700, R.drawable.brina_set_devices, getString(R.string.SettingsDevices)));
+        items.add(SettingCell.Factory.of(6, 0xFF00BD13, 0xFF00BD13, R.drawable.brina_set_data, getString(R.string.SettingsData)));
+        items.add(SettingCell.Factory.of(9, 0xFF00BD13, 0xFF00BD13, R.drawable.brina_set_power, getString(R.string.SettingsPowerSaving)));
+        items.add(SettingCell.Factory.of(10, 0xFF0080FF, 0xFF0080FF, R.drawable.brina_set_language, getString(R.string.SettingsLanguage), null, LocaleController.getCurrentLanguageName()));
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -764,35 +761,35 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         if (!getMessagesController().premiumFeaturesBlocked()) {
-            items.add(SettingCell.Factory.of(11, 0xFFB659FF, 0xFF617CFF, R.drawable.settings_premium, getString(R.string.TelegramPremium)));
+            items.add(SettingCell.Factory.of(11, 0xFF8A5CFF, 0xFF8A5CFF, R.drawable.brina_set_premium, getString(R.string.BrinaPremium)));
         }
         if (getMessagesController().starsPurchaseAvailable()) {
             StarsController c = StarsController.getInstance(currentAccount);
             long balance = c.getBalance().amount;
-            items.add(SettingCell.Factory.of(12, 0xFFEFA612, 0xFFE77512, R.drawable.settings_stars, getString(R.string.TelegramStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
+            items.add(SettingCell.Factory.of(12, 0xFFFFB200, 0xFFFFB200, R.drawable.brina_set_stars, getString(R.string.BrinaStars), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
         }
         StarsController.getInstance(currentAccount, true).getBalance();
         if (ApplicationLoader.isBetaBuild() || ApplicationLoader.isStandaloneBuild() || ApplicationLoader.isHuaweiStoreBuild() || (StarsController.getInstance(currentAccount, true).balanceAvailable() && (StarsController.getInstance(currentAccount, true).hasTransactions() || StarsController.getInstance(currentAccount, true).getBalance().positive()))) {
             final StarsController c = StarsController.getTonInstance(currentAccount);
             final long balance = c.getBalance().amount;
-            items.add(SettingCell.Factory.of(13, 0xFF1BA4ED, 0xFF1488E1, R.drawable.filled_gram_earnings, getString(R.string.GramEarnings), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
+            items.add(SettingCell.Factory.of(13, 0xFF0080FF, 0xFF0080FF, R.drawable.brina_set_gram, getString(R.string.GramEarnings), null, c.balanceAvailable() && balance > 0 ? StarsIntroActivity.formatStarsAmount(c.getBalance(), 0.85f, ' ') : ""));
         }
 
         if (!getMessagesController().premiumFeaturesBlocked()) {
-            items.add(SettingCell.Factory.of(15, 0xFFF45255, 0xFFDF3955, R.drawable.settings_business, getString(R.string.TelegramBusiness)));
+            items.add(SettingCell.Factory.of(15, 0xFFE9483D, 0xFFE9483D, R.drawable.brina_set_business, getString(R.string.BrinaBusiness)));
         }
         if (!getMessagesController().premiumPurchaseBlocked()) {
-            items.add(SettingCell.Factory.of(16, 0xFFF38B31, 0xFFE26314, R.drawable.settings_gift, getString(R.string.SendAGift)));
+            items.add(SettingCell.Factory.of(16, 0xFFFF7700, 0xFFFF7700, R.drawable.brina_set_gift, getString(R.string.SendAGift)));
         }
         if (items.get(items.size() - 1).viewType != UniversalAdapter.VIEW_TYPE_SHADOW)
             items.add(UItem.asShadow(null));
 
-        items.add(SettingCell.Factory.of(17, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_ask, getString(R.string.AskAQuestion)));
-        items.add(SettingCell.Factory.of(18, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_faq, getString(R.string.TelegramFAQ)));
-        items.add(SettingCell.Factory.of(23, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, getString(R.string.TelegramFeatures)));
-        items.add(SettingCell.Factory.of(19, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_policy, getString(R.string.PrivacyPolicy)));
+        items.add(SettingCell.Factory.of(17, 0xFFFF7700, 0xFFFF7700, R.drawable.brina_set_ask, getString(R.string.AskAQuestion)));
+        items.add(SettingCell.Factory.of(18, 0xFF0080FF, 0xFF0080FF, R.drawable.brina_set_about, getString(R.string.BrinaFaq)));
+        items.add(SettingCell.Factory.of(23, 0xFFFFB200, 0xFFFFB200, R.drawable.brina_set_features, getString(R.string.BrinaFeatures)));
+        items.add(SettingCell.Factory.of(19, 0xFFFF7700, 0xFFFF7700, R.drawable.brina_set_policy, getString(R.string.PrivacyPolicy)));
         items.add(UItem.asShadow(null));
-        items.add(SettingCell.Factory.of(27, 0xFFFF453A, 0xFFFF453A, R.drawable.msg_leave, getString(R.string.LogOut)));
+        items.add(SettingCell.Factory.of(27, 0xFFE9483D, 0xFFE9483D, R.drawable.brina_set_logout, getString(R.string.LogOut)));
 
         if (SharedSettings.experimentalSettingsAllowed.get()) {
             items.add(UItem.asShadow(null));
@@ -870,6 +867,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         switch (item.id) {
             case 27:
                 presentSettingFragment(new LogoutActivity());
+                break;
+            case 101:
+                presentSettingFragment(new GlassSettingsActivity());
                 break;
             case 100:
                 presentSettingFragment(new BrinaSettingsActivity());
@@ -1009,7 +1009,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     }
                     break;
             }
-            return formatString(R.string.TelegramVersion, String.format(Locale.US, "v%s (%d)\n%s", pInfo.versionName, code, abi));
+            return String.format(Locale.US, "Brinagram for Android v%s (%d)\n%s", pInfo.versionName, code, abi);
         } catch (Exception e) {
             FileLog.e(e);
         }
@@ -1236,7 +1236,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             iconView = new ImageView(context);
             iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iconLayout.addView(iconView, LayoutHelper.createFrame(26, 26, Gravity.CENTER));
+            iconLayout.addView(iconView, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
 
             textLayout = new LinearLayout(context);
             textLayout.setOrientation(VERTICAL);
@@ -1253,24 +1253,24 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
 
             valueView = new TextView(context);
-            valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             chevronView = new ImageView(context);
             chevronView.setScaleType(ImageView.ScaleType.CENTER);
-            chevronView.setImageResource(R.drawable.msg_arrowright);
+            chevronView.setImageResource(R.drawable.brina_chevron);
             if (mini) {
                 chevronView.setVisibility(View.GONE);
             }
             if (LocaleController.isRTL) {
                 chevronView.setScaleX(-1);
-                addView(chevronView, LayoutHelper.createLinear(20, 20, Gravity.CENTER_VERTICAL, 10, 0, 0, 0));
-                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 8, 0, 0, 0));
-                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 12, 0, mini ? 12 : 14, 0));
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 14, 0));
+                addView(chevronView, LayoutHelper.createLinear(12, 24, Gravity.CENTER_VERTICAL, 16, 0, 0, 0));
+                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 4, 0, 0, 0));
+                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 12, 0, mini ? 12 : 16, 0));
+                addView(iconLayout, LayoutHelper.createLinear(mini ? 28 : 24, 28, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 16, 0));
             } else {
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 14, 0, 0, 0));
-                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL,  mini ? 12 : 14, 0, 12, 0));
-                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
-                addView(chevronView, LayoutHelper.createLinear(20, 20, Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
+                addView(iconLayout, LayoutHelper.createLinear(mini ? 28 : 24, 28, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 16, 0, 0, 0));
+                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL,  mini ? 12 : 16, 0, 12, 0));
+                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 4, 0));
+                addView(chevronView, LayoutHelper.createLinear(12, 24, Gravity.CENTER_VERTICAL, 0, 0, 16, 0));
             }
             updateColors();
         }
@@ -1280,7 +1280,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
-            chevronView.setColorFilter(new PorterDuffColorFilter(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), 0.7f), PorterDuff.Mode.SRC_IN));
+            chevronView.setColorFilter(new PorterDuffColorFilter(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), 0.45f), PorterDuff.Mode.SRC_IN));
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
         }
 
@@ -1299,7 +1299,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             iconBackground.setColor(iconColorTop, iconColorBottom);
             iconView.setImageResource(icon);
-            // the glyph itself carries the color; icons with their own colors pass no tint
             if (hasBackground) {
                 iconView.setColorFilter(new PorterDuffColorFilter(iconColorTop, PorterDuff.Mode.SRC_IN));
             } else {
@@ -1336,11 +1335,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             if (needDivider && !mini) {
-                final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-                dividerPaint.setColor(dark ? 0x1AFFFFFF : 0x1F000000);
-                final int inset = dp(56);
+                dividerPaint.setColor(Theme.getColor(Theme.key_divider, resourcesProvider));
+                final int inset = iconLayout.getVisibility() == VISIBLE ? dp(56) : dp(16);
                 final float y = getHeight() - Math.max(1, AndroidUtilities.dpf2(0.33f));
-                canvas.drawRect(LocaleController.isRTL ? dp(14) : inset, y, getWidth() - (LocaleController.isRTL ? inset : dp(14)), getHeight(), dividerPaint);
+                canvas.drawRect(LocaleController.isRTL ? dp(16) : inset, y, getWidth() - (LocaleController.isRTL ? inset : dp(16)), getHeight(), dividerPaint);
             }
         }
 
@@ -2174,7 +2172,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
         final float f = Math.abs(searchVisible * 2f - 1f);
         button.setVisibility(View.VISIBLE);
-        // no button on the main tab at rest: only the search's back arrow shows
         button.setClickable(back);
         button.setAlpha(back ? f : 0f);
         button.setScaleX(lerp(0.4f, 1f, f));

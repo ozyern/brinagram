@@ -21,10 +21,6 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 
-/**
- * Camera mode switcher: "VIDEO  PHOTO" in bold caps, the active mode in the accent color on a
- * dark pill that springs between them. Tap a mode or swipe sideways to change it.
- */
 @SuppressLint("ViewConstructor")
 public class CameraModeSwitcher extends View {
 
@@ -102,7 +98,6 @@ public class CameraModeSwitcher extends View {
         final float gap = dp(24);
         widths[0] = textPaint.measureText(labels[0]);
         widths[1] = textPaint.measureText(labels[1]);
-        // the active mode sits in the middle; the other one beside it
         centers[MODE_PHOTO] = w / 2f;
         centers[MODE_VIDEO] = w / 2f - (widths[0] / 2f + gap + widths[1] / 2f);
     }
@@ -119,7 +114,6 @@ public class CameraModeSwitcher extends View {
                 if (Math.abs(dx) > dp(24)) {
                     setMode(dx > 0 ? MODE_VIDEO : MODE_PHOTO, true);
                 } else {
-                    // tap: the label under the finger, in the shifted coordinates
                     final float shift = getWidth() / 2f - lerp(centers[MODE_VIDEO], centers[MODE_PHOTO], position);
                     final float x = e.getX() - shift;
                     setMode(Math.abs(x - centers[MODE_VIDEO]) < Math.abs(x - centers[MODE_PHOTO]) ? MODE_VIDEO : MODE_PHOTO, true);
@@ -137,7 +131,6 @@ public class CameraModeSwitcher extends View {
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         final float cy = getHeight() / 2f;
-        // the strip slides so the active label is centered
         final float shift = getWidth() / 2f - lerp(centers[MODE_VIDEO], centers[MODE_PHOTO], position);
         final float pillW = lerp(widths[0], widths[1], position) + dp(28);
         final float pillH = dp(28);

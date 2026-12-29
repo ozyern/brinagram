@@ -57,7 +57,7 @@ public class ActionBarMenu extends LinearLayout {
             View view = getChildAt(a);
             if (view instanceof ActionBarMenuItem) {
                 if (view.getBackground() instanceof org.telegram.ui.Components.glass.GlassCircleDrawable) {
-                    continue; // BrinaGram: glass discs keep themselves; their press light is built in
+                    continue;
                 }
                 view.setBackgroundDrawable(Theme.createSelectorDrawable(isActionMode ? parentActionBar.itemsActionModeBackgroundColor : parentActionBar.itemsBackgroundColor));
             }

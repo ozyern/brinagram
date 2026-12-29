@@ -35,10 +35,6 @@ import org.telegram.messenger.utils.RenderNodeEffects;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 
-/**
- * The glass settings at work: a small dock and a round button over the chat wallpaper, or over a bright
- * gradient if there is none. The picture can be dragged under the glass to watch it bend.
- */
 public class GlassPreviewView extends View {
 
     private static final int[] ICONS = {R.drawable.filled_open_message, R.drawable.brina_tab_contacts, R.drawable.msg_calls, R.drawable.brina_tab_settings};
@@ -72,9 +68,17 @@ public class GlassPreviewView extends View {
         }
     }
 
+    private int heightDp = 190;
+
+    public GlassPreviewView setHeightDp(int value) {
+        heightDp = value;
+        requestLayout();
+        return this;
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(190), MeasureSpec.EXACTLY));
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(heightDp), MeasureSpec.EXACTLY));
     }
 
     @Override

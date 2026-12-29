@@ -14,10 +14,6 @@ import android.graphics.drawable.Drawable;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-/**
- * A soft diagonal specular band that sweeps across a circular area, like light catching glass
- * or polished metal. Drive it with {@link #setProgress(float)} from 0 (before) to 1 (after).
- */
 public class GlintDrawable extends Drawable {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -27,10 +23,6 @@ public class GlintDrawable extends Drawable {
     private LinearGradient gradient;
     private float progress;
 
-    /**
-     * @param clipRadiusFraction radius of the circular clip as a fraction of the bounds width
-     *                           (0.5 = full inscribed circle).
-     */
     public GlintDrawable(float clipRadiusFraction) {
         this.clipRadiusFraction = clipRadiusFraction;
     }

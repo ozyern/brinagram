@@ -91,7 +91,6 @@ public class VoIpSwitchLayout extends FrameLayout {
                 newText = LocaleController.getString(R.string.VoipFlip);
                 break;
             case VIDEO:
-                // selected while the camera is on
                 if (isSelectedState) {
                     newText = LocaleController.getString(R.string.VoipStopVideo);
                 } else {

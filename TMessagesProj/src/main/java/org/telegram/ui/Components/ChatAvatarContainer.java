@@ -429,9 +429,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
         if (child == avatarImageView && !drawingClippedAvatar && isBrinaStacked() && !stackedPillPath.isEmpty()) {
-            // the pill is painted by the bar, behind us: cut it out of the avatar so it reads as on top
+            // The bar paints the pill behind this view, so it is cut out of the avatar.
             canvas.save();
-            org.telegram.ui.Components.glass.LiquidGlassStyle.clipOut(canvas, stackedPillPath);
+            org.telegram.ui.Components.glass.GlassMetrics.clipOut(canvas, stackedPillPath);
             drawingClippedAvatar = true;
             final boolean result = drawChild(canvas, child, drawingTime);
             drawingClippedAvatar = false;
@@ -678,7 +678,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final int availableWidth = width - dp((avatarImageView.getVisibility() == VISIBLE ? 54 : 0) + 16);
         final int avatarPx = isBrinaStacked() ? dp(STACKED_AVATAR_DP) : dp(avatarSizeInDp) - 2;
         avatarImageView.measure(MeasureSpec.makeMeasureSpec(avatarPx, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(avatarPx, MeasureSpec.EXACTLY));
-        // stacked: both lines must fit in the pill, between the back button and the menu
         final int textWidth = isBrinaStacked() ? Math.min(availableWidth, AndroidUtilities.displaySize.x - dp(190)) : availableWidth;
         titleTextView.measure(MeasureSpec.makeMeasureSpec(textWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
         if (subtitleTextView != null) {
@@ -769,16 +768,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
     private boolean glassMode;
 
-    /**
-     * BrinaGram: a large avatar, with a small pill holding the name and a chevron over its lower
-     * edge. The pill shows the status instead of the name only while someone is typing.
-     */
     public boolean brinaStacked = true;
     public static final int STACKED_AVATAR_DP = 44;
-    /** Name pill: from this offset below the bar's center line, this tall. */
     public static final int STACKED_PILL_TOP_DP = 6;
     public static final int STACKED_PILL_HEIGHT_DP = 24;
-    /** How far the pill rides up over the avatar. */
     private static final int STACKED_OVERLAP_DP = 8;
     private static final int STACKED_CHEVRON_DP = 12;
     private static final int STACKED_PILL_PADDING_DP = 12;
@@ -791,7 +784,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private boolean stackedStatusApplied;
     private android.animation.ValueAnimator stackedStatusAnimator;
 
-    /** Crossfades the pill between the name and the status: the status shows only while typing. */
     private void updateStackedStatus() {
         final boolean target = isBrinaStacked() && currentTypingDrawable != null;
         if (target != stackedStatusTarget) {
@@ -816,7 +808,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final View subtitle = subtitleTextView != null ? subtitleTextView : animatedSubtitleTextView;
         final boolean stacked = isBrinaStacked();
         if (!stacked && !stackedStatusApplied) {
-            return; // never touched: the plain header runs its own subtitle fades
+            return;
         }
         stackedStatusApplied = stacked;
         if (titleTextView != null) {
@@ -864,11 +856,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
     }
 
-    /** Avatar above, the name centered in the small pill over its lower edge; badges follow the avatar. */
     private void layoutStacked() {
         final int barTop = occupyStatusBar ? AndroidUtilities.statusBarHeight : 0;
         final int cy = barTop + ActionBar.getCurrentActionBarHeight() / 2;
-        // the pill spans [leftPadding - 3dp, leftPadding - 3dp + visual width] in our coordinates
         final int visualWidth = getVisualWidth();
         final float pillLeft = leftPadding - dp(3);
         final float center = pillLeft + visualWidth / 2f;
@@ -883,7 +873,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
         final int pillCenter = pillTop + dp(STACKED_PILL_HEIGHT_DP) / 2;
         final int tw = titleTextView.getMeasuredWidth();
-        // the name and its chevron are centered together
         final float titleWidth = titleTextView.getExactWidthIncludeDrawables();
         final int tx = (int) (center - (titleWidth + dp(STACKED_CHEVRON_DP)) / 2f);
         stackedChevronX = tx + titleWidth + dp(4);
@@ -1886,7 +1875,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             width = Math.max(width, subtitleTextView.getExactWidthIncludeDrawables());
         }
         if (isBrinaStacked()) {
-            // the pill hugs the name with its chevron, or the status while someone is typing
             float stackedWidth = (titleTextView != null ? titleTextView.getExactWidthIncludeDrawables() : 0) + dp(STACKED_CHEVRON_DP);
             if (subtitleTextView != null && currentTypingDrawable != null) {
                 stackedWidth = Math.max(stackedWidth, subtitleTextView.getExactWidthIncludeDrawables());

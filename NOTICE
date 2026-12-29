@@ -15,16 +15,17 @@ dispersion and highlight math adapted from AndroidLiquidGlass
 licensed under the Apache License, Version 2.0:
 https://www.apache.org/licenses/LICENSE-2.0
 
-The liquid glass material and its settings (ui/Components/glass, the two
-liquid_*_shader.agsl files) and the dock (ui/MainTabsLayout.java) are ported
-from Exhale, Copyright (C) 2026 ozyern, which includes work of the Convx
-Project, Copyright (C) 2026; both under the GNU General Public License,
-version 3. The dock's selector follows the Backdrop catalog by Kyant
+The glass material and its settings (ui/Components/glass, the two
+liquid_*_shader.agsl files) and the dock (ui/MainTabsLayout.java) include work
+of the Convx Project, Copyright (C) 2026, licensed under the GNU General Public
+License, version 3. The dock's selector follows the Backdrop catalog by Kyant
 (AndroidLiquidGlass, Apache License 2.0, as above).
 
-The dotted splash (ui/Components/glass/BrinaSplash.java, DotGrid.java and
-DotFilm.java) and the Fruitcake theme (FruitcakeGround.java and
-assets/fruitcake.attheme) are ported from Exhale under the same terms.
+The opening animation (ui/Components/glass/BrinaSplash.java, LensFilm.java,
+LensFilmRenderer.java and res/raw/brina_lens_film.agsl) derives from AETHER
+(https://github.com/GHOSTxASR/AETHER), GNU General Public License, version 3,
+and its optical model from the liquid-lens recreation by Travis Fischer, MIT
+License.
 
 Most of the vector icons written by Tools/branding/generate_icons_ui.py are
 from Lucide (https://lucide.dev), ISC License, Copyright (c) 2020 Lucide

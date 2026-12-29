@@ -5,18 +5,10 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 
-/**
- * Motion shared by every popup: the panel opens from a tenth of its size around a point near its
- * anchor, lands on a barely visible overshoot and closes quickly back to the same point.
- *
- * <p>The curves are keyframes rather than formulas so they can be tuned one frame at a time; times
- * are in milliseconds.
- */
 public final class BrinaMotion {
 
     private BrinaMotion() {}
 
-    /** Pivot of a popup's growth, as fractions of its size measured from the anchored corner. */
     public static final float PIVOT_ALONG_WIDTH = 0.11f;
     public static final float PIVOT_ALONG_HEIGHT = 0.23f;
 
@@ -32,7 +24,6 @@ public final class BrinaMotion {
     private static final float[] EXIT_SCALE = {1f, 0.97f, 0.82f, 0.62f, 0.43f, 0.3f, 0.2f};
     private static final float[] EXIT_ALPHA = {1f, 1f, 0.85f, 0.55f, 0.3f, 0.15f, 0f};
 
-    /** Linear interpolation through keyframes; {@code x} is clamped to the first and last time. */
     static float sample(float[] times, float[] values, float x) {
         if (x <= times[0]) {
             return values[0];
@@ -63,13 +54,11 @@ public final class BrinaMotion {
         view.setAlpha(sample(EXIT_TIME, EXIT_ALPHA, ms));
     }
 
-    /** Where an underdamped spring from 0 to 1 is after {@code seconds}. */
     public static float spring(float seconds, double stiffness, double damping) {
         final double w = Math.sqrt(stiffness), root = Math.sqrt(1 - damping * damping), wd = w * root * seconds;
         return (float) (1 - Math.exp(-damping * w * seconds) * (Math.cos(wd) + damping / root * Math.sin(wd)));
     }
 
-    /** A glass dialog settles in from slightly smaller, and leaves the same way, faster. Not started. */
     @NonNull
     public static ValueAnimator dialogMotion(@NonNull View view, boolean enter) {
         final float from = enter ? 0f : view.getAlpha();
@@ -93,7 +82,6 @@ public final class BrinaMotion {
         return animator;
     }
 
-    /** Drives {@code view} through the opening curve. Not started. */
     @NonNull
     public static ValueAnimator popupEnter(@NonNull View view) {
         applyEnter(view, 0);
@@ -104,7 +92,6 @@ public final class BrinaMotion {
         return animator;
     }
 
-    /** Drives {@code view} through the closing curve. Not started. */
     @NonNull
     public static ValueAnimator popupExit(@NonNull View view, long maxDuration) {
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, POPUP_EXIT_MS);

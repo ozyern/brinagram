@@ -900,7 +900,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         @Override
         public void draw(Canvas canvas) {
             super.draw(canvas);
-            // a thin lit edge around the round avatar; gone once it opens into the full photo
             if (Theme.isCurrentThemeDark() && progressToExpand < 1f && getWidth() > 0) {
                 final float stroke = AndroidUtilities.dpf2(1f);
                 glassRimPaint.setStyle(Paint.Style.STROKE);
@@ -1754,7 +1753,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public void onNestedScroll(View target, int dxConsumed, int dyConsumed, int dxUnconsumed, int dyUnconsumed, int type, int[] consumed) {
             for (android.view.ViewParent parent = getParent(); parent != null; parent = parent.getParent()) {
                 if (parent instanceof MainTabsActivity.DockHostLayout) {
-                    // this layout is the first to accept the scroll: the dock would not hear of it
+                    // This layout consumes the scroll first, so the dock has to be notified from here.
                     ((MainTabsActivity.DockHostLayout) parent).onNestedScroll(target, dxConsumed, dyConsumed, dxUnconsumed, dyUnconsumed, type);
                     break;
                 }
@@ -2147,7 +2146,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         openCommonChats = arguments.getBoolean("open_common", false);
         initialStoryAlbum = arguments.getInt("open_story_album_id", -1);
         hasMainTabs = arguments.getBoolean("hasMainTabs", false);
-        // backdrop and cards tinted from the photo
         if (resourceProvider == null) {
             resourceProvider = new org.telegram.ui.Components.glass.TintedProfileResources();
         }
@@ -6104,7 +6102,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int getHeaderOnlyExtraHeight() {
-        // the larger avatar pushes the name down by the difference in size
         final int extra = BRINA_AVATAR_DP - 96;
         if (getActionsExtraHeight() == 0) {
             return dp(174f + extra);
@@ -6112,11 +6109,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return dp(158f + extra);
     }
 
-    /** Resting avatar size on the profile page. */
     private static final int BRINA_AVATAR_DP = 148;
-    /** How much larger the name is drawn under the full-size avatar than in the collapsed bar. */
     private static final float BRINA_NAME_GROWTH = 0.25f;
-    /** Status line's distance below its collapsed place, clear of the larger name. */
     private static final int BRINA_ONLINE_GAP_DP = 17;
     private int brinaGlassAvatarColor;
 
@@ -6130,7 +6124,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final Path brinaCardPath = new Path();
     private final float[] brinaCardRadii = new float[8];
 
-    /** Cells that paint their own background would hide the gradient of the card they sit on. */
     private int brinaCellBackground() {
         return hasBrinaBackdrop() ? 0 : getThemedColor(Theme.key_windowBackgroundWhite);
     }
@@ -6139,7 +6132,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return resourceProvider instanceof org.telegram.ui.Components.glass.TintedProfileResources && Theme.isCurrentThemeDark();
     }
 
-    /** Follows the photo: recomputed only when the image on screen changes. */
     private void updateBrinaTint() {
         if (!hasBrinaBackdrop() || avatarImage == null || listView == null) {
             return;
@@ -6148,7 +6140,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         final Object source = receiver.getDrawable();
         final boolean hasImage = source != null && !(source instanceof AvatarDrawable) && receiver.hasImageLoaded();
         if (!hasImage && avatarDrawable != null && avatarDrawable.getColor() != brinaGlassAvatarColor) {
-            // no photo: the initial sits on a pane of glass, and its usual color tints the page
             brinaAvatarColor = avatarDrawable.getColor();
             final org.telegram.ui.Components.glass.TintedProfileResources tint = (org.telegram.ui.Components.glass.TintedProfileResources) resourceProvider;
             tint.setTint(brinaAvatarColor);
@@ -13316,7 +13307,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     };
                     textDetailCell.setContentDescriptionValueFirst(true);
                     if (viewType != VIEW_TYPE_TEXT_DETAIL_MULTILINE) {
-                        textDetailCell.setLabelAbove(); // a multi-line label would run into the text below it
+                        textDetailCell.setLabelAbove();
                     }
                     view = textDetailCell;
                     break;

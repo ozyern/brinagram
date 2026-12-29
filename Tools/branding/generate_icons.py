@@ -18,7 +18,6 @@ DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 
 src = Image.open(HERE / 'brinagram_icon_source.png').convert('RGB')
 W = src.width
-# the red disc, and the circle through the outer edge of the icing that stands a little proud of it
 DISC = (620, 627, 428)
 ICING = [(233, 448), (337, 290), (460, 214), (620, 175), (779, 191), (900, 264), (978, 383)]
 
@@ -49,7 +48,7 @@ medallion = cut.crop((left, top, left + side, top + side))
 
 
 def scaled(size):
-    # premultiplied, so the edge does not pick up the background
+    # Premultiplied, so that edges do not pick up the background.
     return medallion.convert('RGBa').resize((size, size), Image.LANCZOS).convert('RGBA')
 
 
@@ -62,8 +61,7 @@ def padded(canvas, size):
 
 scaled(640).save(RES / 'drawable-nodpi/brina_medallion.png', optimize=True)
 
-# Launchers show the middle 72 of 108dp: the medallion fills 80% of that, the picture's own surroundings the rest.
-# Past the picture's edges, which only show while an icon is dragged, it is mirrored and softened.
+# Launchers crop to the middle 72 of 108dp.
 LAYER = 432
 visible = side / 0.80
 span = visible * 108 / 72

@@ -8,16 +8,9 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.RecyclerView;
 
-/**
- * iOS-style rubber-band overscroll for vertical lists: pulling past an end drags the whole list
- * with resistance, and letting go (or a fling hitting the end) springs it back. Replaces the
- * platform glow / stretch.
- */
 public class BounceEdgeEffectFactory extends RecyclerView.EdgeEffectFactory {
 
-    /** Share of the pull that moves the list; less than 1 gives the rubber-band resistance. */
     private static final float PULL_FRACTION = 0.22f;
-    /** Share of a fling's velocity carried into the bounce when it hits the end. */
     private static final float FLING_FRACTION = 0.35f;
     private static final float MAX_OFFSET_FRACTION = 0.35f;
 
@@ -37,7 +30,6 @@ public class BounceEdgeEffectFactory extends RecyclerView.EdgeEffectFactory {
                 }
                 final float max = view.getHeight() * MAX_OFFSET_FRACTION;
                 final float current = view.getTranslationY();
-                // more resistance the further it is already pulled
                 final float resistance = 1f - Math.min(1f, Math.abs(current) / Math.max(1f, max));
                 final float delta = sign * view.getHeight() * deltaDistance * PULL_FRACTION * resistance;
                 view.setTranslationY(Math.max(-max, Math.min(max, current + delta)));
@@ -74,7 +66,7 @@ public class BounceEdgeEffectFactory extends RecyclerView.EdgeEffectFactory {
 
             @Override
             public float getDistance() {
-                return 0f; // nothing for the platform stretch to release
+                return 0f;
             }
 
             @Override
@@ -94,12 +86,11 @@ public class BounceEdgeEffectFactory extends RecyclerView.EdgeEffectFactory {
 
             @Override
             public boolean draw(Canvas canvas) {
-                return false; // no glow, no stretch: the list itself moves
+                return false;
             }
         };
     }
 
-    /** Uses the bounce on a vertical list. */
     public static void apply(RecyclerView listView) {
         listView.setEdgeEffectFactory(new BounceEdgeEffectFactory());
         listView.setOverScrollMode(RecyclerView.OVER_SCROLL_ALWAYS);
