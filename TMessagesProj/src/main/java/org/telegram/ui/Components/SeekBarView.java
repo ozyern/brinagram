@@ -10,6 +10,7 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import androidx.core.math.MathUtils;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -79,7 +80,7 @@ public class SeekBarView extends FrameLayout {
     private int separatorsCount;
     private int lineWidthDp = 5;
     private boolean pillStyle;
-    private final AnimatedFloat pillPressed = new AnimatedFloat(this, 0, 200, CubicBezierInterpolator.EASE_OUT_QUINT);
+    private final AnimatedFloat pillPressed = new AnimatedFloat(this, 0, 260, CubicBezierInterpolator.EASE_OUT_BACK);
 
     private boolean twoSided;
     private final Theme.ResourcesProvider resourcesProvider;
@@ -549,24 +550,45 @@ public class SeekBarView extends FrameLayout {
     }
 
     private void drawPill(Canvas canvas, int thumbX) {
-        final float cy = getMeasuredHeight() / 2f, cx = thumbX + selectorWidth / 2f;
-        final float r = AndroidUtilities.dpf2(10);
-        final float left = selectorWidth / 2f - r, right = getMeasuredWidth() - selectorWidth / 2f + r;
-        innerPaint1.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), 0.08f));
-        rect.set(left, cy - r, right, cy + r);
-        canvas.drawRoundRect(rect, r, r, innerPaint1);
+        final float cy = getMeasuredHeight() / 2f, half = AndroidUtilities.dpf2(3);
+        final float edge = selectorWidth / 2f - AndroidUtilities.dpf2(10);
+        final float left = edge, right = getMeasuredWidth() - edge;
+        final float range = Math.max(1f, getMeasuredWidth() - selectorWidth);
+        final float inset = AndroidUtilities.dpf2(14);
+        final float cx = AndroidUtilities.lerp(left + inset, right - inset, thumbX / range);
+        final float held = pillPressed.set(pressed ? 1f : 0f);
+        final float grow = 1f + 0.4f * held;
+
+        final float speed = MathUtils.clamp((cx - pillX) / AndroidUtilities.dpf2(40), -0.2f, 0.2f);
+        pillStretch += (Math.abs(speed) - pillStretch) * 0.35f;
+        pillX = cx;
+        final float w = AndroidUtilities.dpf2(40) * grow * (1f + 0.6f * pillStretch), h = AndroidUtilities.dpf2(24) * grow * (1f - 0.4f * pillStretch);
+
+        innerPaint1.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), 0.12f));
         outerPaint1.setColor(getThemedColor(Theme.key_player_progress));
-        rect.right = cx + r;
+        drawPillTrack(canvas, left, right, cx, cy, half);
+        thumbRect.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
+        drop.drawThumb(canvas, thumbRect, 0xFFFFFFFF, GlassConfig.enabled() ? held : 0f, GlassTabView.isGlassDark(resourcesProvider),
+            () -> drawPillTrack(drop.canvas(), left, right, cx, cy, half * (1f + held)));
+        if (pillStretch > 0.005f) {
+            postInvalidateOnAnimation();
+        }
+    }
+
+    private float pillX, pillStretch;
+
+    private void drawPillTrack(Canvas canvas, float left, float right, float cx, float cy, float half) {
+        rect.set(left, cy - half, right, cy + half);
+        canvas.drawRoundRect(rect, half, half, innerPaint1);
+        rect.right = cx;
         if (minProgress >= 0) {
             final int alpha = outerPaint1.getAlpha();
             outerPaint1.setAlpha(alpha / 2);
-            canvas.drawRoundRect(rect, r, r, outerPaint1);
+            canvas.drawRoundRect(rect, half, half, outerPaint1);
             outerPaint1.setAlpha(alpha);
-            rect.left = Math.min(cx - r, left + minProgress * (right - left - 2 * r));
+            rect.left = Math.min(cx, left + minProgress * (right - left));
         }
-        canvas.drawRoundRect(rect, r, r, outerPaint1);
-        innerPaint1.setColor(0xFFFFFFFF);
-        canvas.drawCircle(cx, cy, AndroidUtilities.dpf2(6) + AndroidUtilities.dpf2(1.5f) * pillPressed.set(pressed ? 1f : 0f), innerPaint1);
+        canvas.drawRoundRect(rect, half, half, outerPaint1);
     }
 
     private final GlassDrop drop = new GlassDrop();

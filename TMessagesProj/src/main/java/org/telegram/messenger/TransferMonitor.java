@@ -94,7 +94,7 @@ public final class TransferMonitor implements NotificationCenter.NotificationCen
             if (total < LARGE_TRANSFER) {
                 return;
             }
-            final MessageObject message = upload ? null : findDownload(account, name);
+            final MessageObject message = upload ? findUpload(account, name) : findDownload(account, name);
             if (!upload && message == null) {
                 return;
             }
@@ -115,6 +115,11 @@ public final class TransferMonitor implements NotificationCenter.NotificationCen
             ticking = true;
             AndroidUtilities.runOnUIThread(tick, TICK_MS);
         }
+    }
+
+    private static MessageObject findUpload(int account, String location) {
+        final ArrayList<MessageObject> messages = SendMessagesHelper.getInstance(account).getUploadingMessages(location);
+        return messages.isEmpty() ? null : messages.get(0);
     }
 
     private static MessageObject findDownload(int account, String name) {
@@ -160,14 +165,35 @@ public final class TransferMonitor implements NotificationCenter.NotificationCen
         TransferService.update();
     }
 
-    void stop(boolean deleteFiles) {
+    void pause() {
+        stopDownloads(false);
+        TransferService.update();
+    }
+
+    void cancel() {
+        stopDownloads(true);
         for (Transfer transfer : getTransfers()) {
-            if (transfer.message != null && transfer.message.getDocument() != null) {
+            if (!transfer.upload || transfer.message == null) {
+                continue;
+            }
+            final SendMessagesHelper helper = SendMessagesHelper.getInstance(transfer.account);
+            for (MessageObject message : helper.getUploadingMessages(transfer.name)) {
+                if (message.isSending()) {
+                    helper.cancelSendingMessage(message);
+                }
+            }
+            transfers.remove("u" + transfer.account + "_" + transfer.name);
+        }
+        TransferService.update();
+    }
+
+    private void stopDownloads(boolean deleteFiles) {
+        for (Transfer transfer : getTransfers()) {
+            if (!transfer.upload && transfer.message != null && transfer.message.getDocument() != null) {
                 FileLoader.getInstance(transfer.account).cancelLoadFile(transfer.message.getDocument(), deleteFiles);
                 transfers.remove("d" + transfer.account + "_" + transfer.name);
             }
         }
-        TransferService.update();
     }
 
     private static void startService() {

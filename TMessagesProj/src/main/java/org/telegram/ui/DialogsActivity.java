@@ -2105,8 +2105,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (parentPage.dialogsType == DIALOGS_TYPE_DEFAULT && hasHiddenArchive() && parentPage.archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN) {
                         pos = Math.max(1, pos);
                     }
+                    int offset = (int) (top - lastListPadding + scrollAdditionalOffset + parentPage.pageAdditionalOffset);
+                    final int first = parentPage.dialogsType == DIALOGS_TYPE_DEFAULT && hasHiddenArchive() ? 1 : 0;
+                    if (pos == first && offset < 0 && offset > -dp(5) && parentPage.listView.getScrollState() == RecyclerView.SCROLL_STATE_IDLE) {
+                        offset = 0;
+                    }
                     ignoreLayout = true;
-                    parentPage.layoutManager.scrollToPositionWithOffset(pos, (int) (top - lastListPadding + scrollAdditionalOffset + parentPage.pageAdditionalOffset));
+                    parentPage.layoutManager.scrollToPositionWithOffset(pos, offset);
                     ignoreLayout = false;
                 }
             } else if (pos == RecyclerView.NO_POSITION && firstLayout) {

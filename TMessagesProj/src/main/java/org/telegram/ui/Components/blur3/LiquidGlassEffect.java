@@ -39,7 +39,7 @@ public class LiquidGlassEffect {
             o.film = GlassConfig.barTint(dark);
             o.rim = GlassConfig.barRim(dark);
             o.rimWidth = AndroidUtilities.dpf2(0.8f);
-            o.rimFalloff = 3f;
+            o.rimFalloff = GlassConfig.highContrast ? 0f : 3f;
             return o;
         }
     }
@@ -78,8 +78,10 @@ public class LiquidGlassEffect {
         n[3] = rightTop;
         n[4] = rightBottom;
         n[5] = leftBottom;
-        n[6] = o.lensHeight;
-        n[7] = o.lensAmount;
+        final float corner = Math.min(Math.max(Math.max(leftTop, rightTop), Math.max(rightBottom, leftBottom)), Math.min(width, height) / 2f);
+        final float band = corner <= 0f || o.lensHeight <= 0f ? 1f : Math.min(1f, corner / o.lensHeight);
+        n[6] = o.lensHeight * band;
+        n[7] = o.lensAmount * band;
         n[8] = o.depth ? 1f : 0f;
         n[9] = o.dispersion;
         n[10] = o.saturation;

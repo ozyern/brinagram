@@ -5793,7 +5793,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             if (TextUtils.isEmpty(coverMime)) {
                 coverMime = "image/jpeg";
             }
-            final String filename = AndroidUtilities.generateFileName(0, coverExt);
+            final String filename = motionPhotoName(coverExt);
             final String outputMime = coverMime;
             if (Build.VERSION.SDK_INT >= 29) {
                 final ContentValues cv = new ContentValues();
@@ -6035,7 +6035,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                     Uri uri;
                     boolean result = true;
                     if (Build.VERSION.SDK_INT >= 29) {
-                        uri = saveFileInternal(type, sourceFile, null);
+                        uri = saveFileInternal(type, sourceFile, type == 0 || type == 1 ? name : null);
                         result = uri != null;
                     } else {
                         File destFile;
@@ -6196,7 +6196,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             boolean ok = false;
             try {
                 if (Build.VERSION.SDK_INT >= 29) {
-                    final String filename = AndroidUtilities.generateFileName(0, "jpg");
+                    final String filename = motionPhotoName("jpg");
                     final ContentValues cv = new ContentValues();
                     final Uri uriToInsert = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
                     final File dirDest = new File(Environment.DIRECTORY_PICTURES, "Brinagram");
@@ -6223,7 +6223,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 } else {
                     final File destDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Brinagram");
                     destDir.mkdirs();
-                    File destFile = new File(destDir, AndroidUtilities.generateFileName(0, "jpg"));
+                    File destFile = new File(destDir, motionPhotoName("jpg"));
                     if (!destFile.exists()) {
                         destFile.createNewFile();
                     }
@@ -6327,6 +6327,23 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 "</rdf:RDF>" +
                 "</x:xmpmeta>" +
                 "<?xpacket end=\"w\"?>";
+    }
+
+    /** Gallery apps look for the MP suffix before reading the embedded video. */
+    private static String motionPhotoName(String extension) {
+        final String name = AndroidUtilities.generateFileName(0, extension);
+        final int dot = name.lastIndexOf('.');
+        return dot < 0 ? name + "MP" : name.substring(0, dot) + "MP" + name.substring(dot);
+    }
+
+    public static String galleryName(MessageObject message) {
+        BrinaConfig.load();
+        final TLRPC.Document document = message == null || !BrinaConfig.keepFileNames ? null : message.getDocument();
+        if (document == null || message.isLivePhoto()) {
+            return null;
+        }
+        final String name = FileLoader.getDocumentFileName(document);
+        return TextUtils.isEmpty(name) || name.lastIndexOf('.') <= 0 ? null : name;
     }
 
     private static Uri saveFileInternal(int type, File sourceFile, String filename) {

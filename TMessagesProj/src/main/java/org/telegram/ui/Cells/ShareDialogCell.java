@@ -10,6 +10,7 @@ package org.telegram.ui.Cells;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.messenger.BrinaConfig;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -122,7 +123,7 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
         currentType = type;
 
         imageView = new BackupImageView(context);
-        imageView.setRoundRadius(dp(28));
+        imageView.setRoundRadius(BrinaConfig.avatarRadius(28));
         if (type == TYPE_CREATE) {
             addView(imageView, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 7, 0, 0));
         } else {
@@ -239,7 +240,7 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
                 }
                 imageView.setForUserOrChat(user, avatarDrawable);
             }
-            imageView.setRoundRadius(dp(28));
+            imageView.setRoundRadius(BrinaConfig.avatarRadius(28));
         } else {
             user = null;
             premiumBlocked = false;
@@ -264,7 +265,7 @@ public class ShareDialogCell extends FrameLayout implements NotificationCenter.N
                 avatarDrawable.setInfo(currentAccount, chat);
                 imageView.setForUserOrChat(chat, avatarDrawable);
             }
-            imageView.setRoundRadius(dp(28));
+            imageView.setRoundRadius(BrinaConfig.avatarRadius(28));
         }
         currentDialog = uid;
         checkBox.setChecked(checked, false);

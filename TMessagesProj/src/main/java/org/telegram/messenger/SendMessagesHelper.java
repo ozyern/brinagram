@@ -1546,6 +1546,28 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         getNotificationCenter().postNotificationName(NotificationCenter.replaceMessagesObjects, object.getDialogId(), arrayList);
     }
 
+    ArrayList<MessageObject> getUploadingMessages(String location) {
+        final ArrayList<MessageObject> result = new ArrayList<>();
+        final ArrayList<DelayedMessage> waiting = delayedMessages.get(location);
+        if (waiting == null) {
+            return result;
+        }
+        for (DelayedMessage message : waiting) {
+            if (message.type != 4) {
+                if (message.obj != null) {
+                    result.add(message.obj);
+                }
+                continue;
+            }
+            for (MessageObject object : message.messageObjects) {
+                if (location.equals(message.extraHashMap.get(object))) {
+                    result.add(object);
+                }
+            }
+        }
+        return result;
+    }
+
     public void cancelSendingMessage(MessageObject object) {
         ArrayList<MessageObject> arrayList = new ArrayList<>();
         arrayList.add(object);

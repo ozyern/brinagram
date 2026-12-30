@@ -31,6 +31,12 @@ public final class BrinaConfig {
     public static boolean prioritizeManualDownloads = true;
     public static boolean keepTransfersAlive = true;
     public static boolean fastIpv4Fallback = true;
+    public static boolean directWithoutProxy;
+
+    public static boolean haptics = true;
+    public static boolean cleanLinks = true;
+    public static boolean keepFileNames = true;
+    public static float avatarCorners = 1f;
 
     private BrinaConfig() {}
 
@@ -65,6 +71,11 @@ public final class BrinaConfig {
             prioritizeManualDownloads = p.getBoolean("prioritizeManualDownloads", true);
             keepTransfersAlive = p.getBoolean("keepTransfersAlive", true);
             fastIpv4Fallback = p.getBoolean("fastIpv4Fallback", true);
+            directWithoutProxy = p.getBoolean("directWithoutProxy", false);
+            haptics = p.getBoolean("haptics", true);
+            cleanLinks = p.getBoolean("cleanLinks", true);
+            keepFileNames = p.getBoolean("keepFileNames", true);
+            avatarCorners = Math.max(0f, Math.min(1f, p.getFloat("avatarCorners", 1f)));
             loaded = true;
         }
     }
@@ -89,6 +100,10 @@ public final class BrinaConfig {
             case "prioritizeManualDownloads": value = prioritizeManualDownloads = !prioritizeManualDownloads; break;
             case "keepTransfersAlive": value = keepTransfersAlive = !keepTransfersAlive; break;
             case "fastIpv4Fallback": value = fastIpv4Fallback = !fastIpv4Fallback; break;
+            case "directWithoutProxy": value = directWithoutProxy = !directWithoutProxy; break;
+            case "haptics": value = haptics = !haptics; break;
+            case "cleanLinks": value = cleanLinks = !cleanLinks; break;
+            case "keepFileNames": value = keepFileNames = !keepFileNames; break;
             case "preferIPv6": value = preferIPv6 = !preferIPv6; break;
             default: throw new IllegalArgumentException("Unknown setting " + key);
         }
@@ -114,9 +129,25 @@ public final class BrinaConfig {
             case "prioritizeManualDownloads": return prioritizeManualDownloads;
             case "keepTransfersAlive": return keepTransfersAlive;
             case "fastIpv4Fallback": return fastIpv4Fallback;
+            case "directWithoutProxy": return directWithoutProxy;
+            case "haptics": return haptics;
+            case "cleanLinks": return cleanLinks;
+            case "keepFileNames": return keepFileNames;
             case "preferIPv6": return preferIPv6;
             default: throw new IllegalArgumentException("Unknown setting " + key);
         }
+    }
+
+    public static void setAvatarCorners(float value) {
+        load();
+        avatarCorners = value;
+        prefs().edit().putFloat("avatarCorners", value).apply();
+    }
+
+    /** Corner radius in px for an avatar whose full circle has this radius in dp. */
+    public static int avatarRadius(float circleDp) {
+        load();
+        return AndroidUtilities.dp(circleDp * (0.3f + 0.7f * avatarCorners));
     }
 
     public static void setDownloadProfile(int value) {

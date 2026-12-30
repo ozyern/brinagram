@@ -435,6 +435,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 SharedConfig.proxyRotationEnabled = !SharedConfig.proxyRotationEnabled;
                 TextCheckCell textCheckCell = (TextCheckCell) view;
                 textCheckCell.setChecked(SharedConfig.proxyRotationEnabled);
+                if (SharedConfig.proxyRotationEnabled) {
+                    ProxyRotationController.selectFastest();
+                }
                 SharedConfig.saveConfig();
 
                 updateRows(true);

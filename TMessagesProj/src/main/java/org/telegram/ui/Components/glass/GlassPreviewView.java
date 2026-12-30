@@ -145,13 +145,14 @@ public class GlassPreviewView extends View {
     }
 
     private void drawContent(Canvas canvas) {
-        final int selected = GlassConfig.content(0xFFFFFFFF, true);
+        final int ink = GlassConfig.nearlySolid() && !Theme.isCurrentThemeDark() ? 0xFF1A1A1A : 0xFFFFFFFF;
+        final int selected = GlassConfig.content(ink, true);
         final float tab = (pill.width() - dp(8)) / icons.length;
         fill.setColor(GlassConfig.puckFill(true));
         final RectF slot = new RectF(pill.left + dp(4), pill.top + dp(4), pill.left + dp(4) + tab, pill.bottom - dp(4));
         canvas.drawRoundRect(slot, slot.height() / 2f, slot.height() / 2f, fill);
         for (int i = 0; i < icons.length; i++) {
-            final int color = i == 0 ? selected : 0xFFFFFFFF;
+            final int color = i == 0 ? selected : ink;
             final float cx = pill.left + dp(4) + tab * (i + 0.5f);
             drawIcon(canvas, icons[i], cx, pill.top + dp(20), dp(26), color);
             label.setColor(color);

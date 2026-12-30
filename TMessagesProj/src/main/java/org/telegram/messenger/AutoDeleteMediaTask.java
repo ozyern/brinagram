@@ -2,6 +2,7 @@ package org.telegram.messenger;
 
 import static org.telegram.messenger.CacheByChatsController.KEEP_MEDIA_TYPE_STORIES;
 
+import android.os.SystemClock;
 import android.util.SparseArray;
 
 
@@ -15,6 +16,72 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AutoDeleteMediaTask {
 
     public static Set<String> usingFilePaths = Collections.newSetFromMap(new ConcurrentHashMap<>());
+
+    private static final long TRIM_INTERVAL_MS = 15 * 60 * 1000;
+    private static final long RECENT_MS = 10 * 60 * 1000;
+    private static long lastTrimTime = -TRIM_INTERVAL_MS;
+
+    public static void trimWhenIdle() {
+        if (limitBytes() == Long.MAX_VALUE || SystemClock.elapsedRealtime() - lastTrimTime < TRIM_INTERVAL_MS) {
+            return;
+        }
+        lastTrimTime = SystemClock.elapsedRealtime();
+        Utilities.cacheClearQueue.postRunnable(() -> {
+            final ArrayList<CacheByChatsController> controllers = new ArrayList<>();
+            for (int account = 0; account < UserConfig.MAX_ACCOUNT_COUNT; account++) {
+                if (UserConfig.getInstance(account).isClientActivated()) {
+                    controllers.add(UserConfig.getInstance(account).getMessagesController().getCacheByChatsController());
+                }
+            }
+            trimToLimit(ImageLoader.getInstance().createMediaPaths(), controllers);
+        });
+    }
+
+    private static long limitBytes() {
+        final int gigabytes = SharedConfig.getPreferences().getInt("cache_limit", Integer.MAX_VALUE);
+        return gigabytes == Integer.MAX_VALUE ? Long.MAX_VALUE : gigabytes * 1000L * 1024L * 1024L;
+    }
+
+    private static int trimToLimit(SparseArray<File> paths, ArrayList<CacheByChatsController> controllers) {
+        final long limit = limitBytes();
+        if (limit == Long.MAX_VALUE) {
+            return 0;
+        }
+        long total = 0;
+        for (int a = 0; a < paths.size(); a++) {
+            total += Utilities.getDirSize(paths.valueAt(a).getAbsolutePath(), 0, true);
+        }
+        if (total <= limit) {
+            return 0;
+        }
+        final ArrayList<FileInfoInternal> files = new ArrayList<>();
+        for (int a = 0; a < paths.size(); a++) {
+            fillFilesRecursive(paths.valueAt(a), files);
+        }
+        for (CacheByChatsController controller : controllers) {
+            controller.lookupFiles(files);
+        }
+        Collections.sort(files, (a, b) -> Long.compare(a.lastUsageDate, b.lastUsageDate));
+        final long recent = System.currentTimeMillis() - RECENT_MS;
+        int skipped = 0;
+        for (FileInfoInternal info : files) {
+            if (total <= limit) {
+                break;
+            }
+            if (info.keepMedia == CacheByChatsController.KEEP_MEDIA_FOREVER || usingFilePaths.contains(info.file.getAbsolutePath()) || info.file.lastModified() > recent) {
+                continue;
+            }
+            if (info.lastUsageDate <= 0) {
+                skipped++;
+                continue;
+            }
+            final long size = info.file.length();
+            if (info.file.delete()) {
+                total -= size;
+            }
+        }
+        return skipped;
+    }
 
     public static void run() {
         int time = (int) (System.currentTimeMillis() / 1000);
@@ -60,8 +127,6 @@ public class AutoDeleteMediaTask {
             int autoDeletedFiles = 0;
             long autoDeletedFilesSize = 0;
 
-            int deletedFilesBySize = 0;
-            long deletedFilesBySizeSize = 0;
             int skippedFiles = 0;
 
             //if (!allKeepMediaTypesForever) {
@@ -139,61 +204,7 @@ public class AutoDeleteMediaTask {
                 }
             //}
 
-            int maxCacheGb = SharedConfig.getPreferences().getInt("cache_limit", Integer.MAX_VALUE);
-            if (maxCacheGb != Integer.MAX_VALUE) {
-                long maxCacheSize;
-                if (maxCacheGb == 1) {
-                    maxCacheSize = 1024L * 1024L * 300L;
-                } else {
-                    maxCacheSize = maxCacheGb * 1024L * 1024L * 1000L;
-                }
-                long totalSize = 0;
-                for (int a = 0; a < paths.size(); a++) {
-                    totalSize += Utilities.getDirSize(paths.valueAt(a).getAbsolutePath(), 0, true);
-                }
-                if (totalSize > maxCacheSize) {
-                    ArrayList<FileInfoInternal> allFiles = new ArrayList<>();
-                    for (int a = 0; a < paths.size(); a++) {
-                        File dir = paths.valueAt(a);
-                        fillFilesRecursive(dir, allFiles);
-                    }
-                    for (int i = 0; i < cacheByChatsControllers.size(); i++) {
-                        cacheByChatsControllers.get(i).lookupFiles(allFiles);
-                    }
-                    Collections.sort(allFiles, (o1, o2) -> {
-                        if (o2.lastUsageDate > o1.lastUsageDate) {
-                            return -1;
-                        } else if (o2.lastUsageDate < o1.lastUsageDate) {
-                            return 1;
-                        }
-                        return 0;
-                    });
-
-                    for (int i = 0; i < allFiles.size(); i++) {
-                        if (allFiles.get(i).keepMedia == CacheByChatsController.KEEP_MEDIA_FOREVER) {
-                            continue;
-                        }
-                        if (allFiles.get(i).lastUsageDate <= 0) {
-                            skippedFiles++;
-                            continue;
-                        }
-                        long size = allFiles.get(i).file.length();
-                        totalSize -= size;
-
-                        try {
-                            deletedFilesBySize++;
-                            deletedFilesBySizeSize += size;
-                            allFiles.get(i).file.delete();
-                        } catch (Exception e) {
-
-                        }
-
-                        if (totalSize < maxCacheSize) {
-                            break;
-                        }
-                    }
-                }
-            }
+            skippedFiles += trimToLimit(paths, cacheByChatsControllers);
 
             File stickersPath = new File(cacheDir, "acache");
             if (stickersPath.exists()) {
@@ -209,7 +220,7 @@ public class AutoDeleteMediaTask {
                     .apply();
 
             if (BuildVars.LOGS_ENABLED) {
-                FileLog.d("checkKeepMedia task end time " + (System.currentTimeMillis() - startTime) + " auto deleted info: files " + autoDeletedFiles + " size " + AndroidUtilities.formatFileSize(autoDeletedFilesSize) + "   deleted by size limit info: files " + deletedFilesBySize + " size " + AndroidUtilities.formatFileSize(deletedFilesBySizeSize) + " unknownTimeFiles " + skippedFiles);
+                FileLog.d("checkKeepMedia task end time " + (System.currentTimeMillis() - startTime) + " auto deleted info: files " + autoDeletedFiles + " size " + AndroidUtilities.formatFileSize(autoDeletedFilesSize) + " unknownTimeFiles " + skippedFiles);
             }
         });
     }

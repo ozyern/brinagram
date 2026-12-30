@@ -69,7 +69,27 @@ public abstract class UniversalFragment extends BaseFragment {
         };
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
+        if (focusId != 0) {
+            listView.post(this::showFocusedRow);
+        }
         return fragmentView = contentView;
+    }
+
+    private int focusId;
+
+    public UniversalFragment focusOn(int itemId) {
+        focusId = itemId;
+        return this;
+    }
+
+    private void showFocusedRow() {
+        final int position = listView.findPositionByItemId(focusId);
+        focusId = 0;
+        if (position < 0) {
+            return;
+        }
+        listView.layoutManager.scrollToPositionWithOffset(position, AndroidUtilities.dp(60));
+        listView.highlightRow(() -> position, 1600);
     }
 
     protected abstract CharSequence getTitle();

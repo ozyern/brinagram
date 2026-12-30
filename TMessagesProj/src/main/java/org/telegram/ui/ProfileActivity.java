@@ -21,6 +21,7 @@ import static org.telegram.ui.Stars.StarGiftSheet.replaceUnderstood;
 import static org.telegram.ui.Stars.StarsIntroActivity.formatStarsAmountShort;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
+import org.telegram.messenger.BrinaConfig;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -6578,7 +6579,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (isTopic) {
             return 0;
         }
-        return dp(50);
+        return BrinaConfig.avatarRadius(50);
     }
 
     private void updateTtlIcon() {
@@ -14654,7 +14655,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             this.fragment = fragment;
             this.currentAccount = fragment.getCurrentAccount();
             mContext = context;
-            searchArray = onCreateSearchArray(fragment);
+            final ArrayList<SearchResult> all = new ArrayList<>(java.util.Arrays.asList(onCreateSearchArray(fragment)));
+            all.addAll(BrinaSettingsIndex.of(fragment));
+            searchArray = all.toArray(new SearchResult[0]);
             updateSearchArray();
         }
 

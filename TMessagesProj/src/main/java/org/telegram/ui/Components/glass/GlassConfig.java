@@ -51,6 +51,8 @@ public final class GlassConfig {
     public static boolean barsEnabled = true;
     public static boolean reducedTransparency;
     public static boolean highContrast;
+    public static boolean refraction = true;
+    public static boolean glare = true;
 
     public static int version;
 
@@ -90,6 +92,8 @@ public final class GlassConfig {
         barsEnabled = p.getBoolean("barsEnabled", barsEnabled);
         reducedTransparency = p.getBoolean("reducedTransparency", reducedTransparency);
         highContrast = p.getBoolean("highContrast", highContrast);
+        refraction = p.getBoolean("refraction", refraction);
+        glare = p.getBoolean("glare", glare);
     }
 
     public static void touch() {
@@ -122,6 +126,8 @@ public final class GlassConfig {
             .putBoolean("barsEnabled", barsEnabled)
             .putBoolean("reducedTransparency", reducedTransparency)
             .putBoolean("highContrast", highContrast)
+            .putBoolean("refraction", refraction)
+            .putBoolean("glare", glare)
             .apply();
     }
 
@@ -192,6 +198,7 @@ public final class GlassConfig {
     private static final float DEFAULT_TINT_SHARE = 0.4f;
     private static final float EDGE_HIGHLIGHT_ALPHA = 0.55f;
     private static final float RIM_GAIN = 1.5f;
+    private static final float SOFT_GLARE = 0.3f;
 
     public static float frostDp() {
         return Math.min(blurRadius * BAR_FROST * curve().blurScale, MAX_BLUR_DP);
@@ -206,7 +213,7 @@ public final class GlassConfig {
     }
 
     public static float lensAmountPx() {
-        return AndroidUtilities.dpf2(lensAmount * MAX_LENS_DP * curve().refractionScale);
+        return refraction ? AndroidUtilities.dpf2(lensAmount * MAX_LENS_DP * curve().refractionScale) : 0f;
     }
 
     public static float lensHeightRatio() {
@@ -214,11 +221,11 @@ public final class GlassConfig {
     }
 
     public static float lensAmountRatio() {
-        return lensAmount / DEFAULT_LENS_AMOUNT * curve().refractionScale;
+        return refraction ? lensAmount / DEFAULT_LENS_AMOUNT * curve().refractionScale : 0f;
     }
 
     public static float rimRatio() {
-        return highlightOpacity / DEFAULT_HIGHLIGHT_OPACITY * curve().rimScale;
+        return highlightOpacity / DEFAULT_HIGHLIGHT_OPACITY * curve().rimScale * (glare ? 1f : SOFT_GLARE);
     }
 
     public static int defaultSurfaceTint(boolean dark) {
@@ -237,6 +244,10 @@ public final class GlassConfig {
         return ColorUtils.setAlphaComponent(color, Math.round(alpha * 255f));
     }
 
+    public static boolean nearlySolid() {
+        return reducedTransparency || highContrast;
+    }
+
     private static float leastTintAlpha() {
         return reducedTransparency ? 0.94f : highContrast ? 0.8f : 0f;
     }
@@ -245,7 +256,7 @@ public final class GlassConfig {
         if (highContrast) {
             return dark ? 0xCCFFFFFF : 0x99000000;
         }
-        final float alpha = clamp((dark ? 0.30f : 0.40f) * highlightOpacity / EDGE_HIGHLIGHT_ALPHA * curve().rimScale * RIM_GAIN, 0f, 1f);
+        final float alpha = clamp((dark ? 0.30f : 0.40f) * highlightOpacity / EDGE_HIGHLIGHT_ALPHA * curve().rimScale * RIM_GAIN * (glare ? 1f : SOFT_GLARE), 0f, 1f);
         return ColorUtils.setAlphaComponent(rimColor(), Math.round(alpha * 255f));
     }
 
@@ -289,7 +300,7 @@ public final class GlassConfig {
         o.legibility = 0.34f;
         o.shade = Math.min(0.16f * surfaceOpacity / DEFAULT_SURFACE_OPACITY * c.tintScale, MAX_TINT_ALPHA);
         o.shadowAlpha = 0.28f;
-        o.glow = dark ? 0.7f : 0f;
+        o.glow = dark && glare ? 0.7f : 0f;
         o.depth = depthEffect;
         if (dialog) {
             o.blurDp = Math.min(o.blurDp * 2.2f, 66f);

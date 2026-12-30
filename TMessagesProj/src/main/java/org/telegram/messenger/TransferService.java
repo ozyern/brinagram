@@ -39,8 +39,10 @@ public class TransferService extends Service {
             return START_NOT_STICKY;
         }
         final String action = intent == null ? null : intent.getAction();
-        if (ACTION_PAUSE.equals(action) || ACTION_CANCEL.equals(action)) {
-            TransferMonitor.getInstance().stop(ACTION_CANCEL.equals(action));
+        if (ACTION_PAUSE.equals(action)) {
+            TransferMonitor.getInstance().pause();
+        } else if (ACTION_CANCEL.equals(action)) {
+            TransferMonitor.getInstance().cancel();
         }
         update();
         return START_NOT_STICKY;
@@ -84,12 +86,14 @@ public class TransferService extends Service {
         long loaded = 0, total = 0;
         float speed = 0;
         int seconds = 0, downloads = 0;
+        boolean cancellable = false;
         for (TransferMonitor.Transfer transfer : transfers) {
             loaded += transfer.loaded;
             total += transfer.total;
             speed += transfer.speed;
             seconds = seconds < 0 || transfer.secondsLeft() < 0 ? -1 : Math.max(seconds, transfer.secondsLeft());
             downloads += transfer.upload ? 0 : 1;
+            cancellable |= transfer.message != null;
         }
         final boolean uploadsOnly = downloads == 0;
         String title = LocaleController.getString(uploadsOnly ? R.string.BrinaTransferUploading : R.string.BrinaTransferDownloading);
@@ -122,6 +126,8 @@ public class TransferService extends Service {
             .setProgress(1000, total == 0 ? 0 : (int) (loaded * 1000 / total), total == 0);
         if (downloads > 0) {
             builder.addAction(0, LocaleController.getString(R.string.BrinaTransferPause), actionIntent(ACTION_PAUSE, 1));
+        }
+        if (cancellable) {
             builder.addAction(0, LocaleController.getString(R.string.Cancel), actionIntent(ACTION_CANCEL, 2));
         }
         return builder.build();

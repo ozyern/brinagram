@@ -3,10 +3,11 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.Haptics;
+import android.view.ViewGroup;
 import android.content.Context;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -31,31 +32,35 @@ import java.util.Locale;
 
 public class GlassSettingsActivity extends UniversalFragment {
 
-    private static final int ID_ADVANCED = 1;
-    private static final int ID_VIBRANCY = 2;
-    private static final int ID_BLUR = 3;
-    private static final int ID_MENU_RESOLUTION = 4;
-    private static final int ID_LENS_HEIGHT = 5;
-    private static final int ID_LENS_AMOUNT = 6;
-    private static final int ID_ABERRATION = 7;
-    private static final int ID_DEPTH = 8;
-    private static final int ID_SURFACE_TINT = 9;
-    private static final int ID_SURFACE_OPACITY = 10;
-    private static final int ID_STYLE_LIQUID = 11;
-    private static final int ID_STYLE_BLUR = 12;
-    private static final int ID_STYLE_TRANSPARENT = 13;
-    private static final int ID_PUCK_COLOR = 14;
-    private static final int ID_PUCK_OPACITY = 15;
-    private static final int ID_HIGHLIGHT_COLOR = 16;
-    private static final int ID_HIGHLIGHT_OPACITY = 17;
-    private static final int ID_ADAPTIVE = 18;
-    private static final int ID_TEXT_COLOR = 19;
-    private static final int ID_DOCK = 20;
-    private static final int ID_MENUS = 21;
-    private static final int ID_DIALOGS = 22;
-    private static final int ID_BARS = 23;
-    private static final int ID_REDUCED = 24;
-    private static final int ID_CONTRAST = 25;
+    static final int ID_ADVANCED = 1;
+    static final int ID_VIBRANCY = 2;
+    static final int ID_BLUR = 3;
+    static final int ID_MENU_RESOLUTION = 4;
+    static final int ID_LENS_HEIGHT = 5;
+    static final int ID_LENS_AMOUNT = 6;
+    static final int ID_ABERRATION = 7;
+    static final int ID_DEPTH = 8;
+    static final int ID_SURFACE_TINT = 9;
+    static final int ID_SURFACE_OPACITY = 10;
+    static final int ID_STYLE_LIQUID = 11;
+    static final int ID_STYLE_BLUR = 12;
+    static final int ID_STYLE_TRANSPARENT = 13;
+    static final int ID_PUCK_COLOR = 14;
+    static final int ID_PUCK_OPACITY = 15;
+    static final int ID_HIGHLIGHT_COLOR = 16;
+    static final int ID_HIGHLIGHT_OPACITY = 17;
+    static final int ID_ADAPTIVE = 18;
+    static final int ID_TEXT_COLOR = 19;
+    static final int ID_DOCK = 20;
+    static final int ID_MENUS = 21;
+    static final int ID_DIALOGS = 22;
+    static final int ID_BARS = 23;
+    static final int ID_REDUCED = 24;
+    static final int ID_CONTRAST = 25;
+    static final int ID_REFRACTION = 26;
+    static final int ID_GLARE = 27;
+    private static final int PREVIEW_HEIGHT = 190;
+    private static final int SLIDER_HEIGHT = 104;
     private static final float DETENT = 0.02f;
 
     private final boolean advanced;
@@ -66,7 +71,7 @@ public class GlassSettingsActivity extends UniversalFragment {
         this(false);
     }
 
-    private GlassSettingsActivity(boolean advanced) {
+    GlassSettingsActivity(boolean advanced) {
         this.advanced = advanced;
     }
 
@@ -93,8 +98,13 @@ public class GlassSettingsActivity extends UniversalFragment {
         listView.setSections();
         actionBar.setAdaptiveBackground(listView);
         preview = new GlassPreviewView(context);
-        content.addView(preview, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 190, Gravity.TOP, 16, 12, 16, 0));
-        ((FrameLayout.LayoutParams) listView.getLayoutParams()).topMargin = dp(12 + 190 + 8);
+        content.addView(preview, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, PREVIEW_HEIGHT, Gravity.TOP, 12, 8, 12, 0));
+        int top = 8 + PREVIEW_HEIGHT + 8;
+        if (intensityView != null) {
+            content.addView(intensityView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SLIDER_HEIGHT, Gravity.TOP, 0, top, 0, 0));
+            top += SLIDER_HEIGHT;
+        }
+        ((FrameLayout.LayoutParams) listView.getLayoutParams()).topMargin = dp(top);
         return content;
     }
 
@@ -107,18 +117,29 @@ public class GlassSettingsActivity extends UniversalFragment {
         if (preview != null) {
             preview.invalidate();
         }
+        redraw(actionBar);
+    }
+
+    private static void redraw(View view) {
+        view.invalidate();
+        if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                redraw(((ViewGroup) view).getChildAt(i));
+            }
+        }
     }
 
     private View createIntensityView(Context context) {
         final LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dp(21), dp(14), dp(21), dp(14));
+        layout.setPadding(dp(20), dp(6), dp(20), dp(8));
 
         final FrameLayout top = new FrameLayout(context);
         final TextView title = label(context, 16, Theme.key_windowBackgroundWhiteBlackText);
         title.setTypeface(AndroidUtilities.bold());
         title.setText(getString(R.string.BrinaGlassIntensity));
-        final TextView value = label(context, 14, Theme.key_windowBackgroundWhiteValueText);
+        title.setContentDescription(getString(R.string.BrinaGlassTitle));
+        final TextView value = label(context, 15, Theme.key_windowBackgroundWhiteGrayText);
         value.setText(GlassConfig.intensity == GlassConfig.DEFAULT_INTENSITY ? getString(R.string.BrinaGlassBalanced) : percent(GlassConfig.intensity));
         top.addView(title, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
         top.addView(value, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
@@ -132,13 +153,13 @@ public class GlassSettingsActivity extends UniversalFragment {
             final boolean atDefault = Math.abs(progress - GlassConfig.DEFAULT_INTENSITY) < DETENT;
             final float next = atDefault ? GlassConfig.DEFAULT_INTENSITY : progress;
             if (atDefault && GlassConfig.intensity != next) {
-                slider.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                Haptics.tick(slider);
             }
             GlassConfig.intensity = next;
             value.setText(atDefault ? getString(R.string.BrinaGlassBalanced) : percent(next));
             refresh(stop);
         });
-        layout.addView(slider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 38, 0f, 0, -9, 4, -9, 0));
+        layout.addView(slider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44, 0f, 0, -9, 0, -9, 0));
 
         final FrameLayout bottom = new FrameLayout(context);
         final TextView clear = label(context, 13, Theme.key_windowBackgroundWhiteGrayText);
@@ -169,7 +190,8 @@ public class GlassSettingsActivity extends UniversalFragment {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (!advanced) {
-            items.add(UItem.asCustom(intensityView));
+            items.add(UItem.asCheck(ID_REFRACTION, getString(R.string.BrinaGlassRefraction)).setChecked(GlassConfig.refraction));
+            items.add(UItem.asCheck(ID_GLARE, getString(R.string.BrinaGlassGlare)).setChecked(GlassConfig.glare));
             items.add(UItem.asShadow(getString(GlassConfig.enabled() ? R.string.BrinaLiquidGlassInfo : R.string.BrinaGlassOff)));
             items.add(UItem.asHeader(getString(R.string.BrinaGlassAccessibility)));
             items.add(UItem.asCheck(ID_REDUCED, getString(R.string.BrinaGlassReduced)).setChecked(GlassConfig.reducedTransparency));
@@ -292,6 +314,12 @@ public class GlassSettingsActivity extends UniversalFragment {
                 break;
             case ID_DIALOGS:
                 GlassConfig.dialogsEnabled = !GlassConfig.dialogsEnabled;
+                break;
+            case ID_REFRACTION:
+                GlassConfig.refraction = !GlassConfig.refraction;
+                break;
+            case ID_GLARE:
+                GlassConfig.glare = !GlassConfig.glare;
                 break;
             case ID_REDUCED:
                 GlassConfig.reducedTransparency = !GlassConfig.reducedTransparency;

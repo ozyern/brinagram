@@ -13,6 +13,7 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.Haptics;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -4990,7 +4991,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                 showDownloadAlert();
                             }
                         } else if (f != null && f.exists()) {
-                            MediaController.saveFile(f.toString(), parentActivity, isVideo ? 1 : 0, null, null, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, isVideo, 0xf9222222, 0xffffffff).show());
+                            MediaController.saveFile(f.toString(), parentActivity, isVideo ? 1 : 0, MediaController.galleryName(currentMessageObject), null, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, isVideo, 0xf9222222, 0xffffffff).show());
                         } else {
                             showDownloadAlert();
                         }
@@ -5048,7 +5049,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                             showDownloadAlert();
                                         }
                                     } else if (f != null && f.exists()) {
-                                        MediaController.saveFile(f.toString(), parentActivity, isThisVideo ? 1 : 0, null, null, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, isThisVideo, 0xf9222222, 0xffffffff).show());
+                                        MediaController.saveFile(f.toString(), parentActivity, isThisVideo ? 1 : 0, MediaController.galleryName(currentMessageObject), null, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, isThisVideo, 0xf9222222, 0xffffffff).show());
                                     } else {
                                         showDownloadAlert();
                                     }
@@ -5098,7 +5099,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                             }
                                         } else if (!isThisLivePhoto && f != null && f.exists()) {
                                             count[0]++;
-                                            MediaController.saveFile(f.toString(), parentActivity, isThisVideo ? 1 : 0, null, null, uri -> AndroidUtilities.runOnUIThread(bulletin));
+                                            MediaController.saveFile(f.toString(), parentActivity, isThisVideo ? 1 : 0, MediaController.galleryName(msg), null, uri -> AndroidUtilities.runOnUIThread(bulletin));
                                         }
                                     }
                                 })
@@ -19175,7 +19176,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     final boolean past = isPastDismiss(translationY);
                     if (past != pastDismiss) {
                         pastDismiss = past;
-                        containerView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        Haptics.tick(containerView);
                     }
                     containerView.invalidate();
                 } else if (!invalidCoords && animationStartTime == 0) {

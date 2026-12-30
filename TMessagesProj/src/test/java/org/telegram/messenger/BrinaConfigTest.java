@@ -15,7 +15,8 @@ public class BrinaConfigTest {
     private static final String[] KEYS = {
         "plainChatBackground", "hideKeyboardOnChatScroll", "disableJumpToNextChannel", "disableGreetingSticker", "disableInstantCamera",
         "disableVoiceMessageAutoPlay", "disableProximityEvents", "showMessageTime", "askBeforeCall", "hideStories", "dockFolds",
-        "disableNumberRounding", "uploadBoost", "prioritizeManualDownloads", "keepTransfersAlive", "fastIpv4Fallback", "preferIPv6"
+        "disableNumberRounding", "uploadBoost", "prioritizeManualDownloads", "keepTransfersAlive", "fastIpv4Fallback", "preferIPv6",
+        "directWithoutProxy", "haptics", "cleanLinks", "keepFileNames"
     };
 
     private Map<String, Object> stored;

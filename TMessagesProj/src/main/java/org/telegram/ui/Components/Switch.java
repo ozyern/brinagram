@@ -312,7 +312,7 @@ public class Switch extends View {
         if (checked != isChecked) {
             isChecked = checked;
             if (attachedToWindow && animated) {
-                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                Haptics.tick(this);
                 animateToCheckedState(checked);
             } else {
                 cancelCheckAnimator();

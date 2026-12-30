@@ -356,6 +356,19 @@ public class ApplicationLoader extends Application {
 
         LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
+        ForegroundDetector.getInstance().addListener(new ForegroundDetector.Listener() {
+            private final Runnable trim = AutoDeleteMediaTask::trimWhenIdle;
+
+            @Override
+            public void onBecameForeground() {
+                AndroidUtilities.cancelRunOnUIThread(trim);
+            }
+
+            @Override
+            public void onBecameBackground() {
+                AndroidUtilities.runOnUIThread(trim, 30_000);
+            }
+        });
 
         //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
         //    Choreographer60FpsContent.getInstance().addFrameCallback(debugEverySecondChecks, 1);

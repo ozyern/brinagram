@@ -1214,6 +1214,9 @@ public class LocaleController {
 
     /** Downloaded language packs name the official app. Links, the account and the official desktop and web apps keep theirs. */
     private static String withOwnName(String key, String value) {
+        if ("LiteOptionsLiquidGlass".equals(key)) {
+            return "Clear Chem";
+        }
         if (!value.contains("Telegram") || value.contains("://") || "WalletAddressNoLinkedAccount".equals(key)) {
             return value;
         }

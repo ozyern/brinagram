@@ -1,0 +1,102 @@
+package org.telegram.ui;
+
+import static org.telegram.messenger.LocaleController.getString;
+
+import org.telegram.messenger.R;
+import org.telegram.messenger.Utilities;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.Components.UniversalFragment;
+
+import java.util.ArrayList;
+
+/** Rows of Brinagram's own settings pages for the search field in Settings. */
+final class BrinaSettingsIndex {
+
+    private static final int FIRST_GUID = 90000;
+    private static final int PAGE_SPAN = 1000;
+
+    private static final int[][] BRINAGRAM = {
+        {BrinaSettingsActivity.ID_AVATARS, R.string.BrinaAvatarCorners},
+        {BrinaSettingsActivity.ID_LIQUID_GLASS, R.string.BrinaLiquidGlass},
+        {BrinaSettingsActivity.ID_DOCK_FOLDS, R.string.BrinaDockFolds},
+        {BrinaSettingsActivity.ID_HAPTICS, R.string.BrinaHaptics},
+        {BrinaSettingsActivity.ID_HIDE_STORIES, R.string.BrinaHideStories},
+        {BrinaSettingsActivity.ID_NUMBER_ROUNDING, R.string.BrinaDisableNumberRounding},
+        {BrinaSettingsActivity.ID_PLAIN_CHAT_BACKGROUND, R.string.BrinaPlainChatBackground},
+        {BrinaSettingsActivity.ID_SHOW_MESSAGE_TIME, R.string.BrinaShowMessageTime},
+        {BrinaSettingsActivity.ID_HIDE_KEYBOARD, R.string.BrinaHideKeyboardOnScroll},
+        {BrinaSettingsActivity.ID_NEXT_CHANNEL, R.string.BrinaDisableNextChannel},
+        {BrinaSettingsActivity.ID_GREETING_STICKER, R.string.BrinaDisableGreetingSticker},
+        {BrinaSettingsActivity.ID_CLEAN_LINKS, R.string.BrinaCleanLinks},
+        {BrinaSettingsActivity.ID_INSTANT_CAMERA, R.string.BrinaDisableInstantCamera},
+        {BrinaSettingsActivity.ID_VOICE_AUTOPLAY, R.string.BrinaDisableVoiceAutoplay},
+        {BrinaSettingsActivity.ID_PROXIMITY, R.string.BrinaDisableProximity},
+        {BrinaSettingsActivity.ID_NOISE, R.string.BrinaVoiceNoise},
+        {BrinaSettingsActivity.ID_FILE_NAMES, R.string.BrinaKeepFileNames},
+        {BrinaSettingsActivity.ID_ASK_BEFORE_CALL, R.string.BrinaAskBeforeCall},
+        {BrinaSettingsActivity.ID_PREVIEW_POPUPS, R.string.BrinaPreviewTitle},
+        {BrinaSettingsActivity.ID_REPLAY_SETUP, R.string.BrinaSetupReplay},
+    };
+
+    private static final int[][] NETWORK = {
+        {NetworkSettingsActivity.ID_PROFILE, R.string.BrinaDownloadSpeed},
+        {NetworkSettingsActivity.ID_UPLOAD, R.string.BrinaUploadBoost},
+        {NetworkSettingsActivity.ID_PRIORITIZE, R.string.BrinaPrioritizeManual},
+        {NetworkSettingsActivity.ID_KEEP_ALIVE, R.string.BrinaKeepAlive},
+        {NetworkSettingsActivity.ID_IPV4, R.string.BrinaFastIpv4},
+        {NetworkSettingsActivity.ID_IPV6, R.string.BrinaPreferIPv6},
+        {NetworkSettingsActivity.ID_FASTEST_PROXY, R.string.BrinaFastestProxy},
+        {NetworkSettingsActivity.ID_DIRECT, R.string.BrinaDirectWithoutProxy},
+        {NetworkSettingsActivity.ID_INFO, R.string.BrinaDiagnostics},
+        {NetworkSettingsActivity.ID_RESET, R.string.BrinaDiagReset},
+    };
+
+    private static final int[][] GLASS = {
+        {GlassSettingsActivity.ID_REFRACTION, R.string.BrinaGlassRefraction},
+        {GlassSettingsActivity.ID_GLARE, R.string.BrinaGlassGlare},
+        {GlassSettingsActivity.ID_REDUCED, R.string.BrinaGlassReduced},
+        {GlassSettingsActivity.ID_CONTRAST, R.string.BrinaGlassContrast},
+    };
+
+    private static final int[][] GLASS_ADVANCED = {
+        {GlassSettingsActivity.ID_VIBRANCY, R.string.BrinaGlassVibrancy},
+        {GlassSettingsActivity.ID_BLUR, R.string.BrinaGlassBlur},
+        {GlassSettingsActivity.ID_LENS_HEIGHT, R.string.BrinaGlassLensHeight},
+        {GlassSettingsActivity.ID_LENS_AMOUNT, R.string.BrinaGlassLensAmount},
+        {GlassSettingsActivity.ID_ABERRATION, R.string.BrinaGlassAberration},
+        {GlassSettingsActivity.ID_DEPTH, R.string.BrinaGlassDepth},
+        {GlassSettingsActivity.ID_STYLE_LIQUID, R.string.BrinaGlassStyle},
+        {GlassSettingsActivity.ID_SURFACE_TINT, R.string.BrinaGlassTint},
+        {GlassSettingsActivity.ID_SURFACE_OPACITY, R.string.BrinaGlassTintOpacity},
+        {GlassSettingsActivity.ID_PUCK_COLOR, R.string.BrinaGlassPuck},
+        {GlassSettingsActivity.ID_HIGHLIGHT_COLOR, R.string.BrinaGlassHighlight},
+        {GlassSettingsActivity.ID_ADAPTIVE, R.string.BrinaGlassAdaptive},
+        {GlassSettingsActivity.ID_DOCK, R.string.BrinaGlassDock},
+    };
+
+    private final BaseFragment from;
+    private final ArrayList<ProfileActivity.SearchAdapter.SearchResult> results = new ArrayList<>();
+
+    private BrinaSettingsIndex(BaseFragment from) {
+        this.from = from;
+    }
+
+    static ArrayList<ProfileActivity.SearchAdapter.SearchResult> of(BaseFragment from) {
+        final BrinaSettingsIndex index = new BrinaSettingsIndex(from);
+        index.addPage(0, R.string.BrinaSettings, R.drawable.brina_set_sliders, BRINAGRAM, BrinaSettingsActivity::new);
+        index.addPage(1, R.string.BrinaNetworkTitle, R.drawable.brina_set_sliders, NETWORK, NetworkSettingsActivity::new);
+        index.addPage(2, R.string.BrinaGlassTitle, R.drawable.brina_set_glass, GLASS, GlassSettingsActivity::new);
+        index.addPage(3, R.string.BrinaGlassAdvancedTitle, R.drawable.brina_set_glass, GLASS_ADVANCED, () -> new GlassSettingsActivity(true));
+        return index.results;
+    }
+
+    private void addPage(int page, int title, int icon, int[][] rows, Utilities.Callback0Return<UniversalFragment> create) {
+        final int guid = FIRST_GUID + page * PAGE_SPAN;
+        final String name = getString(title);
+        results.add(new ProfileActivity.SearchAdapter.SearchResult(guid, name, icon, () -> from.presentFragment(create.run())));
+        for (int[] row : rows) {
+            results.add(new ProfileActivity.SearchAdapter.SearchResult(guid + row[0] + 1, getString(row[1]), name, icon,
+                () -> from.presentFragment(create.run().focusOn(row[0]))));
+        }
+    }
+}

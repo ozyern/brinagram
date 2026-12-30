@@ -3,6 +3,7 @@ package org.telegram.ui;
 import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.messenger.ProxyRotationController;
 import android.content.Context;
 import android.os.SystemClock;
 import android.view.View;
@@ -26,15 +27,17 @@ import java.util.ArrayList;
 
 public class NetworkSettingsActivity extends UniversalFragment {
 
-    private static final int ID_PROFILE = 1;
-    private static final int ID_UPLOAD = 10;
-    private static final int ID_PRIORITIZE = 11;
-    private static final int ID_KEEP_ALIVE = 12;
-    private static final int ID_IPV4 = 13;
-    private static final int ID_IPV6 = 14;
-    private static final int ID_TEST = 20;
-    private static final int ID_RESET = 21;
-    private static final int ID_INFO = 30;
+    static final int ID_FASTEST_PROXY = 90;
+    static final int ID_DIRECT = 91;
+    static final int ID_PROFILE = 1;
+    static final int ID_UPLOAD = 10;
+    static final int ID_PRIORITIZE = 11;
+    static final int ID_KEEP_ALIVE = 12;
+    static final int ID_IPV4 = 13;
+    static final int ID_IPV6 = 14;
+    static final int ID_TEST = 20;
+    static final int ID_RESET = 21;
+    static final int ID_INFO = 30;
 
     // Telegram's public production addresses, same as the built-in list in tgnet.
     private static final String[] DC_ADDRESSES = {"149.154.175.50", "149.154.167.51", "149.154.175.100", "149.154.167.91", "149.154.171.5"};
@@ -113,6 +116,11 @@ public class NetworkSettingsActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_IPV4, getString(R.string.BrinaFastIpv4)).setChecked(BrinaConfig.fastIpv4Fallback));
         items.add(UItem.asCheck(ID_IPV6, getString(R.string.BrinaPreferIPv6)).setChecked(BrinaConfig.preferIPv6));
         items.add(UItem.asShadow(getString(R.string.BrinaPreferIPv6Info)));
+
+        items.add(UItem.asHeader(getString(R.string.BrinaProxy)));
+        items.add(UItem.asCheck(ID_FASTEST_PROXY, getString(R.string.BrinaFastestProxy)).setChecked(SharedConfig.proxyRotationEnabled));
+        items.add(UItem.asCheck(ID_DIRECT, getString(R.string.BrinaDirectWithoutProxy)).setChecked(BrinaConfig.directWithoutProxy));
+        items.add(UItem.asShadow(getString(R.string.BrinaProxyInfo)));
 
         final int home = ConnectionsManager.getInstance(currentAccount).getCurrentDatacenterId();
         items.add(UItem.asHeader(getString(R.string.BrinaDiagnostics)));
@@ -201,6 +209,16 @@ public class NetworkSettingsActivity extends UniversalFragment {
                 break;
             case ID_KEEP_ALIVE:
                 BrinaConfig.toggle("keepTransfersAlive");
+                break;
+            case ID_FASTEST_PROXY:
+                SharedConfig.proxyRotationEnabled = !SharedConfig.proxyRotationEnabled;
+                SharedConfig.saveConfig();
+                if (SharedConfig.proxyRotationEnabled) {
+                    ProxyRotationController.selectFastest();
+                }
+                break;
+            case ID_DIRECT:
+                BrinaConfig.toggle("directWithoutProxy");
                 break;
             case ID_IPV4:
                 BrinaConfig.toggle("fastIpv4Fallback");

@@ -7,7 +7,6 @@ import org.telegram.tgnet.ConnectionsManager;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 public class ProxyRotationController implements NotificationCenter.NotificationCenterDelegate {
@@ -18,69 +17,118 @@ public class ProxyRotationController implements NotificationCenter.NotificationC
             5, 10, 15, 30, 60
     );
 
-    private boolean isCurrentlyChecking;
-    private Runnable checkProxyAndSwitchRunnable = () -> {
-        isCurrentlyChecking = true;
+    private static final long FRESH_MS = 20_000;
+    private static final long PROBE_LIMIT_MS = 5_000;
+    private static final long GRACE_MS = 600;
+    private static final long RECHECK_MS = 60_000;
+    private static final long CLEARLY_FASTER_MS = 80;
 
-        int currentAccount = UserConfig.selectedAccount;
-        boolean startedCheck = false;
-        for (int i = 0; i < SharedConfig.proxyList.size(); i++) {
-            SharedConfig.ProxyInfo proxyInfo = SharedConfig.proxyList.get(i);
-            if (proxyInfo.checking || SystemClock.elapsedRealtime() - proxyInfo.availableCheckTime < 2 * 60 * 1000) {
-                continue;
-            }
-            startedCheck = true;
-            proxyInfo.checking = true;
-            ConnectionsManager.getInstance(currentAccount).checkProxy(proxyInfo.settings, time -> AndroidUtilities.runOnUIThread(() -> {
-                proxyInfo.availableCheckTime = SystemClock.elapsedRealtime();
-                proxyInfo.checking = false;
-                if (time == -1) {
-                    proxyInfo.available = false;
-                    proxyInfo.ping = 0;
-                } else {
-                    proxyInfo.ping = time;
-                    proxyInfo.available = true;
-                }
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxyCheckDone, proxyInfo);
-            }));
-        }
-
-        if (!startedCheck) {
-            isCurrentlyChecking = false;
-            switchToAvailable();
-        }
-    };
+    private boolean probing;
+    private boolean onlyIfFaster;
+    private boolean direct;
+    private boolean applying;
+    private final Runnable probe = () -> startProbe(false);
+    private final Runnable decide = this::decide;
 
     public static void init() {
         INSTANCE.initInternal();
     }
 
-    @SuppressWarnings("ComparatorCombinators")
-    private void switchToAvailable() {
-        isCurrentlyChecking = false;
+    public static void selectFastest() {
+        INSTANCE.startProbe(true);
+    }
 
-        if (!SharedConfig.proxyRotationEnabled) {
+    private void startProbe(boolean onlyIfFaster) {
+        if (probing || SharedConfig.proxyList.isEmpty()) {
             return;
         }
-
-        List<SharedConfig.ProxyInfo> sortedList = new ArrayList<>(SharedConfig.proxyList);
-        Collections.sort(sortedList, (o1, o2) -> Long.compare(o1.ping, o2.ping));
-        for (SharedConfig.ProxyInfo info : sortedList) {
-            if (info == SharedConfig.currentProxy || info.checking || !info.available) {
+        probing = true;
+        this.onlyIfFaster = onlyIfFaster;
+        for (SharedConfig.ProxyInfo proxy : new ArrayList<>(SharedConfig.proxyList)) {
+            if (proxy.checking || proxy.available && SystemClock.elapsedRealtime() - proxy.availableCheckTime < FRESH_MS) {
                 continue;
             }
-
-            SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
-            editor.putBoolean("proxy_enabled", true);
-            info.settings.toSharedPreferences(editor);
-            editor.apply();
-
-            SharedConfig.currentProxy = info;
-            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
-            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxyChangedByRotation);
-            ConnectionsManager.setProxySettings(true, SharedConfig.currentProxy.settings);
-            break;
+            proxy.checking = true;
+            ConnectionsManager.getInstance(UserConfig.selectedAccount).checkProxy(proxy.settings, time -> AndroidUtilities.runOnUIThread(() -> {
+                proxy.availableCheckTime = SystemClock.elapsedRealtime();
+                proxy.checking = false;
+                proxy.available = time != -1;
+                proxy.ping = time == -1 ? 0 : time;
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxyCheckDone, proxy);
+            }));
         }
+        AndroidUtilities.runOnUIThread(decide, PROBE_LIMIT_MS);
+        onProbeResult();
+    }
+
+    private void onProbeResult() {
+        if (!probing) {
+            return;
+        }
+        boolean waiting = false;
+        for (SharedConfig.ProxyInfo proxy : SharedConfig.proxyList) {
+            waiting |= proxy.checking;
+        }
+        if (!waiting || fastest() != null) {
+            AndroidUtilities.cancelRunOnUIThread(decide);
+            AndroidUtilities.runOnUIThread(decide, waiting ? GRACE_MS : 0);
+        }
+    }
+
+    private static SharedConfig.ProxyInfo fastest() {
+        SharedConfig.ProxyInfo best = null;
+        for (SharedConfig.ProxyInfo proxy : SharedConfig.proxyList) {
+            if (proxy.available && !proxy.checking && (best == null || proxy.ping < best.ping)) {
+                best = proxy;
+            }
+        }
+        return best;
+    }
+
+    private void decide() {
+        AndroidUtilities.cancelRunOnUIThread(decide);
+        probing = false;
+        if (!SharedConfig.isProxyEnabled() || !SharedConfig.proxyRotationEnabled && !BrinaConfig.directWithoutProxy) {
+            return;
+        }
+        final SharedConfig.ProxyInfo current = SharedConfig.currentProxy;
+        final SharedConfig.ProxyInfo best = SharedConfig.proxyRotationEnabled ? fastest() : current != null && current.available ? current : null;
+        if (best == null) {
+            if (!onlyIfFaster && BrinaConfig.directWithoutProxy) {
+                direct = true;
+                ConnectionsManager.setProxySettings(false, null);
+            }
+            if (!onlyIfFaster) {
+                schedule(RECHECK_MS);
+            }
+            return;
+        }
+        if (best == current && !direct) {
+            return;
+        }
+        if (onlyIfFaster && current != null && current.available && current.ping - best.ping < CLEARLY_FASTER_MS) {
+            return;
+        }
+        use(best);
+    }
+
+    private void use(SharedConfig.ProxyInfo proxy) {
+        final SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
+        editor.putBoolean("proxy_enabled", true);
+        proxy.settings.toSharedPreferences(editor);
+        editor.apply();
+        direct = false;
+        SharedConfig.currentProxy = proxy;
+        applying = true;
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxyChangedByRotation);
+        applying = false;
+        ConnectionsManager.setProxySettings(true, proxy.settings);
+    }
+
+    private void schedule(long delay) {
+        AndroidUtilities.cancelRunOnUIThread(probe);
+        AndroidUtilities.runOnUIThread(probe, delay);
     }
 
     private void initInternal() {
@@ -94,26 +142,20 @@ public class ProxyRotationController implements NotificationCenter.NotificationC
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.proxyCheckDone) {
-            if (!SharedConfig.isProxyEnabled() || !SharedConfig.proxyRotationEnabled || SharedConfig.proxyList.size() <= 1 || !isCurrentlyChecking) {
-                return;
-            }
-
-            switchToAvailable();
+            onProbeResult();
         } else if (id == NotificationCenter.proxySettingsChanged) {
-            AndroidUtilities.cancelRunOnUIThread(checkProxyAndSwitchRunnable);
+            if (!applying) {
+                direct = false;
+            }
+            AndroidUtilities.cancelRunOnUIThread(probe);
         } else if (id == NotificationCenter.didUpdateConnectionState && account == UserConfig.selectedAccount) {
-            if (!SharedConfig.isProxyEnabled() && !SharedConfig.proxyRotationEnabled || SharedConfig.proxyList.size() <= 1) {
+            if (direct || !SharedConfig.isProxyEnabled() || !SharedConfig.proxyRotationEnabled && !BrinaConfig.directWithoutProxy) {
                 return;
             }
-
-            int state = ConnectionsManager.getInstance(account).getConnectionState();
-
-            if (state == ConnectionsManager.ConnectionStateConnectingToProxy) {
-                if (!isCurrentlyChecking) {
-                    AndroidUtilities.runOnUIThread(checkProxyAndSwitchRunnable, ROTATION_TIMEOUTS.get(SharedConfig.proxyRotationTimeout) * 1000L);
-                }
+            if (ConnectionsManager.getInstance(account).getConnectionState() == ConnectionsManager.ConnectionStateConnectingToProxy) {
+                schedule(ROTATION_TIMEOUTS.get(SharedConfig.proxyRotationTimeout) * 1000L);
             } else {
-                AndroidUtilities.cancelRunOnUIThread(checkProxyAndSwitchRunnable);
+                AndroidUtilities.cancelRunOnUIThread(probe);
             }
         }
     }
