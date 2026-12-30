@@ -456,6 +456,12 @@ public class SeekBarView extends FrameLayout {
         }
         int y = (getMeasuredHeight() - thumbSize) / 2;
         innerPaint1.setColor(getThemedColor(Theme.key_player_progressBackground));
+        if (comet != null && !twoSided && minProgress < 0 && timestamps == null) {
+            final float inset = selectorWidth / 2f;
+            comet.draw(canvas, inset, getMeasuredWidth() - inset, inset + bufferedProgress * (getMeasuredWidth() - selectorWidth), inset + thumbX,
+                getMeasuredHeight() / 2f, pillPressed.set(pressed ? 1f : 0f), innerPaint1.getColor(), getThemedColor(Theme.key_player_progressCachedBackground), getThemedColor(Theme.key_player_progress));
+            return;
+        }
 
         float centerY = getMeasuredHeight() / 2f;
         float left = selectorWidth / 2f, right = getMeasuredWidth() - selectorWidth / 2;
@@ -542,6 +548,14 @@ public class SeekBarView extends FrameLayout {
         if (needInvalidate) {
             postInvalidateOnAnimation();
         }
+    }
+
+    private CometTrail comet;
+
+    /** Draws the played part as a tail that brightens towards a glowing head. */
+    public void setCometStyle() {
+        comet = new CometTrail();
+        invalidate();
     }
 
     public void setPillStyle() {

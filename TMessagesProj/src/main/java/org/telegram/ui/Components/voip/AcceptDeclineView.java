@@ -2,6 +2,7 @@ package org.telegram.ui.Components.voip;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -158,6 +159,9 @@ public class AcceptDeclineView extends View {
         if (!isEnabled()) {
             return false;
         }
+        if (slides()) {
+            return slider.onTouch(event, listener);
+        }
         switch (event.getAction()) {
             case MotionEvent.ACTION_DOWN:
                 startX = event.getX();
@@ -236,8 +240,28 @@ public class AcceptDeclineView extends View {
         return false;
     }
 
+    private AnswerSlider slider;
+
+    private boolean slides() {
+        if (!BrinaConfig.swipeToAnswer || retryMod) {
+            return false;
+        }
+        if (slider == null) {
+            slider = new AnswerSlider(this, ContextCompat.getDrawable(getContext(), R.drawable.calls_decline).mutate(),
+                LocaleController.getString(R.string.AcceptCall), LocaleController.getString(R.string.DeclineCall));
+        }
+        return true;
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
+        if (slides()) {
+            final int half = buttonWidth / 2, cx = getWidth() / 2, cy = getHeight() / 2;
+            acceptRect.set(cx - half, cy - half * 3, cx + half, cy - half);
+            declineRect.set(cx - half, cy + half, cx + half, cy + half * 3);
+            slider.draw(canvas);
+            return;
+        }
         if (!retryMod) {
             if (expandSmallRadius) {
                 smallRadius += dp(2) * 0.04f;

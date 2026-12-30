@@ -5,6 +5,7 @@ import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_ACCOUNTS;
 
+import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.Haptics;
 import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
@@ -211,6 +212,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private static final int DOCK_GUTTER = 20;
+    private static final int COMPOSE_SIZE = 68, COMPOSE_INSET = 5, COMPOSE_GAP = 10, COMPOSE_FOLD_SHIFT = 10;
+    private FragmentFloatingButton composeButton;
 
     class DockHostLayout extends FrameLayout implements NestedScrollingParent3 {
         DockHostLayout(Context context) {
@@ -352,7 +355,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setClipChildren(false);
         tabsView.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4));
         tabsView.setMaxWidth(dp(500 + DialogsActivity.MAIN_TABS_MARGIN * 2));
-        tabsView.setOnFoldChanged(() -> tabsViewWrapper.setClickable(!tabsView.isFolded()));
+        tabsView.setOnFoldChanged(() -> {
+            tabsViewWrapper.setClickable(!tabsView.isFolded());
+            composeButton.animate().translationY(tabsView.isFolded() ? dp(COMPOSE_FOLD_SHIFT) : 0).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).setDuration(420).start();
+        });
 
         tabs = new GlassTabView[5];
         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
@@ -428,7 +434,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         tabsViewWrapper = new FrameLayout(context);
         tabsViewWrapper.setOnClickListener(v -> {});
-        tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, DOCK_GUTTER - DialogsActivity.MAIN_TABS_MARGIN, 0, DOCK_GUTTER - DialogsActivity.MAIN_TABS_MARGIN, 0));
+        tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.LEFT, DOCK_GUTTER - DialogsActivity.MAIN_TABS_MARGIN, 0, DOCK_GUTTER + COMPOSE_SIZE - COMPOSE_INSET * 2 + COMPOSE_GAP - DialogsActivity.MAIN_TABS_MARGIN, 0));
+        composeButton = new FragmentFloatingButton(context, resourceProvider);
+        composeButton.setGlassBackground(iBlur3FactoryGlass.create(composeButton, BlurredBackgroundProviderImpl.mainTabs(resourceProvider)), COMPOSE_SIZE);
+        composeButton.setImageResource(R.drawable.brina_input_plus);
+        composeButton.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
+        composeButton.setOnClickListener(v -> openCompose(false));
+        composeButton.setOnLongClickListener(v -> {
+            openCompose(true);
+            return true;
+        });
+        tabsViewWrapper.addView(composeButton, LayoutHelper.createFrame(COMPOSE_SIZE, COMPOSE_SIZE, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, DOCK_GUTTER - COMPOSE_INSET, (DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS - COMPOSE_SIZE) / 2));
         tabsViewWrapper.setClipToPadding(false);
         tabsViewWrapper.setClipChildren(false);
         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
@@ -635,6 +651,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             final float baseline = centerY - (fontMetrics.ascent + fontMetrics.descent) / 2f;
             canvas.drawText(count, left + (counterWidth - textPaint.measureText(count)) / 2f, baseline, textPaint);
         }
+    }
+
+    private void openCompose(boolean longPress) {
+        if (dialogsActivity == null) {
+            prepareDialogsActivity(null);
+        }
+        dialogsActivity.compose(longPress);
     }
 
     private void setLongPress(int index, View.OnLongClickListener standard) {
@@ -1172,6 +1195,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setEnabled(factor > 1);
         tabsView.setAlpha(factor);
         tabsView.setVisibility(factor > 0 ? View.VISIBLE : View.GONE);
+        FragmentFloatingButton.setAnimatedVisibility(composeButton, factor);
+        composeButton.setEnabled(factor > 0.5f);
     }
 
     private void checkUi_callTabVisible(boolean callTabsVisible, boolean animated) {
@@ -1314,6 +1339,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
         if (tabsView != null) {
             tabsView.invalidate();
+        }
+        if (composeButton != null) {
+            composeButton.updateColors();
         }
         if (tabs != null) {
             for (GlassTabView tabView : tabs) {

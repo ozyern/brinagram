@@ -32,6 +32,7 @@ final class BrinaSettingsIndex {
         {BrinaSettingsActivity.ID_NOISE, R.string.BrinaVoiceNoise},
         {BrinaSettingsActivity.ID_FILE_NAMES, R.string.BrinaKeepFileNames},
         {BrinaSettingsActivity.ID_ASK_BEFORE_CALL, R.string.BrinaAskBeforeCall},
+        {BrinaSettingsActivity.ID_SWIPE_TO_ANSWER, R.string.BrinaSwipeToAnswer},
         {BrinaSettingsActivity.ID_PREVIEW_POPUPS, R.string.BrinaPreviewTitle},
         {BrinaSettingsActivity.ID_REPLAY_SETUP, R.string.BrinaSetupReplay},
     };

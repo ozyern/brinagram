@@ -3495,7 +3495,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
-        if (isComposeInHeader()) {
+        if (isComposeInHeader() && !hasMainTabs) {
             composeItem = menu.addItem(COMPOSE_ITEM, R.drawable.menu_rewrite);
             composeItem.setContentDescription(getString(R.string.NewMessageTitle));
             composeItem.setOnClickListener(v -> floatingButton3.performClick());
@@ -8920,6 +8920,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private boolean isComposeInHeader() {
         return initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0 && communityId == 0 && !inPreviewMode;
+    }
+
+    void compose(boolean longPress) {
+        if (floatingButton3 == null) {
+            openWriteContacts();
+        } else if (longPress) {
+            floatingButton3.performLongClick();
+        } else {
+            floatingButton3.performClick();
+        }
     }
 
     private void updateFloatingButtonVisibility(boolean animated) {

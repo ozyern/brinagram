@@ -5828,6 +5828,7 @@
     <string name="BrinaFastestProxy">Switch to the fastest proxy</string>
     <string name="BrinaDirectWithoutProxy">Connect directly if no proxy works</string>
     <string name="BrinaProxyInfo">A direct connection shows your real address to your network. Brinagram returns to the proxy as soon as one answers.</string>
+    <string name="BrinaSwipeToAnswer">Answer calls with one swipe</string>
     <string name="BrinaReturnToMessage">Return to message</string>
     <string name="BrinaCodeBlock">Code block</string>
     <string name="BrinaEditText">Edit text</string>

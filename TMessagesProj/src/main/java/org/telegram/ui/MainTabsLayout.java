@@ -456,6 +456,18 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 if (Math.abs(x - downX) > slop) {
                     AndroidUtilities.cancelRunOnUIThread(longPress);
                 }
+                if (!onSlot && Math.abs(x - downX) > slop) {
+                    onSlot = true;
+                    glideId++;
+                    tugSpring.cancel();
+                    tugRaw = 0f;
+                    lastTouchX = x;
+                    final float at = Math.max(0f, Math.min(lastIndex(), (x - getPaddingLeft()) / tabWidth - 0.5f));
+                    tickedIndex = Math.round(at);
+                    moveTo(at, true);
+                    swell();
+                    tick();
+                }
                 if (onSlot) {
                     final float dx = x - lastTouchX;
                     lastTouchX = x;

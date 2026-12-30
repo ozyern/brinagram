@@ -35,8 +35,8 @@ float2 gradSdRoundedRect(float2 p, float2 halfSize, float r) {
 
 half4 settle(half4 c) {
     float l = dot(float3(c.rgb), float3(0.2126, 0.7152, 0.0722));
-    if (legibility >= 0.0) return half4(c.rgb * half(1.0 - legibility * smoothstep(0.3, 0.9, l)), c.a);
-    return half4(mix(c.rgb, half3(c.a), half(-legibility * (1.0 - smoothstep(0.15, 0.75, l)))), c.a);
+    if (legibility >= 0.0) return half4(c.rgb * half(1.0 - legibility * smoothstep(0.1, 0.95, l)), c.a);
+    return half4(mix(c.rgb, half3(c.a), half(-legibility * (1.0 - smoothstep(0.0, 0.9, l)))), c.a);
 }
 
 half4 main(float2 coord) {
@@ -71,8 +71,11 @@ half4 main(float2 coord) {
     if (rim.a > 0.0) {
         float side = dot(grad, float2(0.7071, 0.7071));
         float facing = rim_shape.y > 0.0 ? pow(abs(side), rim_shape.y) * (side < 0.0 ? 1.0 : 0.7) : 1.0;
-        c.rgb *= half(1.0 - 0.07 * max(side, 0.0) * (1.0 - smoothstep(0.0, rim_shape.x * 6.0, inside)));
-        float line = 1.0 - smoothstep(rim_shape.x * 0.4, rim_shape.x * 1.6, inside);
+        float outer = 1.0 - smoothstep(0.0, rim_shape.x * 1.4, inside);
+        float inner = 1.0 - smoothstep(0.0, rim_shape.x * 7.0, inside);
+        c.rgb *= half(1.0 - 0.10 * outer - 0.07 * max(side, 0.0) * inner);
+        float at_line = (inside - rim_shape.x * 1.3) / (rim_shape.x * 0.9);
+        float line = rim_shape.y > 0.0 ? exp(-at_line * at_line) : 1.0 - smoothstep(rim_shape.x * 0.4, rim_shape.x * 1.6, inside);
         half a = half(rim.a * facing * line);
         c = half4(mix(c.rgb, half3(rim.rgb), a), max(c.a, a));
     }

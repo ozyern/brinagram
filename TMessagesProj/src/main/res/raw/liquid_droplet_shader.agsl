@@ -54,11 +54,14 @@ float ground() {
 
 half3 settle(half3 c) {
     float l = ground();
+    float own = luma(c);
     if (dark > 0.5) {
-        float pull = legibility.x * smoothstep(0.55, 0.95, l);
+        l = max(l, own);
+        float pull = legibility.x * smoothstep(0.2, 0.95, l);
         return c * half(gain * (1.0 - clamp(legibility.y + pull, 0.0, 0.92)));
     }
-    float lift = clamp(legibility.y + legibility.x * (1.0 - smoothstep(0.25, 0.9, l)), 0.0, 0.92);
+    l = min(l, own);
+    float lift = clamp(legibility.y + legibility.x * (1.0 - smoothstep(0.0, 0.9, l)), 0.0, 0.92);
     return mix(c, half3(0.985), half(lift));
 }
 

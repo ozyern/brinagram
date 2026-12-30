@@ -568,11 +568,16 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 final Bitmap b = imageReceiver.getBitmap();
                 final int padding = (b != null && imageReceiver.hasImageLoaded() || imageReceiver.hasBitmapImage()) ? AndroidUtilities.dp(64) : 0;
                 setCustomPaddingRight(padding, true);
+                updateCoverBackdrop(b);
                 if (blurredView.getTag() != null) {
                     bigAlbumConver.setImageBitmap(b);
                 }
             }
         };
+        coverBackdrop = new ImageView(context);
+        coverBackdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        coverBackdrop.setAlpha(0f);
+        playerLayout.addView(coverBackdrop, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         playerLayout.addView(coverContainer, LayoutHelper.createFrame(44, 44, Gravity.TOP | Gravity.RIGHT, 0, 20, 20, 0));
 
         titleTextView = new ClippingTextViewSwitcher(context) {
@@ -635,6 +640,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             }
         };
         seekBarView.setLineWidth(4);
+        seekBarView.setCometStyle();
         seekBarView.setDelegate(new SeekBarView.SeekBarViewDelegate() {
             @Override
             public void onSeekBarDrag(boolean stop, float progress) {
@@ -954,7 +960,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         prevButton.setLayerColor("Triangle 3", iconColor);
         prevButton.setLayerColor("Triangle 4", iconColor);
         prevButton.setLayerColor("Rectangle 4", iconColor);
-        prevButton.setBackgroundDrawable(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(22)));
+        prevButton.setBackground(roundControl(48, 0.07f));
+        ScaleStateListAnimator.apply(prevButton, 0.08f, 1.5f);
         bottomView.addView(prevButton, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.TOP));
         prevButton.setContentDescription(LocaleController.getString(R.string.AccDescrPrevious));
 
@@ -963,7 +970,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         playButton.setImageDrawable(playPauseDrawable = new PlayPauseDrawable(28));
         playPauseDrawable.setPause(!MediaController.getInstance().isMessagePaused(), false);
         playButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_player_button), PorterDuff.Mode.MULTIPLY));
-        playButton.setBackgroundDrawable(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(24)));
+        playButton.setBackground(roundControl(48, 0.14f));
+        ScaleStateListAnimator.apply(playButton, 0.08f, 1.5f);
         bottomView.addView(playButton, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.TOP));
         playButton.setOnClickListener(v -> {
             if (MediaController.getInstance().isDownloadingCurrentMessage()) {
@@ -1074,7 +1082,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         nextButton.setLayerColor("Triangle 4", iconColor);
         nextButton.setLayerColor("Rectangle 4", iconColor);
         nextButton.setRotation(180f);
-        nextButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(22)));
+        nextButton.setBackground(roundControl(48, 0.07f));
+        ScaleStateListAnimator.apply(nextButton, 0.08f, 1.5f);
         bottomView.addView(nextButton, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.TOP));
         nextButton.setContentDescription(LocaleController.getString(R.string.Next));
 
@@ -2317,6 +2326,34 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 preloadNeighboringThumbs();
             }
         }
+    }
+
+    private ImageView coverBackdrop;
+    private Bitmap backdropSource;
+
+    private android.graphics.drawable.Drawable roundControl(int sizeDp, float strength) {
+        final int color = getThemedColor(Theme.key_player_button);
+        return Theme.createSimpleSelectorCircleDrawable(dp(sizeDp), Theme.multAlpha(color, strength), Theme.multAlpha(color, strength + 0.08f));
+    }
+
+    private void updateCoverBackdrop(Bitmap cover) {
+        if (coverBackdrop == null || cover == backdropSource) {
+            return;
+        }
+        backdropSource = cover;
+        if (cover == null || cover.isRecycled()) {
+            coverBackdrop.animate().alpha(0f).setDuration(220).start();
+            return;
+        }
+        final Bitmap small = Bitmap.createBitmap(48, 24, Bitmap.Config.ARGB_8888);
+        final Canvas canvas = new Canvas(small);
+        final int side = Math.min(cover.getWidth(), cover.getHeight() * 2);
+        final int x = (cover.getWidth() - side) / 2, y = (cover.getHeight() - side / 2) / 2;
+        canvas.drawBitmap(cover, new android.graphics.Rect(x, y, x + side, y + side / 2), new android.graphics.Rect(0, 0, 48, 24), new Paint(Paint.FILTER_BITMAP_FLAG));
+        Utilities.stackBlurBitmap(small, 7);
+        canvas.drawColor(Theme.multAlpha(getThemedColor(Theme.key_player_background), 0.72f));
+        coverBackdrop.setImageBitmap(small);
+        coverBackdrop.animate().alpha(1f).setDuration(320).start();
     }
 
     private void updateCover(MessageObject messageObject, boolean animated) {

@@ -141,7 +141,7 @@ public class GlassSettingsActivity extends UniversalFragment {
         title.setText(getString(R.string.BrinaGlassIntensity));
         title.setContentDescription(getString(R.string.BrinaGlassTitle));
         final TextView value = label(context, 15, Theme.key_windowBackgroundWhiteGrayText);
-        value.setText(GlassConfig.intensity == GlassConfig.DEFAULT_INTENSITY ? getString(R.string.BrinaGlassBalanced) : percent(GlassConfig.intensity));
+        value.setText(GlassConfig.intensity == GlassConfig.DEFAULT_INTENSITY ? getString(R.string.BrinaGlassBalanced) : percent(GlassConfig.clarity()));
         top.addView(title, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
         top.addView(value, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
         layout.addView(top, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -149,14 +149,14 @@ public class GlassSettingsActivity extends UniversalFragment {
         final SeekBarView slider = new SeekBarView(context);
         slider.setReportChanges(true);
         slider.setPillStyle();
-        slider.setProgress(GlassConfig.intensity);
+        slider.setProgress(GlassConfig.clarity());
         slider.setDelegate((stop, progress) -> {
-            final boolean atDefault = Math.abs(progress - GlassConfig.DEFAULT_INTENSITY) < DETENT;
-            final float next = atDefault ? GlassConfig.DEFAULT_INTENSITY : progress;
-            if (atDefault && GlassConfig.intensity != next) {
+            final boolean atDefault = Math.abs(progress - 0.5f) < DETENT;
+            final float next = atDefault ? 0.5f : progress;
+            if (atDefault && GlassConfig.intensity != GlassConfig.DEFAULT_INTENSITY) {
                 Haptics.tick(slider);
             }
-            GlassConfig.intensity = next;
+            GlassConfig.setClarity(next);
             value.setText(atDefault ? getString(R.string.BrinaGlassBalanced) : percent(next));
             refresh(stop);
         });

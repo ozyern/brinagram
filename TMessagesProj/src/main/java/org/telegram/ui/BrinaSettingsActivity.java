@@ -49,6 +49,8 @@ public class BrinaSettingsActivity extends UniversalFragment {
     static final int ID_AVATARS = 21;
     static final int ID_DOCK_FOLDS = 22;
     static final int ID_DECLUTTER = 23;
+    static final int ID_SWIPE_TO_ANSWER = 24;
+    static final int ID_MOTION = 25;
 
     private LookPreviewView preview;
     private View avatarCorners;
@@ -113,6 +115,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
 
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsCalls)));
         items.add(UItem.asCheck(ID_ASK_BEFORE_CALL, getString(R.string.BrinaAskBeforeCall)).setChecked(BrinaConfig.askBeforeCall));
+        items.add(UItem.asCheck(ID_SWIPE_TO_ANSWER, getString(R.string.BrinaSwipeToAnswer)).setChecked(BrinaConfig.swipeToAnswer));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsConnection)));
@@ -158,6 +161,9 @@ public class BrinaSettingsActivity extends UniversalFragment {
                 break;
             case ID_NOISE:
                 setNoiseReduced(!isNoiseReduced());
+                break;
+            case ID_SWIPE_TO_ANSWER:
+                BrinaConfig.toggle("swipeToAnswer");
                 break;
             case ID_ASK_BEFORE_CALL:
                 BrinaConfig.toggle("askBeforeCall");

@@ -161,6 +161,7 @@ public final class GlassConfig {
     }
 
     public static final class Curve {
+        public float legibility;
         public float blurScale, tintScale, refractionScale, rimScale, tintDepth;
     }
 
@@ -173,6 +174,7 @@ public final class GlassConfig {
             final float t = clamp(intensity, 0f, 1f);
             if (t <= DEFAULT_INTENSITY) {
                 final float u = t / DEFAULT_INTENSITY;
+                curve.legibility = mix(0.56f, 0.7f, u);
                 curve.blurScale = u;
                 curve.tintScale = mix(0.35f, 1f, u);
                 curve.refractionScale = mix(1.25f, 1f, u);
@@ -180,6 +182,7 @@ public final class GlassConfig {
                 curve.tintDepth = 0f;
             } else {
                 final float v = (t - DEFAULT_INTENSITY) / (1f - DEFAULT_INTENSITY);
+                curve.legibility = mix(0.7f, 0.78f, v);
                 curve.blurScale = 1f + 6f * v * v;
                 curve.tintScale = mix(1f, 1.7f, v);
                 curve.refractionScale = mix(1f, 0.85f, v);
@@ -188,6 +191,17 @@ public final class GlassConfig {
             }
         }
         return curve;
+    }
+
+    /** Slider position: 0 is clear, the middle is the default, 1 is frosted. */
+    public static float clarity() {
+        final float t = clamp(intensity, 0f, 1f);
+        return t <= DEFAULT_INTENSITY ? t / DEFAULT_INTENSITY * 0.5f : 0.5f + (t - DEFAULT_INTENSITY) / (1f - DEFAULT_INTENSITY) * 0.5f;
+    }
+
+    public static void setClarity(float position) {
+        final float t = clamp(position, 0f, 1f);
+        intensity = t <= 0.5f ? t * 2f * DEFAULT_INTENSITY : mix(DEFAULT_INTENSITY, 1f, t * 2f - 1f);
     }
 
     private static final float MAX_BLUR_DP = 30f;
@@ -297,7 +311,7 @@ public final class GlassConfig {
         o.dispersion = chromaticAberration ? 0.18f : 0.06f;
         o.rimAlpha = clamp(0.42f * rimRatio(), 0f, 1f);
         o.innerShade = 0.10f;
-        o.legibility = 0.34f;
+        o.legibility = Math.max(0f, c.legibility - 0.14f);
         o.shade = Math.min(0.16f * surfaceOpacity / DEFAULT_SURFACE_OPACITY * c.tintScale, MAX_TINT_ALPHA);
         o.shadowAlpha = 0.28f;
         o.glow = dark && glare ? 0.7f : 0f;

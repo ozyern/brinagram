@@ -35,7 +35,7 @@ public class LiquidGlassEffect {
             o.lensAmount = GlassConfig.lensAmountPx() * fit;
             o.depth = GlassConfig.depthEffect;
             o.dispersion = GlassConfig.chromaticAberration ? 1f : 0f;
-            o.legibility = dark ? 0.5f : -0.5f;
+            o.legibility = dark ? GlassConfig.curve().legibility : -GlassConfig.curve().legibility;
             o.film = GlassConfig.barTint(dark);
             o.rim = GlassConfig.barRim(dark);
             o.rimWidth = AndroidUtilities.dpf2(0.8f);

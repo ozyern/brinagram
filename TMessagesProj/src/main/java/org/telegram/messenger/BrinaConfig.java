@@ -49,6 +49,7 @@ public final class BrinaConfig {
     public static boolean hideBotOpen;
     public static boolean closeBrowserOnDrag;
     public static boolean expandQuotes;
+    public static boolean swipeToAnswer;
 
     public static final int DOCK_TABS = 4;
     private static final int[] dockGestures = new int[DOCK_TABS * 2];
@@ -102,6 +103,7 @@ public final class BrinaConfig {
             hideBotOpen = p.getBoolean("hideBotOpen", false);
             closeBrowserOnDrag = p.getBoolean("closeBrowserOnDrag", false);
             expandQuotes = p.getBoolean("expandQuotes", false);
+            swipeToAnswer = p.getBoolean("swipeToAnswer", false);
             for (int i = 0; i < dockGestures.length; i++) {
                 dockGestures[i] = p.getInt("dockGesture" + i, 0);
             }
@@ -144,6 +146,7 @@ public final class BrinaConfig {
             case "hideBotOpen": value = hideBotOpen = !hideBotOpen; break;
             case "closeBrowserOnDrag": value = closeBrowserOnDrag = !closeBrowserOnDrag; break;
             case "expandQuotes": value = expandQuotes = !expandQuotes; break;
+            case "swipeToAnswer": value = swipeToAnswer = !swipeToAnswer; break;
             case "preferIPv6": value = preferIPv6 = !preferIPv6; break;
             default: throw new IllegalArgumentException("Unknown setting " + key);
         }
@@ -182,6 +185,7 @@ public final class BrinaConfig {
             case "hideBotOpen": return hideBotOpen;
             case "closeBrowserOnDrag": return closeBrowserOnDrag;
             case "expandQuotes": return expandQuotes;
+            case "swipeToAnswer": return swipeToAnswer;
             case "cleanLinks": return cleanLinks;
             case "keepFileNames": return keepFileNames;
             case "preferIPv6": return preferIPv6;
