@@ -50,6 +50,12 @@ public final class BrinaConfig {
     public static boolean closeBrowserOnDrag;
     public static boolean expandQuotes;
     public static boolean swipeToAnswer;
+    public static int motionSpeed = 1;
+
+    public static void setMotionSpeed(int preset) {
+        motionSpeed = preset;
+        prefs().edit().putInt("motionSpeed", preset).apply();
+    }
 
     public static final int DOCK_TABS = 4;
     private static final int[] dockGestures = new int[DOCK_TABS * 2];
@@ -104,6 +110,7 @@ public final class BrinaConfig {
             closeBrowserOnDrag = p.getBoolean("closeBrowserOnDrag", false);
             expandQuotes = p.getBoolean("expandQuotes", false);
             swipeToAnswer = p.getBoolean("swipeToAnswer", false);
+            motionSpeed = p.getInt("motionSpeed", 1);
             for (int i = 0; i < dockGestures.length; i++) {
                 dockGestures[i] = p.getInt("dockGesture" + i, 0);
             }

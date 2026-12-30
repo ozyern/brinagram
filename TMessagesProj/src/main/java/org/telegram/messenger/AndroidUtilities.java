@@ -259,6 +259,12 @@ public class AndroidUtilities {
     public static ThreadLocal<byte[]> readBufferLocal = new ThreadLocal<>();
     public static ThreadLocal<byte[]> bufferLocal = new ThreadLocal<>();
 
+    /** The bundled monospace font, because some systems replace their own with the regular one. */
+    public static Typeface mono() {
+        final Typeface mono = getTypeface(TYPEFACE_ROBOTO_MONO);
+        return mono == null ? Typeface.MONOSPACE : mono;
+    }
+
     public static Typeface bold() {
         if (mediumTypeface == null) {
             if (SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

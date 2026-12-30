@@ -95,6 +95,8 @@ public class BrinaSettingsActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_HAPTICS, getString(R.string.BrinaHaptics)).setChecked(BrinaConfig.haptics));
         items.add(UItem.asShadow(getString(R.string.BrinaLiquidGlassInfo)));
 
+        items.add(UItem.asButton(ID_MOTION, getString(R.string.BrinaMotionTitle)));
+        items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsChats)));
         items.add(UItem.asButton(ID_DECLUTTER, getString(R.string.BrinaDeclutterTitle)));
         items.add(UItem.asCheck(ID_PLAIN_CHAT_BACKGROUND, getString(R.string.BrinaPlainChatBackground)).setChecked(BrinaConfig.plainChatBackground));
@@ -140,6 +142,9 @@ public class BrinaSettingsActivity extends UniversalFragment {
                 return;
             case ID_PREVIEW_POPUPS:
                 presentFragment(new PopupPreviewActivity());
+                return;
+            case ID_MOTION:
+                presentFragment(new MotionSettingsActivity());
                 return;
             case ID_DECLUTTER:
                 presentFragment(new ChatDeclutterActivity());

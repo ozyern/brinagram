@@ -10,6 +10,7 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -210,8 +211,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     private int touchSlop;
     private boolean useFastDismiss;
-    public int openDuration = 400;
-    public Interpolator openInterpolator = CubicBezierInterpolator.EASE_OUT_QUINT;
+    public int openDuration = (int) MotionTokens.SHEET.duration();
+    public Interpolator openInterpolator = MotionTokens.SHEET.interpolator();
 
     private TextView titleView;
 
@@ -402,8 +403,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                     ObjectAnimator.ofFloat(containerView, "translationY", 0),
                     invalidateContainer
                 );
-                currentAnimation.setDuration((int) (250 * (Math.max(0, translationY) / AndroidUtilities.getPixelsInCM(0.8f, false))));
-                currentAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                MotionTokens.SHEET.applyTo(currentAnimation);
                 currentAnimation.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -1899,8 +1899,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 anim,
                 ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, 0)
         );
-        currentSheetAnimation.setDuration(cellType == Builder.CELL_TYPE_CALL ? 330 : 180);
-        currentSheetAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+        currentSheetAnimation.setDuration(cellType == Builder.CELL_TYPE_CALL ? 330 : MotionTokens.EXIT.duration());
+        currentSheetAnimation.setInterpolator(MotionTokens.EXIT.interpolator());
         currentSheetAnimation.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -2061,8 +2061,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                     currentSheetAnimation.setDuration(200);
                     currentSheetAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
                 } else {
-                    currentSheetAnimation.setDuration(duration = 250);
-                    currentSheetAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+                    currentSheetAnimation.setDuration(duration = (int) MotionTokens.EXIT.duration());
+                    currentSheetAnimation.setInterpolator(MotionTokens.EXIT.interpolator());
                 }
                 currentSheetAnimation.addListener(new AnimatorListenerAdapter() {
                     @Override

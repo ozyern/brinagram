@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
@@ -265,8 +266,7 @@ public class Switch extends View {
 
     private void animateToCheckedState(boolean newCheckedState) {
         checkAnimator = ObjectAnimator.ofFloat(this, "progress", newCheckedState ? 1 : 0);
-        checkAnimator.setDuration(280);
-        checkAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        MotionTokens.MICRO.applyTo(checkAnimator);
         checkAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -278,7 +278,7 @@ public class Switch extends View {
 
     private void animateIcon(boolean newCheckedState) {
         iconAnimator = ObjectAnimator.ofFloat(this, "iconProgress", newCheckedState ? 1 : 0);
-        iconAnimator.setDuration(200);
+        MotionTokens.MICRO.applyTo(iconAnimator);
         iconAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {

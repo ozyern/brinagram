@@ -13,6 +13,9 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.Utilities.clamp01;
 
+import android.view.Choreographer;
+import org.telegram.ui.Brinagram.motion.ParallelTransitionCoordinator;
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -624,7 +627,6 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     private AnimatorSet currentAnimation;
     private DecelerateInterpolator decelerateInterpolator = new DecelerateInterpolator(1.5f);
-    private static final CubicBezierInterpolator PAGE_SLIDE_INTERPOLATOR = new CubicBezierInterpolator(0.32, 0.72, 0.0, 1.0);
     private static final float PAGE_PARALLAX = 0.28f;
     private OvershootInterpolator overshootInterpolator = new OvershootInterpolator(1.02f);
     private AccelerateDecelerateInterpolator accelerateDecelerateInterpolator = new AccelerateDecelerateInterpolator();
@@ -1052,6 +1054,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
+        if (isClosingPage() && pageMotion.value() > 0.6f && ev.getX() < getWidth() * pageMotion.value()) {
+            return false;
+        }
         return animationInProgress || checkTransitionAnimation() || onTouchEvent(ev);
     }
 
@@ -1501,6 +1506,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         float velX = velocityTracker.getXVelocity();
                         float velY = velocityTracker.getYVelocity();
                         final boolean backAnimation = (newBackTransitions() ? x < dp(56) / 2 || velX < -1000 : x < containerView.getMeasuredWidth() / 3.0f) && (velX < 3500 || Math.abs(velX) < Math.abs(velY));
+                        releaseVelocity = velX;
                         animateBackEndAnimation(backAnimation);
                     } else {
                         maybeStartTracking = false;
@@ -1608,6 +1614,20 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     private boolean backAnimatorIsBack;
     private AnimatorSet backAnimator;
+    private float releaseVelocity;
+
+    private Animator settlePage(float to) {
+        final float from = containerView.getTranslationX(), velocity = releaseVelocity;
+        releaseVelocity = 0f;
+        final ValueAnimator settle = MotionTokens.NAVIGATION.release(from, to, velocity);
+        settle.addUpdateListener(a -> {
+            final float x = Math.max(0f, (float) a.getAnimatedValue());
+            containerView.setTranslationX(x);
+            setInnerTranslationX(Math.min(x, containerView.getMeasuredWidth()));
+        });
+        return settle;
+    }
+
     private void animateBackEndAnimation(boolean backAnimation) {
         final BaseFragment currentFragment = !fragmentsStack.isEmpty() ? fragmentsStack.get(fragmentsStack.size() - 1) : null;
         if (currentFragment == null) return;
@@ -1619,27 +1639,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
         if (!backAnimation) {
             distToMove = Math.abs(containerView.getMeasuredWidth() - x);
-            int duration = Math.max((int) (200.0f / containerView.getMeasuredWidth() * distToMove), newBackTransitions() ? 380 : 50);
             if (!overrideTransition) {
-                animatorSet.playTogether(
-                    ObjectAnimator.ofFloat(containerView, View.TRANSLATION_X, (containerView.getMeasuredWidth() + (predictiveBackInProgress ? dp(56) : 0))).setDuration(duration),
-                    ObjectAnimator.ofFloat(this, "innerTranslationX", (float) containerView.getMeasuredWidth()).setDuration(duration)
-                );
-                if (newBackTransitions()) {
-                    animatorSet.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-                }
+                animatorSet.play(settlePage(containerView.getMeasuredWidth() + (predictiveBackInProgress ? dp(56) : 0)));
             }
         } else {
             distToMove = x;
-            int duration = Math.max((int) (320.0f / containerView.getMeasuredWidth() * distToMove), newBackTransitions() ? 320 : 120);
             if (!overrideTransition) {
-                animatorSet.playTogether(
-                    ObjectAnimator.ofFloat(containerView, View.TRANSLATION_X, 0).setDuration(duration),
-                    ObjectAnimator.ofFloat(this, "innerTranslationX", 0.0f).setDuration(duration)
-                );
-                if (newBackTransitions()) {
-                    animatorSet.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-                }
+                animatorSet.play(settlePage(0f));
             }
         }
 
@@ -1684,6 +1690,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
     @Override
     public void onBackPressed() {
+        if (turnAround()) {
+            return;
+        }
         if (transitionAnimationPreviewMode || startedTracking || checkTransitionAnimation() || fragmentsStack.isEmpty()) {
             return;
         }
@@ -1713,6 +1722,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     }
 
     private void onAnimationEndCheck(boolean byCheck) {
+        pageReversing = false;
+        pageMotion.clearHandOver();
+        if (byCheck && transitionAnimationInProgress && !transitionAnimationPreviewMode && !inPreviewMode) {
+            containerView.setTranslationX(0);
+            containerViewBack.setTranslationX(0);
+        }
         onCloseAnimationEnd();
         onOpenAnimationEnd();
         if (waitingForKeyboardCloseRunnable != null) {
@@ -1821,116 +1836,158 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     private void startLayoutAnimation(final boolean open, final boolean first, final boolean preview) {
         if (first) {
             animationProgress = 0.0f;
-            lastFrameTime = System.nanoTime() / 1000000;
+            lastFrameTime = 0;
+            pageOpens = open;
+            pageIsPreview = preview;
+            if (preview) {
+                pageMotion.clearHandOver();
+            } else {
+                pageMotion.begin();
+            }
         }
-        AndroidUtilities.runOnUIThread(animationRunnable = new Runnable() {
-            @Override
-            public void run() {
-                if (animationRunnable != this) {
-                    return;
-                }
-                animationRunnable = null;
-                if (first) {
-                    transitionAnimationStartTime = System.currentTimeMillis();
-                }
-                long newTime = System.nanoTime() / 1000000;
-                long dt = newTime - lastFrameTime;
-                if (dt > 40 && first) {
-                    dt = 0;
-                } else if (dt > 18) {
-                    dt = 18;
-                }
-                lastFrameTime = newTime;
-                float duration = preview ? (open ? 190.0f : 150.0f) : 380.0f;
-                animationProgress += dt / duration;
-                if (animationProgress > 1.0f) {
-                    animationProgress = 1.0f;
-                }
-                if (newFragment != null) {
-                    newFragment.onTransitionAnimationProgress(true, animationProgress);
-                }
-                if (oldFragment != null) {
-                    oldFragment.onTransitionAnimationProgress(false, animationProgress);
-                }
-                Integer oldNavigationBarColor = oldFragment != null ? oldFragment.getNavigationBarColor() : null;
-                Integer newNavigationBarColor = newFragment != null ? newFragment.getNavigationBarColor() : null;
-                if (oldFragment != null && oldFragment.isSupportEdgeToEdge() && newNavigationBarColor != null) {
-                    oldNavigationBarColor = newNavigationBarColor;
-                }
-                if (newFragment != null && newFragment.isSupportEdgeToEdge() && oldNavigationBarColor != null) {
-                    newNavigationBarColor = oldNavigationBarColor;
-                }
+        animationRunnable = PAGE_MOTION;
+        Choreographer.getInstance().removeFrameCallback(pageFrame);
+        Choreographer.getInstance().postFrameCallback(pageFrame);
+    }
 
-                if (newFragment != null && oldNavigationBarColor != null && newNavigationBarColor != null) {
-                    float ratio = MathUtils.clamp(4f * animationProgress, 0f, 1f);
-                    int color = ColorUtils.blendARGB(oldNavigationBarColor, newNavigationBarColor, ratio);
-                    if (sheetFragment != null) {
-                        if (sheetFragment.sheetsStack != null) {
-                            for (int i = 0; i < sheetFragment.sheetsStack.size(); ++i) {
-                                BaseFragment.AttachedSheet sheet = sheetFragment.sheetsStack.get(i);
-                                if (sheet.attachedToParent()) {
-                                    color = sheet.getNavigationBarColor(color);
-                                }
-                            }
+    private static final Runnable PAGE_MOTION = () -> {};
+    private final ParallelTransitionCoordinator pageMotion = new ParallelTransitionCoordinator();
+    private final Choreographer.FrameCallback pageFrame = this::onPageFrame;
+    private boolean pageOpens, pageIsPreview;
+
+    private boolean pageReversing;
+
+    /** Turns a page around while it is still opening, from where it is and at the speed it has. The page is closed once it is out of sight. */
+    private boolean turnAround() {
+        if (pageReversing || !transitionAnimationInProgress || onOpenAnimationEndRunnable == null || animationRunnable != PAGE_MOTION || !pageOpens || pageIsPreview || currentAnimation != null || inPreviewMode || fragmentsStack.size() < 2) {
+            return false;
+        }
+        if (getLastFragment().onBackPressed(true)) {
+            pageMotion.handOver(1f - pageMotion.value(), -pageMotion.velocity());
+            pageMotion.begin();
+            pageReversing = true;
+        }
+        return true;
+    }
+
+    private void finishTurnAround() {
+        pageReversing = false;
+        onAnimationEndCheck(true);
+        closeLastFragment(false, true);
+    }
+
+    private boolean isClosingPage() {
+        return transitionAnimationInProgress && (pageReversing || onCloseAnimationEndRunnable != null && !pageOpens) && animationRunnable == PAGE_MOTION && !pageIsPreview && currentAnimation == null && !inPreviewMode;
+    }
+
+    private float pagePosition() {
+        return pageReversing ? 1f - pageMotion.value() : pageMotion.value();
+    }
+
+    private void onPageFrame(long frameNanos) {
+        if (animationRunnable != PAGE_MOTION) {
+            return;
+        }
+        final boolean open = pageOpens, preview = pageIsPreview;
+        animationRunnable = null;
+        if (lastFrameTime == 0) {
+            transitionAnimationStartTime = System.currentTimeMillis();
+        }
+        if (preview) {
+            final long dt = lastFrameTime == 0 ? 0 : Math.min(18, frameNanos / 1000000 - lastFrameTime);
+            animationProgress = Math.min(1f, animationProgress + dt / (float) MotionTokens.scaled(open ? 190 : 150));
+        } else {
+            final boolean moving = pageMotion.advance(frameNanos);
+            if (!moving && pageReversing) {
+                finishTurnAround();
+                return;
+            }
+            animationProgress = !moving ? 1f : pageReversing ? 0.999f * pagePosition() : Math.min(pageMotion.timeFraction(), 0.999f);
+        }
+        lastFrameTime = frameNanos / 1000000;
+        if (newFragment != null) {
+            newFragment.onTransitionAnimationProgress(true, animationProgress);
+        }
+        if (oldFragment != null) {
+            oldFragment.onTransitionAnimationProgress(false, animationProgress);
+        }
+        Integer oldNavigationBarColor = oldFragment != null ? oldFragment.getNavigationBarColor() : null;
+        Integer newNavigationBarColor = newFragment != null ? newFragment.getNavigationBarColor() : null;
+        if (oldFragment != null && oldFragment.isSupportEdgeToEdge() && newNavigationBarColor != null) {
+            oldNavigationBarColor = newNavigationBarColor;
+        }
+        if (newFragment != null && newFragment.isSupportEdgeToEdge() && oldNavigationBarColor != null) {
+            newNavigationBarColor = oldNavigationBarColor;
+        }
+
+        if (newFragment != null && oldNavigationBarColor != null && newNavigationBarColor != null) {
+            float ratio = MathUtils.clamp(4f * animationProgress, 0f, 1f);
+            int color = ColorUtils.blendARGB(oldNavigationBarColor, newNavigationBarColor, ratio);
+            if (sheetFragment != null) {
+                if (sheetFragment.sheetsStack != null) {
+                    for (int i = 0; i < sheetFragment.sheetsStack.size(); ++i) {
+                        BaseFragment.AttachedSheet sheet = sheetFragment.sheetsStack.get(i);
+                        if (sheet.attachedToParent()) {
+                            color = sheet.getNavigationBarColor(color);
                         }
                     }
-                    newFragment.setNavigationBarColor(color);
-                }
-                float interpolated;
-                if (preview) {
-                    if (open) {
-                        interpolated = overshootInterpolator.getInterpolation(animationProgress);
-                    } else {
-                        interpolated = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(animationProgress);
-                    }
-                } else {
-                    interpolated = PAGE_SLIDE_INTERPOLATOR.getInterpolation(animationProgress);
-                }
-                final float pageWidth = containerView.getMeasuredWidth();
-                if (open) {
-                    float clampedInterpolated = MathUtils.clamp(interpolated, 0, 1);
-                    containerView.setAlpha(preview ? clampedInterpolated : 1f);
-                    if (preview) {
-                        containerView.setScaleX(0.7f + 0.3f * interpolated);
-                        containerView.setScaleY(0.7f + 0.3f * interpolated);
-                        if (previewMenu != null) {
-                            containerView.setTranslationY(dp(40) * (1f - interpolated));
-                            previewMenu.setTranslationY(-dp(40 + 30) * (1f - interpolated));
-                            previewMenu.setScaleX(0.95f + 0.05f * interpolated);
-                            previewMenu.setScaleY(0.95f + 0.05f * interpolated);
-                        }
-                        previewBackgroundDrawable.setAlpha((int) (0x2e * clampedInterpolated));
-                        Theme.moveUpDrawable.setAlpha((int) (255 * clampedInterpolated));
-                        containerView.invalidate();
-                        invalidate();
-                    } else {
-                        containerView.setTranslationX(pageWidth * (1.0f - interpolated));
-                        containerViewBack.setTranslationX(animationProgress >= 1f ? 0 : -pageWidth * PAGE_PARALLAX * interpolated);
-                    }
-                } else {
-                    float clampedReverseInterpolated = MathUtils.clamp(1f - interpolated, 0, 1);
-                    containerViewBack.setAlpha(preview ? clampedReverseInterpolated : 1f);
-                    if (preview) {
-                        containerViewBack.setScaleX(0.9f + 0.1f * (1.0f - interpolated));
-                        containerViewBack.setScaleY(0.9f + 0.1f * (1.0f - interpolated));
-                        previewBackgroundDrawable.setAlpha((int) (0x2e * clampedReverseInterpolated));
-                        if (previewMenu == null) {
-                            Theme.moveUpDrawable.setAlpha((int) (255 * clampedReverseInterpolated));
-                        }
-                        containerView.invalidate();
-                        invalidate();
-                    } else {
-                        containerViewBack.setTranslationX(pageWidth * interpolated);
-                        containerView.setTranslationX(-pageWidth * PAGE_PARALLAX * (1f - interpolated));
-                    }
-                }
-                if (animationProgress < 1) {
-                    startLayoutAnimation(open, false, preview);
-                } else {
-                    onAnimationEndCheck(false);
                 }
             }
-        });
+            newFragment.setNavigationBarColor(color);
+        }
+        float interpolated;
+        if (preview) {
+            if (open) {
+                interpolated = overshootInterpolator.getInterpolation(animationProgress);
+            } else {
+                interpolated = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(animationProgress);
+            }
+        } else {
+            interpolated = pagePosition();
+        }
+        final float pageWidth = containerView.getMeasuredWidth();
+        if (open) {
+            float clampedInterpolated = MathUtils.clamp(interpolated, 0, 1);
+            containerView.setAlpha(preview ? clampedInterpolated : 1f);
+            if (preview) {
+                containerView.setScaleX(0.7f + 0.3f * interpolated);
+                containerView.setScaleY(0.7f + 0.3f * interpolated);
+                if (previewMenu != null) {
+                    containerView.setTranslationY(dp(40) * (1f - interpolated));
+                    previewMenu.setTranslationY(-dp(40 + 30) * (1f - interpolated));
+                    previewMenu.setScaleX(0.95f + 0.05f * interpolated);
+                    previewMenu.setScaleY(0.95f + 0.05f * interpolated);
+                }
+                previewBackgroundDrawable.setAlpha((int) (0x2e * clampedInterpolated));
+                Theme.moveUpDrawable.setAlpha((int) (255 * clampedInterpolated));
+                containerView.invalidate();
+                invalidate();
+            } else {
+                containerView.setTranslationX(pageWidth * (1.0f - interpolated));
+                containerViewBack.setTranslationX(animationProgress >= 1f ? 0 : -pageWidth * PAGE_PARALLAX * interpolated);
+            }
+        } else {
+            float clampedReverseInterpolated = MathUtils.clamp(1f - interpolated, 0, 1);
+            containerViewBack.setAlpha(preview ? clampedReverseInterpolated : 1f);
+            if (preview) {
+                containerViewBack.setScaleX(0.9f + 0.1f * (1.0f - interpolated));
+                containerViewBack.setScaleY(0.9f + 0.1f * (1.0f - interpolated));
+                previewBackgroundDrawable.setAlpha((int) (0x2e * clampedReverseInterpolated));
+                if (previewMenu == null) {
+                    Theme.moveUpDrawable.setAlpha((int) (255 * clampedReverseInterpolated));
+                }
+                containerView.invalidate();
+                invalidate();
+            } else {
+                containerViewBack.setTranslationX(pageWidth * interpolated);
+                containerView.setTranslationX(-pageWidth * PAGE_PARALLAX * (1f - interpolated));
+            }
+        }
+        if (animationProgress < 1) {
+            startLayoutAnimation(open, false, preview);
+        } else {
+            onAnimationEndCheck(false);
+        }
     }
 
     @Override
@@ -1966,6 +2023,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         boolean preview = params.preview;
         ActionBarPopupWindow.ActionBarPopupWindowLayout menu = params.menuView;
 
+        if (fragment != null && isClosingPage()) {
+            if (pageReversing) {
+                finishTurnAround();
+            } else {
+                onAnimationEndCheck(true);
+            }
+        }
         if (fragment == null || checkTransitionAnimation() || delegate != null && check && !delegate.needPresentFragment(this, params) || !fragment.onFragmentCreate()) {
             return false;
         }

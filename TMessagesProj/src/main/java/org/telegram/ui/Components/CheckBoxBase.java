@@ -3,6 +3,7 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
@@ -289,8 +290,8 @@ public class CheckBoxBase {
                 }
             }
         });
-        checkAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT);
-        checkAnimator.setDuration(animationDuration);
+        checkAnimator.setInterpolator(MotionTokens.MICRO.interpolator());
+        checkAnimator.setDuration(MotionTokens.scaled(animationDuration * 3 / 2));
         checkAnimator.start();
     }
 

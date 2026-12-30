@@ -2,6 +2,11 @@
 #include <sys/stat.h>
 #include <climits>
 #include <unistd.h>
+#include <dirent.h>
+#include <sched.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <string>
 
 #include <android/log.h>
@@ -53,4 +58,59 @@ Java_org_telegram_messenger_Utilities_setupNativeCrashesListener(JNIEnv *env, jc
     google_breakpad::MinidumpDescriptor descriptor(dumpPath);
     new google_breakpad::ExceptionHandler(descriptor, NULL, dumpCallback, NULL, true, -1);
     env->ReleaseStringUTFChars(path, dumpPath);
+}
+
+static long maxFrequency(int core) {
+    char path[96];
+    snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", core);
+    FILE *file = fopen(path, "r");
+    long frequency = 0;
+    if (file != nullptr) {
+        if (fscanf(file, "%ld", &frequency) != 1) {
+            frequency = 0;
+        }
+        fclose(file);
+    }
+    return frequency;
+}
+
+extern "C"
+JNIEXPORT jboolean JNICALL
+Java_org_telegram_messenger_RenderCores_place(JNIEnv *env, jclass clazz, jboolean fastOnly) {
+    const int count = (int) sysconf(_SC_NPROCESSORS_CONF);
+    long slowest = LONG_MAX;
+    for (int i = 0; i < count; i++) {
+        const long frequency = maxFrequency(i);
+        if (frequency <= 0) {
+            return JNI_FALSE;
+        }
+        slowest = frequency < slowest ? frequency : slowest;
+    }
+    cpu_set_t cores;
+    CPU_ZERO(&cores);
+    for (int i = 0; i < count; i++) {
+        if (!fastOnly || maxFrequency(i) > slowest) {
+            CPU_SET(i, &cores);
+        }
+    }
+    DIR *tasks = CPU_COUNT(&cores) >= 2 ? opendir("/proc/self/task") : nullptr;
+    if (tasks == nullptr) {
+        return JNI_FALSE;
+    }
+    bool placed = false;
+    while (dirent *task = readdir(tasks)) {
+        const int tid = atoi(task->d_name);
+        char path[64], name[32] = {0};
+        snprintf(path, sizeof(path), "/proc/self/task/%d/comm", tid);
+        FILE *file = tid > 0 ? fopen(path, "r") : nullptr;
+        if (file == nullptr) {
+            continue;
+        }
+        if (fgets(name, sizeof(name), file) != nullptr && strncmp(name, "RenderThread", 12) == 0) {
+            placed = sched_setaffinity(tid, sizeof(cores), &cores) == 0;
+        }
+        fclose(file);
+    }
+    closedir(tasks);
+    return placed;
 }

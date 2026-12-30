@@ -5,6 +5,7 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.Utilities.dist;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
@@ -1065,8 +1066,7 @@ public class Bulletin {
                     onUpdate.accept(layout.getTranslationY());
                 }
                 final ObjectAnimator animator = ObjectAnimator.ofFloat(layout, IN_OUT_OFFSET_Y2, 0);
-                animator.setDuration(duration);
-                animator.setInterpolator(Easings.easeOutQuad);
+                MotionTokens.MORPH.applyTo(animator);
                 if (startAction != null || endAction != null) {
                     animator.addListener(new AnimatorListenerAdapter() {
                         @Override
@@ -1093,8 +1093,7 @@ public class Bulletin {
             @Override
             public void animateExit(@NonNull Layout layout, @Nullable Runnable startAction, @Nullable Runnable endAction, @Nullable Consumer<Float> onUpdate, int bottomOffset) {
                 final ObjectAnimator animator = ObjectAnimator.ofFloat(layout, IN_OUT_OFFSET_Y2, layout.getHeight());
-                animator.setDuration(175);
-                animator.setInterpolator(Easings.easeInQuad);
+                MotionTokens.EXIT.applyTo(animator);
                 if (startAction != null || endAction != null) {
                     animator.addListener(new AnimatorListenerAdapter() {
                         @Override

@@ -5,6 +5,8 @@ import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_ACCOUNTS;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
+import org.telegram.ui.Brinagram.motion.ElasticTouchController;
 import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.Haptics;
 import org.telegram.messenger.BrinaConfig;
@@ -357,7 +359,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setMaxWidth(dp(500 + DialogsActivity.MAIN_TABS_MARGIN * 2));
         tabsView.setOnFoldChanged(() -> {
             tabsViewWrapper.setClickable(!tabsView.isFolded());
-            composeButton.animate().translationY(tabsView.isFolded() ? dp(COMPOSE_FOLD_SHIFT) : 0).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).setDuration(420).start();
+            composeButton.animate().translationY(tabsView.isFolded() ? dp(COMPOSE_FOLD_SHIFT) : 0).setInterpolator(MotionTokens.MORPH.interpolator()).setDuration(MotionTokens.MORPH.duration()).start();
         });
 
         tabs = new GlassTabView[5];
@@ -444,6 +446,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             openCompose(true);
             return true;
         });
+        ElasticTouchController.attach(composeButton);
         tabsViewWrapper.addView(composeButton, LayoutHelper.createFrame(COMPOSE_SIZE, COMPOSE_SIZE, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, DOCK_GUTTER - COMPOSE_INSET, (DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS - COMPOSE_SIZE) / 2));
         tabsViewWrapper.setClipToPadding(false);
         tabsViewWrapper.setClipChildren(false);
@@ -1195,7 +1198,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setEnabled(factor > 1);
         tabsView.setAlpha(factor);
         tabsView.setVisibility(factor > 0 ? View.VISIBLE : View.GONE);
-        FragmentFloatingButton.setAnimatedVisibility(composeButton, factor);
+        composeButton.setAlpha(factor);
+        composeButton.setVisibility(factor > 0 ? View.VISIBLE : View.GONE);
         composeButton.setEnabled(factor > 0.5f);
     }
 

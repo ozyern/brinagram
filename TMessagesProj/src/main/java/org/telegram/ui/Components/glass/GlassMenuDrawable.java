@@ -1,5 +1,6 @@
 package org.telegram.ui.Components.glass;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.view.View;
 import android.view.MotionEvent;
 import android.os.SystemClock;
@@ -218,8 +219,9 @@ public class GlassMenuDrawable extends Drawable {
             triggerKnown = false;
             setProgress(0f);
         }
-        final double stiffness = open ? 300 : 700, damping = open ? 0.68 : 0.92;
-        final long duration = open ? 560 : 270;
+        final float pace = MotionTokens.speed();
+        final double stiffness = (open ? 300 : 700) * pace * pace, damping = open ? 0.68 : 0.92;
+        final long duration = MotionTokens.scaled(open ? 560 : 270);
         final ValueAnimator morph = animator = ValueAnimator.ofFloat(0f, duration / 1000f);
         morph.setInterpolator(null);
         morph.setDuration(duration);

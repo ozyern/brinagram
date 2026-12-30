@@ -89,7 +89,7 @@ public class CodeHighlighting {
             if (style != null) {
                 style.applyStyle(p);
             } else {
-                p.setTypeface(Typeface.MONOSPACE);
+                p.setTypeface(AndroidUtilities.mono());
                 p.setUnderlineText(false);
             }
         }
@@ -230,10 +230,10 @@ public class CodeHighlighting {
 
     private static final class SyntaxFontSpan extends MetricAffectingSpan {
         private static final Typeface[] FONTS = {
-            Typeface.MONOSPACE,
-            Typeface.create(Typeface.MONOSPACE, Typeface.BOLD),
-            Typeface.create(Typeface.MONOSPACE, Typeface.ITALIC),
-            Typeface.create(Typeface.MONOSPACE, Typeface.BOLD_ITALIC)
+            AndroidUtilities.mono(),
+            Typeface.create(AndroidUtilities.mono(), Typeface.BOLD),
+            Typeface.create(AndroidUtilities.mono(), Typeface.ITALIC),
+            Typeface.create(AndroidUtilities.mono(), Typeface.BOLD_ITALIC)
         };
         private final int style;
         private final int flags;

@@ -13,6 +13,7 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -1645,7 +1646,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                     }
                     animatorSet = new AnimatorSet();
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", 0));
-                    animatorSet.setDuration(200);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     animatorSet.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -1673,7 +1674,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                     }
                     animatorSet = new AnimatorSet();
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", AndroidUtilities.dp2(getStyleHeight())));
-                    animatorSet.setDuration(200);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     animatorSet.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -1859,7 +1860,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                     notificationsLocker.lock();
                     animatorSet = new AnimatorSet();
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", 0));
-                    animatorSet.setDuration(200);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     if (delegate != null) {
                         delegate.onAnimation(true, false);
                     }
@@ -1921,7 +1922,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                         delegate.onAnimation(true, true);
                     }
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", AndroidUtilities.dp2(getStyleHeight())));
-                    animatorSet.setDuration(200);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     animatorSet.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -2047,8 +2048,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                     notificationsLocker.lock();
                     animatorSet = new AnimatorSet();
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", 0));
-                    animatorSet.setDuration(220);
-                    animatorSet.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     animatorSet.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -2103,7 +2103,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                         delegate.onAnimation(true, true);
                     }
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", AndroidUtilities.dp2(getStyleHeight())));
-                    animatorSet.setDuration(200);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     animatorSet.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -2172,8 +2172,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                     notificationsLocker.lock();
                     animatorSet = new AnimatorSet();
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", 0));
-                    animatorSet.setDuration(220);
-                    animatorSet.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     animatorSet.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -2219,8 +2218,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                 notificationsLocker.lock();
                 animatorSet = new AnimatorSet();
                 animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", 0));
-                animatorSet.setDuration(220);
-                animatorSet.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                MotionTokens.MICRO.applyTo(animatorSet);
                 animatorSet.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -2246,8 +2244,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                     final int currentAccount = account;
                     notificationsLocker2.lock();
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", AndroidUtilities.dp2(getStyleHeight())));
-                    animatorSet.setDuration(220);
-                    animatorSet.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     animatorSet.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -2337,8 +2334,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                     notificationsLocker.lock();
                     animatorSet = new AnimatorSet();
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", 0));
-                    animatorSet.setDuration(220);
-                    animatorSet.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     animatorSet.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {
@@ -2395,8 +2391,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                 notificationsLocker.lock();
                 animatorSet = new AnimatorSet();
                 animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", 0));
-                animatorSet.setDuration(220);
-                animatorSet.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                MotionTokens.MICRO.applyTo(animatorSet);
                 animatorSet.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -2488,8 +2483,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                     final int currentAccount = account;
                     notificationsLocker2.lock();
                     animatorSet.playTogether(ObjectAnimator.ofFloat(this, "topPadding", AndroidUtilities.dp2(getStyleHeight())));
-                    animatorSet.setDuration(220);
-                    animatorSet.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                    MotionTokens.MICRO.applyTo(animatorSet);
                     animatorSet.addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(Animator animation) {

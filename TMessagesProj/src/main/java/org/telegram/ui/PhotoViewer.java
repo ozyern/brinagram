@@ -13,6 +13,7 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import org.telegram.ui.Components.Haptics;
 import android.Manifest;
 import android.animation.Animator;
@@ -18954,6 +18955,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     float longPressX;
     Runnable longPressRunnable = this::onLongPress;
 
+    private boolean isTossed(float dragged) {
+        if (velocityTracker == null) {
+            return false;
+        }
+        velocityTracker.computeCurrentVelocity(1000);
+        final float velocity = -velocityTracker.getYVelocity();
+        return Math.abs(velocity) > dp(900) && Math.signum(velocity) == Math.signum(dragged);
+    }
+
     private boolean isPastDismiss(float dragged) {
         return Math.abs(dragged) > getContainerViewHeight() / 6.0f;
     }
@@ -19296,7 +19306,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 moving = false;
             } else if (draggingDown) {
                 pastDismiss = false;
-                if (isPastDismiss(dragY - ev.getY())) {
+                if (isPastDismiss(dragY - ev.getY()) || isTossed(dragY - ev.getY())) {
                     if (enableSwipeToPiP() && (dragY - ev.getY() > 0)) {
                         switchToPip(true);
                     } else {
@@ -19409,7 +19419,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void animateTo(float newScale, float newTx, float newTy, boolean isZoom) {
-        animateTo(newScale, newTx, newTy, isZoom, 250);
+        animateTo(newScale, newTx, newTy, isZoom, (int) MotionTokens.NAVIGATION.duration());
     }
 
     private void animateTo(float newScale, float newTx, float newTy, boolean isZoom, int duration) {
@@ -19425,7 +19435,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         imageMoveAnimation.playTogether(
                 ObjectAnimator.ofFloat(this, AnimationProperties.PHOTO_VIEWER_ANIMATION_VALUE, 0, 1)
         );
-        imageMoveAnimation.setInterpolator(interpolator);
+        imageMoveAnimation.setInterpolator(MotionTokens.NAVIGATION.interpolator());
         imageMoveAnimation.setDuration(duration);
         imageMoveAnimation.addListener(new AnimatorListenerAdapter() {
             @Override

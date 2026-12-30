@@ -5829,6 +5829,13 @@
     <string name="BrinaDirectWithoutProxy">Connect directly if no proxy works</string>
     <string name="BrinaProxyInfo">A direct connection shows your real address to your network. Brinagram returns to the proxy as soon as one answers.</string>
     <string name="BrinaSwipeToAnswer">Answer calls with one swipe</string>
+    <string name="BrinaMotionTitle">Motion and pacing</string>
+    <string name="BrinaMotionSpeed">Motion speed</string>
+    <string name="BrinaMotionSnappy">Snappy</string>
+    <string name="BrinaMotionBalanced">Balanced</string>
+    <string name="BrinaMotionFluid">Fluid</string>
+    <string name="BrinaMotionInfo">Sets the pace of pages, sheets, menus and buttons across the app.</string>
+    <string name="BrinaMotionReduced">Animations are turned off in the phone\'s settings, so pages change at once.</string>
     <string name="BrinaReturnToMessage">Return to message</string>
     <string name="BrinaCodeBlock">Code block</string>
     <string name="BrinaEditText">Edit text</string>

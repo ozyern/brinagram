@@ -1,10 +1,10 @@
 package org.telegram.ui.Components;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.StateListAnimator;
 import android.view.View;
-import android.view.animation.OvershootInterpolator;
 
 public class ScaleStateListAnimator {
 
@@ -22,15 +22,14 @@ public class ScaleStateListAnimator {
                 ObjectAnimator.ofFloat(view, View.SCALE_X, 1f - scale),
                 ObjectAnimator.ofFloat(view, View.SCALE_Y, 1f - scale)
         );
-        pressedAnimator.setDuration(80);
+        MotionTokens.PRESS.applyTo(pressedAnimator);
 
         AnimatorSet defaultAnimator = new AnimatorSet();
         defaultAnimator.playTogether(
                 ObjectAnimator.ofFloat(view, View.SCALE_X, 1f),
                 ObjectAnimator.ofFloat(view, View.SCALE_Y, 1f)
         );
-        defaultAnimator.setInterpolator(new OvershootInterpolator(tension));
-        defaultAnimator.setDuration(350);
+        (tension > 0f ? MotionTokens.SQUISH : MotionTokens.MICRO).applyTo(defaultAnimator);
 
         StateListAnimator scaleStateListAnimator = new StateListAnimator();
 

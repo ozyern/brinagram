@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.Haptics;
 import android.animation.TimeInterpolator;
@@ -255,7 +256,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private void moveTo(float to, boolean following) {
         target = to;
         valueSpring.getSpring()
-            .setStiffness(following ? FOLLOW_STIFFNESS : SETTLE_STIFFNESS)
+            .setStiffness((following ? FOLLOW_STIFFNESS : SETTLE_STIFFNESS) * MotionTokens.speed() * MotionTokens.speed())
             .setDampingRatio(following ? 1f : SETTLE_DAMPING);
         valueSpring.animateToFinalPosition(to);
     }
@@ -597,7 +598,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             invalidate();
         });
         foldAnimator.setInterpolator(folded ? CRITICAL : SPRING);
-        foldAnimator.setDuration(folded ? COLLAPSE_MS : EXPAND_MS);
+        foldAnimator.setDuration(MotionTokens.scaled(folded ? COLLAPSE_MS : EXPAND_MS));
         foldAnimator.start();
         final int selected = selectedIndex();
         if (selected >= 0) {

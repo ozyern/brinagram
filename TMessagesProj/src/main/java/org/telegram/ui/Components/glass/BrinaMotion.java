@@ -1,5 +1,6 @@
 package org.telegram.ui.Components.glass;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.ValueAnimator;
 import android.view.View;
 
@@ -62,7 +63,8 @@ public final class BrinaMotion {
     @NonNull
     public static ValueAnimator dialogMotion(@NonNull View view, boolean enter) {
         final float from = enter ? 0f : view.getAlpha();
-        final long duration = enter ? 320 : 150;
+        final long duration = MotionTokens.scaled(enter ? 320 : 150);
+        final float pace = MotionTokens.speed() * MotionTokens.speed();
         if (enter) {
             view.setScaleX(0.92f);
             view.setScaleY(0.92f);
@@ -72,7 +74,7 @@ public final class BrinaMotion {
         animator.setDuration(duration);
         animator.setInterpolator(null);
         animator.addUpdateListener(a -> {
-            final float t = a.getAnimatedFraction() >= 1f ? 1f : spring((float) a.getAnimatedValue(), enter ? 620 : 1400, enter ? 0.86 : 0.99);
+            final float t = a.getAnimatedFraction() >= 1f ? 1f : spring((float) a.getAnimatedValue(), (enter ? 620 : 1400) * pace, enter ? 0.86 : 0.99);
             final float shown = enter ? t : from * (1f - t);
             final float scale = 0.92f + 0.08f * shown;
             view.setScaleX(scale);
@@ -86,7 +88,7 @@ public final class BrinaMotion {
     public static ValueAnimator popupEnter(@NonNull View view) {
         applyEnter(view, 0);
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, POPUP_ENTER_MS);
-        animator.setDuration(POPUP_ENTER_MS);
+        animator.setDuration(MotionTokens.scaled(POPUP_ENTER_MS));
         animator.setInterpolator(null);
         animator.addUpdateListener(a -> applyEnter(view, (float) a.getAnimatedValue()));
         return animator;
@@ -95,7 +97,7 @@ public final class BrinaMotion {
     @NonNull
     public static ValueAnimator popupExit(@NonNull View view, long maxDuration) {
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, POPUP_EXIT_MS);
-        animator.setDuration(Math.min(POPUP_EXIT_MS, maxDuration));
+        animator.setDuration(MotionTokens.scaled(Math.min(POPUP_EXIT_MS, maxDuration)));
         animator.setInterpolator(null);
         animator.addUpdateListener(a -> applyExit(view, (float) a.getAnimatedValue()));
         return animator;

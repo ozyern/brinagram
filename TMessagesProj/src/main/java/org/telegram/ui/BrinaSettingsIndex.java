@@ -87,6 +87,7 @@ final class BrinaSettingsIndex {
         index.addPage(2, R.string.BrinaGlassTitle, R.drawable.brina_set_glass, GLASS, GlassSettingsActivity::new);
         index.addPage(3, R.string.BrinaGlassAdvancedTitle, R.drawable.brina_set_glass, GLASS_ADVANCED, () -> new GlassSettingsActivity(true));
         index.addPage(4, R.string.BrinaDeclutterTitle, R.drawable.brina_set_chats, declutterRows(), ChatDeclutterActivity::new);
+        index.addPage(5, R.string.BrinaMotionTitle, R.drawable.brina_set_sliders, new int[][] {{MotionSettingsActivity.ID_FIRST_SPEED, R.string.BrinaMotionSpeed}}, MotionSettingsActivity::new);
         return index.results;
     }
 

@@ -13,6 +13,7 @@ import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_BOOSTS_FOR_USERS;
 
+import org.telegram.messenger.RenderCores;
 import org.telegram.messenger.LinkCleaner;
 import android.Manifest;
 import android.animation.Animator;
@@ -7123,6 +7124,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
+        RenderCores.update();
         isResumed = true;
         pipActivityHandler.onResume();
         if (onResumeStaticCallback != null) {

@@ -1431,7 +1431,7 @@ public class GramWalletTonConnect {
             label.setTypeface(AndroidUtilities.bold());
             label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader, resourcesProvider));
             card.addView(label, LayoutHelper.createLinear(-1, -2, 0, 0, 0, 12));
-            content.setTypeface(android.graphics.Typeface.MONOSPACE);
+            content.setTypeface(AndroidUtilities.mono());
         } else {
             LinearLayout warning = new LinearLayout(context);
             warning.setGravity(Gravity.CENTER_VERTICAL);
