@@ -24,6 +24,7 @@ import org.telegram.ui.Components.UniversalFragment;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.Objects;
 
 public class NetworkSettingsActivity extends UniversalFragment {
 
@@ -46,10 +47,15 @@ public class NetworkSettingsActivity extends UniversalFragment {
 
     private final int[] pings = new int[DC_ADDRESSES.length];
     private int pendingPings;
+    private int shownState;
     private final Runnable refresh = new Runnable() {
         @Override
         public void run() {
-            update();
+            final int state = Objects.hash(statusName(), transportName(), speedName(), SharedConfig.isProxyEnabled());
+            if (shownState != state) {
+                shownState = state;
+                update();
+            }
             AndroidUtilities.runOnUIThread(this, 1000);
         }
     };
@@ -126,7 +132,7 @@ public class NetworkSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader(getString(R.string.BrinaDiagnostics)));
         items.add(UItem.asButton(ID_INFO, getString(R.string.BrinaDiagStatus), statusName()));
         items.add(UItem.asButton(ID_INFO + 1, getString(R.string.BrinaDiagTransport), transportName()));
-        items.add(UItem.asButton(ID_INFO + 2, getString(R.string.BrinaDiagSpeed), AndroidUtilities.formatFileSize((long) TransferMonitor.getInstance().getSpeed()) + "/s"));
+        items.add(UItem.asButton(ID_INFO + 2, getString(R.string.BrinaDiagSpeed), speedName()));
         if (!SharedConfig.isProxyEnabled()) {
             for (int i = 0; i < pings.length; i++) {
                 items.add(UItem.asButton(ID_INFO + 3 + i, formatString(i + 1 == home ? R.string.BrinaDiagHomeServer : R.string.BrinaDiagServer, i + 1), pingName(pings[i])));
@@ -144,6 +150,10 @@ public class NetworkSettingsActivity extends UniversalFragment {
             case ConnectionsManager.ConnectionStateWaitingForNetwork: return getString(R.string.BrinaDiagOffline);
             default: return getString(R.string.Connecting);
         }
+    }
+
+    private static String speedName() {
+        return AndroidUtilities.formatFileSize((long) TransferMonitor.getInstance().getSpeed()) + "/s";
     }
 
     private static String transportName() {

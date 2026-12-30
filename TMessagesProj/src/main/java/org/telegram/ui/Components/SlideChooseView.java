@@ -42,6 +42,10 @@ public class SlideChooseView extends View {
 
     private int startMovingPreset;
 
+    private static final int LABEL_SIZE_DP = 13;
+    private static final int LABEL_MIN_SIZE_DP = 10;
+    private static final int LABEL_GAP_DP = 6;
+
     private String[] optionsStr;
     private int[] optionsSizes;
     private Drawable[] leftDrawables;
@@ -108,15 +112,34 @@ public class SlideChooseView extends View {
         this.leftDrawables = leftDrawables;
         selectedIndex = selected;
         optionsSizes = new int[optionsStr.length];
-        for (int i = 0; i < optionsStr.length; i++) {
-            optionsSizes[i] = (int) Math.ceil(textPaint.measureText(optionsStr[i]));
-        }
+        measureLabels(LABEL_SIZE_DP);
         if (this.leftDrawables != null) {
             for (Drawable drawable : this.leftDrawables) {
                 drawable.setBounds(0, 0, drawable.getIntrinsicWidth(), drawable.getIntrinsicHeight());
             }
         }
         requestLayout();
+    }
+
+    private void measureLabels(int sizeDp) {
+        textPaint.setTextSize(AndroidUtilities.dp(sizeDp));
+        for (int i = 0; i < optionsStr.length; i++) {
+            optionsSizes[i] = (int) Math.ceil(textPaint.measureText(optionsStr[i]));
+        }
+    }
+
+    private boolean labelsCollide() {
+        final int gap = AndroidUtilities.dp(LABEL_GAP_DP), last = optionsStr.length - 1;
+        int end = Integer.MIN_VALUE / 2;
+        for (int i = 0; i <= last; i++) {
+            final int center = sideSide + (lineSize + gapSize * 2 + circleSize) * i + circleSize / 2;
+            final int start = i == 0 ? sideSide : i == last ? getMeasuredWidth() - optionsSizes[i] - sideSide : center - optionsSizes[i] / 2;
+            if (start < end + gap) {
+                return true;
+            }
+            end = start + optionsSizes[i];
+        }
+        return false;
     }
 
     public void setMinAllowedIndex(int index) {
@@ -215,6 +238,11 @@ public class SlideChooseView extends View {
         gapSize = AndroidUtilities.dp(2);
         sideSide = AndroidUtilities.dp(22);
         lineSize = (getMeasuredWidth() - circleSize * optionsStr.length - gapSize * 2 * (optionsStr.length - 1) - sideSide * 2) / Math.max(1, optionsStr.length - 1);
+        int labelSize = LABEL_SIZE_DP;
+        measureLabels(labelSize);
+        while (labelSize > LABEL_MIN_SIZE_DP && labelsCollide()) {
+            measureLabels(--labelSize);
+        }
     }
 
     @Override

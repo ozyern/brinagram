@@ -256,7 +256,7 @@ public class ActionBarMenuItem extends FrameLayout {
             if (text) {
                 setBackgroundDrawable(Theme.createSelectorDrawable(backgroundColor, 5));
             } else {
-                final GlassCircleDrawable disc = new GlassCircleDrawable(resourcesProvider)
+                final GlassCircleDrawable disc = new GlassCircleDrawable(resourcesProvider).setRaised(true)
                     .setFixedDiameter(AndroidUtilities.dp(40));
                 if (iconColor != 0) {
                     disc.setDarkGlass(androidx.core.graphics.ColorUtils.calculateLuminance(iconColor | 0xFF000000) > 0.5f);

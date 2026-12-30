@@ -47,7 +47,7 @@ public class GlassButtonView extends ImageView {
     public GlassButtonView(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
-        this.disc = new GlassCircleDrawable(resourcesProvider);
+        this.disc = new GlassCircleDrawable(resourcesProvider).setRaised(true);
         pressSpring.setMinimumVisibleChange(0.001f);
         setScaleType(ScaleType.CENTER);
     }

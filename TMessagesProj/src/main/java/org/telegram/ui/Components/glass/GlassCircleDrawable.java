@@ -1,6 +1,9 @@
 package org.telegram.ui.Components.glass;
 
+import static org.telegram.messenger.AndroidUtilities.dpf2;
+
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
@@ -9,6 +12,7 @@ import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.ui.ActionBar.Theme;
 
@@ -32,6 +36,19 @@ public class GlassCircleDrawable extends Drawable {
 
     public GlassCircleDrawable setFixedDiameter(int px) {
         fixedDiameter = px;
+        invalidateSelf();
+        return this;
+    }
+
+    private static final float RAISED_BLUR_DP = 3.5f;
+    private static final int RAISED_SHADOW_LIGHT = 0x2E000000;
+    private static final int RAISED_SHADOW_DARK = 0x66000000;
+
+    private boolean raised;
+
+    /** Keeps the disc apart from bright or dark rows that pass behind it. */
+    public GlassCircleDrawable setRaised(boolean value) {
+        raised = value;
         invalidateSelf();
         return this;
     }
@@ -99,9 +116,17 @@ public class GlassCircleDrawable extends Drawable {
             return;
         }
 
-        fill.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.10f : 0.80f) * a));
+        int tint = GlassConfig.barTint(dark);
+        if (raised) {
+            disc.set(cx - r, cy - r, cx + r, cy + r);
+            SoftShadow.draw(canvas, disc, r, dpf2(RAISED_BLUR_DP), 0f, dpf2(1f), Theme.multAlpha(dark ? RAISED_SHADOW_DARK : RAISED_SHADOW_LIGHT, a));
+            if (dark) {
+                tint = ColorUtils.setAlphaComponent(tint, Math.max(Color.alpha(tint), Math.round(255 * GlassConfig.DENSE_FILM)));
+            }
+        }
+        fill.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.10f : raised ? 0.96f : 0.80f) * a));
         canvas.drawCircle(cx, cy, r, fill);
-        fill.setColor(Theme.multAlpha(GlassConfig.barTint(dark), a));
+        fill.setColor(Theme.multAlpha(tint, a));
         canvas.drawCircle(cx, cy, r, fill);
 
         final float press = Math.max(pressLight, pressedFromState ? 0.14f : 0f);

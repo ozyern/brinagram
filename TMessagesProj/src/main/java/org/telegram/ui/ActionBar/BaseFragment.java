@@ -1350,6 +1350,11 @@ public abstract class BaseFragment {
         }
     }
 
+    /** Whether the bar may trade its title for the connection state. Every other page keeps its own name. */
+    public boolean showsConnectionInTitle() {
+        return false;
+    }
+
     public void setTitleOverlayText(String title, int titleId, Runnable action) {
         if (actionBar != null) {
             actionBar.setTitleOverlayText(title, titleId, action);

@@ -2,6 +2,7 @@ package org.telegram.ui.Components.glass;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.annotation.SuppressLint;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -16,6 +17,7 @@ import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
@@ -39,7 +41,7 @@ public class CollapsingHeader extends View implements ViewTreeObserver.OnPreDraw
     private static final int TITLE_SIZE_DP = 34;
     private static final int TITLE_MIN_SIZE_DP = 24;
     private static final int TITLE_INSET_DP = 24;
-    private static final int FADE_DP = 40;
+    private static final int FADE_DP = 30;
     private static final float CAPTURE_SCALE = 0.25f;
 
     private static Typeface titleTypeface;
@@ -86,6 +88,7 @@ public class CollapsingHeader extends View implements ViewTreeObserver.OnPreDraw
         this.page = page;
         this.largeTitle = largeTitle;
         titlePaint.setTypeface(titleTypeface());
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
 
         page.setClipToPadding(false);
         list.setClipToPadding(false);
@@ -203,6 +206,12 @@ public class CollapsingHeader extends View implements ViewTreeObserver.OnPreDraw
         canvas.restore();
     }
 
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        return false;
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -270,7 +279,7 @@ public class CollapsingHeader extends View implements ViewTreeObserver.OnPreDraw
             "  float t = c.y / height;" +
             "  float u = clamp((t - solid) / (1.0 - solid), 0.0, 1.0);" +
             "  float mask = 1.0 - u * u * (3.0 - 2.0 * u);" +
-            "  half4 color = mix(content.eval(c), page, half(0.72 * mask));" +
+            "  half4 color = mix(content.eval(c), page, half(0.86 * mask));" +
             "  float noise = fract(52.9829189 * fract(dot(c, float2(0.06711056, 0.00583715))));" +
             "  color.rgb += half((noise - 0.5) / 255.0);" +
             "  return half4(color.rgb, 1.0) * half(mask);" +
@@ -288,7 +297,7 @@ public class CollapsingHeader extends View implements ViewTreeObserver.OnPreDraw
                 height = h;
                 node.setPosition(0, 0, w, h);
                 shader.setFloatUniform("height", h);
-                shader.setFloatUniform("solid", Math.max(0f, (barHeight - dp(12)) / (float) getHeight()));
+                shader.setFloatUniform("solid", barHeight / (float) getHeight());
                 shader.setColorUniform("page", pageColor);
                 final float radius = dp(16) * CAPTURE_SCALE;
                 node.setRenderEffect(RenderEffect.createChainEffect(

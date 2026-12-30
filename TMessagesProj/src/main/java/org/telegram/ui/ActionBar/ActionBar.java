@@ -1763,7 +1763,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     boolean overlayTitleAnimationInProgress;
 
     public void setTitleOverlayText(String title, int titleId, Runnable action) {
-        if (!allowOverlayTitle || parentFragment.parentLayout == null) {
+        if (!allowOverlayTitle || parentFragment.parentLayout == null || !parentFragment.showsConnectionInTitle()) {
             return;
         }
         overlayTitleToSet[0] = title;
