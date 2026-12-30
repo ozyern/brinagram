@@ -8,6 +8,11 @@
 
 package org.telegram.ui.Components;
 
+import android.view.MotionEvent;
+import android.annotation.SuppressLint;
+import android.graphics.RectF;
+import org.telegram.ui.Brinagram.motion.ThumbScrubber;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -246,8 +251,102 @@ public class PagerSlidingTabStrip extends HorizontalScrollView {
         }
     }
 
-    private AnimatedFloat lineLeftAnimated = new AnimatedFloat(this, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
-    private AnimatedFloat lineRightAnimated = new AnimatedFloat(this, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
+    private static final int THUMB_SIDE_DP = 11, TRACK_DP = 36;
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(AndroidUtilities.dp(TRACK_DP));
+    private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
+    private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
+        @Override
+        public int getSegmentCount() {
+            return tabCount;
+        }
+
+        @Override
+        public boolean getSegment(int index, RectF out) {
+            return PagerSlidingTabStrip.this.getSegment(index, out);
+        }
+
+        @Override
+        public int getSelectedSegment() {
+            return pager.getCurrentItem();
+        }
+
+        @Override
+        public boolean isOverflowing() {
+            return canScrollHorizontally(1) || canScrollHorizontally(-1);
+        }
+
+        @Override
+        public boolean canScrub() {
+            return isEnabled() && currentPositionOffset == 0f;
+        }
+
+        @Override
+        public void onScrubStart() {}
+
+        @Override
+        public void onScrub(float position) {
+            open(Math.round(position));
+        }
+
+        @Override
+        public void onScrubEnd(int index, boolean changed) {
+            open(index);
+        }
+    });
+    private final RectF segment = new RectF(), nextSegment = new RectF();
+
+    private boolean getSegment(int index, RectF out) {
+        final View tab = getTab(index);
+        if (tab == null || tab.getWidth() == 0) {
+            return false;
+        }
+        final float side = AndroidUtilities.dp(THUMB_SIDE_DP), left = tabsContainer.getLeft();
+        out.set(left + tab.getLeft() + tab.getPaddingLeft() - side, getPaddingTop(), left + tab.getRight() - tab.getPaddingRight() + side, getHeight() - getPaddingBottom());
+        return true;
+    }
+
+    private void open(int position) {
+        if (position != pager.getCurrentItem() && (!(pager.getAdapter() instanceof IconTabProvider) || ((IconTabProvider) pager.getAdapter()).canScrollToTab(position))) {
+            pager.setCurrentItem(position, false);
+        }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        final boolean handled = super.dispatchTouchEvent(event);
+        scrubber.afterDispatch(event);
+        return handled;
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        return scrubber.onTouch(event, getScrollX()) || super.onInterceptTouchEvent(event);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        return event.getActionMasked() != MotionEvent.ACTION_DOWN && scrubber.onTouch(event, getScrollX()) || super.onTouchEvent(event);
+    }
+
+    @Override
+    protected void dispatchDraw(@NonNull Canvas canvas) {
+        if (tabCount == 0 || !getSegment(currentPosition, segment)) {
+            super.dispatchDraw(canvas);
+            return;
+        }
+        final boolean dark = AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider)) > 0.5f;
+        if (currentPositionOffset > 0f && getSegment(currentPosition + 1, nextSegment)) {
+            AndroidUtilities.lerp(segment, nextSegment, currentPositionOffset, segment);
+            thumb.follow(segment.left, segment.top, segment.right, segment.bottom);
+        } else {
+            thumb.aim(currentPosition, segment);
+        }
+        thumb.step();
+        thumb.drawRest(canvas, dark, 1f);
+        thumb.drawRefracted(canvas, content);
+        thumb.drawRim(canvas, dark);
+    }
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
@@ -267,36 +366,14 @@ public class PagerSlidingTabStrip extends HorizontalScrollView {
 
         View currentTab = tabsContainer.getChildAt(currentPosition);
         if (currentTab != null) {
-            float lineLeft = currentTab.getLeft() + currentTab.getPaddingLeft();
-            float lineRight = currentTab.getRight() - currentTab.getPaddingRight();
-
             if (currentPositionOffset > 0f && currentPosition < tabCount - 1) {
                 View nextTab = tabsContainer.getChildAt(currentPosition + 1);
-                final float nextTabLeft = nextTab.getLeft() + nextTab.getPaddingLeft();
-                final float nextTabRight = nextTab.getRight() - nextTab.getPaddingRight();
-
-                lineLeft = (currentPositionOffset * nextTabLeft + (1f - currentPositionOffset) * lineLeft);
-                lineRight = (currentPositionOffset * nextTabRight + (1f - currentPositionOffset) * lineRight);
-
-                lineLeftAnimated.set(lineLeft, true);
-                lineRightAnimated.set(lineRight, true);
-
                 if (currentTab instanceof TextTab) {
                     ((TextTab) currentTab).setSelectedProgress(1f - currentPositionOffset);
                 }
                 if (nextTab instanceof TextTab) {
                     ((TextTab) nextTab).setSelectedProgress(currentPositionOffset);
                 }
-            } else {
-                lineLeft = lineLeftAnimated.set(lineLeft);
-                lineRight = lineRightAnimated.set(lineRight);
-            }
-
-            if (indicatorHeight != 0) {
-                rectPaint.setColor(indicatorColor);
-                AndroidUtilities.rectTmp.set(lineLeft - AndroidUtilities.dp(11), getPaddingTop(), lineRight  + AndroidUtilities.dp(11), height - getPaddingBottom());
-                AndroidUtilities.rectTmp.offset(getPaddingLeft(), 0);
-                canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.rectTmp.height() / 2f, AndroidUtilities.rectTmp.height() / 2f, rectPaint);
             }
         }
 

@@ -33,6 +33,10 @@
         <item name="android:windowSplashScreenBackground">@color/brina_splash_background</item>
     </style>
 
+    <style name="Theme.TMessages.Start.Powder">
+        <item name="android:windowSplashScreenBackground">@color/brina_splash_powder</item>
+    </style>
+
     <style name="Theme.TMessages" parent="Theme.AppCompat.Light">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>

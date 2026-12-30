@@ -11,6 +11,7 @@ import static org.telegram.ui.Stars.StarsController.findAttribute;
 import static org.telegram.ui.Stars.StarsIntroActivity.StarsTransactionView.getPlatformDrawable;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BlendMode;
@@ -3061,12 +3062,8 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         private final HorizontalScrollView scrollView;
         private final LinearLayout layout;
         private int selected;
-        private AnimatedFloat animatedSelected;
+        private final RefractiveThumbRenderer thumb;
         private final ArrayList<TextView> tabs = new ArrayList<>();
-
-        private final RectF flooredRect = new RectF(), ceiledRect = new RectF();
-        private final RectF selectedRect = new RectF();
-        private final Paint selectedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         public Tabs(Context context, boolean center, Theme.ResourcesProvider resourcesProvider) {
             super(context);
@@ -3074,37 +3071,19 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             this.resourcesProvider = resourcesProvider;
 
             layout = new LinearLayout(context) {
+                private final RectF segment = new RectF();
+                private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
+
                 @Override
                 protected void dispatchDraw(@NonNull Canvas canvas) {
-                    selectedPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_dialogGiftsTabText), .1f));
-                    final float selected = animatedSelected.set(Tabs.this.selected);
-
-                    int flooredIndex = Utilities.clamp((int) Math.floor(selected), tabs.size() - 1, 0);
-                    int ceiledIndex = Utilities.clamp((int) Math.ceil(selected), tabs.size() - 1, 0);
-                    if (flooredIndex < tabs.size()) {
-                        setBounds(flooredRect, tabs.get(flooredIndex));
-                    } else if (ceiledIndex < tabs.size()) {
-                        setBounds(flooredRect, tabs.get(ceiledIndex));
-                    } else {
-                        flooredRect.set(0,0,0,0);
+                    if (selected < 0 || selected >= tabs.size()) {
+                        super.dispatchDraw(canvas);
+                        return;
                     }
-                    if (ceiledIndex < tabs.size()) {
-                        setBounds(ceiledRect, tabs.get(ceiledIndex));
-                    } else if (flooredIndex < tabs.size()) {
-                        setBounds(ceiledRect, tabs.get(flooredIndex));
-                    } else {
-                        ceiledRect.set(0,0,0,0);
-                    }
-                    lerp(flooredRect, ceiledRect, selected - flooredIndex, selectedRect);
-
-                    final float r = selectedRect.height() / 2f;
-                    canvas.drawRoundRect(selectedRect, r, r, selectedPaint);
-
-                    super.dispatchDraw(canvas);
-                }
-
-                private final void setBounds(RectF rect, View view) {
-                    rect.set(view.getLeft(), view.getTop(), view.getRight(), view.getBottom());
+                    final View tab = tabs.get(selected);
+                    segment.set(tab.getLeft(), tab.getTop(), tab.getRight(), tab.getBottom());
+                    thumb.aim(selected, segment);
+                    thumb.draw(canvas, AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_dialogGiftsBackground)) < 0.5f, 1f, content);
                 }
             };
             layout.setClipToPadding(false);
@@ -3130,13 +3109,13 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             setClipToPadding(false);
             setClipChildren(false);
 
-            animatedSelected = new AnimatedFloat(layout, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
+            thumb = new RefractiveThumbRenderer(layout).setTrackHeight(dp(30));
         }
 
         public void setSelected(int selected, boolean animated) {
             this.selected = selected;
             if (!animated) {
-                animatedSelected.set(selected, true);
+                thumb.jump();
             }
             layout.invalidate();
         }
@@ -3177,7 +3156,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
 
             this.selected = selected;
             if (!animated) {
-                animatedSelected.set(selected, true);
+                thumb.jump();
             }
             layout.invalidate();
 

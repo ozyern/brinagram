@@ -2,6 +2,9 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.annotation.SuppressLint;
+import org.telegram.ui.Brinagram.motion.ThumbScrubber;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -18,7 +21,56 @@ public class FilledTabsView extends View {
     private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint selectedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path selectedPath = new Path();
-    private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setRefraction(1.05f);
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(36));
+    private float textLeft;
+    private final RefractiveThumbRenderer.Content content = canvas -> {
+        drawTabsText(canvas, textLeft, getHeight(), this.textColor);
+        canvas.save();
+        canvas.clipPath(this.selectedPath);
+        drawTabsText(canvas, textLeft, getHeight(), this.selectedTextColor);
+        canvas.restore();
+    };
+    private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
+        @Override
+        public int getSegmentCount() {
+            return tabs == null ? 0 : tabs.length;
+        }
+
+        @Override
+        public boolean getSegment(int index, RectF out) {
+            out.set(bounds[index]);
+            out.inset(dp(4), dp(4));
+            return true;
+        }
+
+        @Override
+        public int getSelectedSegment() {
+            return Math.round(selectedTabIndex);
+        }
+
+        @Override
+        public boolean isOverflowing() {
+            return false;
+        }
+
+        @Override
+        public boolean canScrub() {
+            return isEnabled();
+        }
+
+        @Override
+        public void onScrubStart() {}
+
+        @Override
+        public void onScrub(float position) {}
+
+        @Override
+        public void onScrubEnd(int index, boolean changed) {
+            if (changed && onTabClick != null) {
+                onTabClick.run(index);
+            }
+        }
+    });
 
     private int textColor = 0xFFFFFFFF;
     private int selectedTextColor = 0xFFFFFFFF;
@@ -95,8 +147,6 @@ public class FilledTabsView extends View {
         final int W = getWidth();
         final int H = getHeight();
         final boolean dark = org.telegram.ui.ActionBar.Theme.isCurrentThemeDark();
-        final int tugSave = canvas.save();
-        canvas.translate(lens.getTugX(), 0);
 
         int w = dp(4) + tabs.length * dp(24) + dp(4);
         for (int i = 0; i < tabs.length; ++i)
@@ -104,7 +154,7 @@ public class FilledTabsView extends View {
 
         float top = (H - dp(36)) / 2f, bottom = (H + dp(36)) / 2f;
         final float contentLeft = (W - w) / 2f;
-        final float textLeft = contentLeft + dp(4 + 12);
+        textLeft = contentLeft + dp(4 + 12);
         float x = contentLeft;
 
         AndroidUtilities.rectTmp.set(x, top, x + w, bottom);
@@ -125,24 +175,13 @@ public class FilledTabsView extends View {
         float left = AndroidUtilities.lerp(bounds[l].left + dp(4), bounds[r].left + dp(4), (float) (selectedTabIndex - Math.floor(selectedTabIndex)));
         float right = AndroidUtilities.lerp(bounds[l].right - dp(4), bounds[r].right - dp(4), (float) (selectedTabIndex - Math.floor(selectedTabIndex)));
 
-        lens.setTarget(left, top, right, bottom, false);
-        lens.step();
-        final RectF lensRect = lens.getRect();
-        final float lensRadius = Math.min(lensRect.width(), lensRect.height()) / 2f;
+        thumb.glide(left, top, right, bottom);
+        thumb.step();
         selectedPath.rewind();
-        selectedPath.addRoundRect(lensRect, lensRadius, lensRadius, Path.Direction.CW);
-        lens.drawBody(canvas, selectedPaint.getColor(), dark);
-
-        lens.drawRefracted(canvas, c -> {
-            drawTabsText(c, textLeft, H, textColor);
-            c.save();
-            c.clipPath(selectedPath);
-            drawTabsText(c, textLeft, H, selectedTextColor);
-            c.restore();
-        });
-
-        lens.drawGlass(canvas, dark);
-        canvas.restoreToCount(tugSave);
+        selectedPath.addRoundRect(thumb.getRect(), thumb.getRadius(), thumb.getRadius(), Path.Direction.CW);
+        thumb.drawRest(canvas, selectedPaint.getColor());
+        thumb.drawRefracted(canvas, content);
+        thumb.drawRim(canvas, dark);
     }
 
     private void drawTabsText(Canvas canvas, float x, int height, int color) {
@@ -152,31 +191,29 @@ public class FilledTabsView extends View {
         }
     }
 
-    private int lastPressedIndex = -1;
-
+    @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (tabs == null || bounds == null) return false;
-        int index = -1;
-        for (int i = 0; i < bounds.length; ++i) {
-            if (bounds[i].contains(event.getX(), event.getY())) {
-                index = i;
-                break;
-            }
+        if (tabs == null || bounds == null) {
+            return false;
         }
+        final boolean carried = scrubber.onTouch(event, 0f);
+        final int index = tabAt(event.getX(), event.getY());
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            return index >= 0;
+        }
+        if (event.getActionMasked() == MotionEvent.ACTION_UP && !carried && index >= 0 && onTabClick != null) {
+            onTabClick.run(index);
+        }
+        return true;
+    }
 
-        if (index >= 0 && index != lastPressedIndex) {
-            lastPressedIndex = index;
-            if (onTabClick != null) {
-                onTabClick.run(index);
+    private int tabAt(float x, float y) {
+        for (int i = 0; i < bounds.length; i++) {
+            if (bounds[i].contains(x, y)) {
+                return i;
             }
         }
-        if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-            lastPressedIndex = -1;
-        }
-        if (event.getAction() == MotionEvent.ACTION_DOWN && index >= 0) {
-            return true;
-        }
-        return super.onTouchEvent(event);
+        return -1;
     }
 }

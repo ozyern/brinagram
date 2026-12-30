@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -733,6 +734,9 @@ public class ScrollSlidingTabStrip extends HorizontalScrollView {
         invalidate();
     }
 
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(AndroidUtilities.dp(32));
+    private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
         final float dif = (stickerTabWidth - stickerTabExpandedWidth);
@@ -755,6 +759,7 @@ public class ScrollSlidingTabStrip extends HorizontalScrollView {
         }
 
         float selectedAlpha = showSelectedAlpha.set(showSelected ? 1 : 0);
+        boolean contentDrawn = false;
 
         if (!(isInEditMode() || tabCount == 0) && indicatorHeight >= 0) {
             float position = currentPositionAnimated.set(currentPosition);
@@ -808,10 +813,22 @@ public class ScrollSlidingTabStrip extends HorizontalScrollView {
                 selectorPaint.setColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_chat_emojiPanelIcon), 0x2e));
                 selectorPaint.setAlpha((int) (selectorPaint.getAlpha() * selectedAlpha));
             }
-            canvas.drawRoundRect(tabBounds, tabBounds.height() / 2, tabBounds.height() / 2, selectorPaint);
+            if (isGlassDesign && !animateToExpanded && currentPosition >= 0 && currentPosition < tabsContainer.getChildCount()) {
+                final View tab = tabsContainer.getChildAt(currentPosition);
+                final float center = tab.getLeft() + tab.getTranslationX() + AndroidUtilities.dp(StickerTabView.SMALL_WIDTH) / 2f;
+                tabBounds.set(center - sz / 2f, cy - sz * 0.45f, center + sz / 2f, cy + sz * 0.45f);
+                thumb.aim(currentPosition, tabBounds);
+                thumb.draw(canvas, AndroidUtilities.computePerceivedBrightness(getGlassIconColor(1f)) > 0.5f, selectedAlpha, content);
+                contentDrawn = true;
+            } else {
+                thumb.jump();
+                canvas.drawRoundRect(tabBounds, tabBounds.height() / 2, tabBounds.height() / 2, selectorPaint);
+            }
         }
 
-        super.dispatchDraw(canvas);
+        if (!contentDrawn) {
+            super.dispatchDraw(canvas);
+        }
 
         if (!(isInEditMode() || tabCount == 0) && underlineHeight > 0) {
             rectPaint.setColor(underlineColor);

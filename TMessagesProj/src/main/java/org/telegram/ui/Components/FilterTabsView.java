@@ -12,6 +12,9 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.ui.Brinagram.motion.ThumbScrubber;
+import org.telegram.ui.Brinagram.motion.PagerScrub;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -115,6 +118,9 @@ public class FilterTabsView extends FrameLayout {
         void onPageReorder(int fromId, int toId);
 
         boolean canPerformActions();
+
+        /** The thumb was let go where it came from: the page that had started to come in is not wanted. */
+        default void onScrubCancelled() {}
     }
 
     public class Tab {
@@ -919,6 +925,8 @@ public class FilterTabsView extends FrameLayout {
         selectorDrawable.setColor(Theme.getColor(tabLineColorKey, resourcesProvider));
 
         setHorizontalScrollBarEnabled(false);
+        setClipChildren(false);
+        setClipToPadding(false);
         listView = new RecyclerListView(context) {
             @Override
             public void setAlpha(float alpha) {
@@ -1057,7 +1065,7 @@ public class FilterTabsView extends FrameLayout {
         listView.setItemAnimator(itemAnimator);
         listView.setSelectorType(9);
         listView.setSelectorRadius(6);
-        listView.setSelectorDrawableColor(Theme.getColor(selectorColorKey, resourcesProvider));
+        listView.setSelectorDrawableColor(0);
         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false) {
 
             @Override
@@ -1150,7 +1158,7 @@ public class FilterTabsView extends FrameLayout {
     }
 
     public boolean isAnimatingIndicator() {
-        return animatingIndicator;
+        return animatingIndicator || pager.isActive();
     }
 
     public void stopAnimatingIndicator() {
@@ -1320,7 +1328,7 @@ public class FilterTabsView extends FrameLayout {
         activeTextColorKey = active;
         unactiveTextColorKey = unactive;
         selectorDrawable.setColor(Theme.getColor(tabLineColorKey, resourcesProvider));
-        listView.setSelectorDrawableColor(Theme.getColor(selector, resourcesProvider));
+        listView.setSelectorDrawableColor(0);
 
         listView.invalidateViews();
         listView.invalidate();
@@ -1336,7 +1344,7 @@ public class FilterTabsView extends FrameLayout {
         aUnactiveTextColorKey = unactive;
         aBackgroundColorKey = background;
         selectorColorKey = selector;
-        listView.setSelectorDrawableColor(Theme.getColor(selectorColorKey, resourcesProvider));
+        listView.setSelectorDrawableColor(0);
 
         colorChangeAnimator = new AnimatorSet();
         colorChangeAnimator.playTogether(ObjectAnimator.ofFloat(this, COLORS, 0.0f, 1.0f));
@@ -1389,14 +1397,14 @@ public class FilterTabsView extends FrameLayout {
 
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-        final boolean[] drawn = new boolean[2];
-        if (child == listView) {
-            drawSelector(canvas, c -> {
-                drawn[0] = true;
-                drawn[1] = super.drawChild(c, child, drawingTime);
-            });
+        final boolean drawn = child == listView && drawSelector(canvas, drawingTime);
+        boolean result = false;
+        if (!drawn) {
+            canvas.save();
+            canvas.clipPath(clipPath);
+            result = super.drawChild(canvas, child, drawingTime);
+            canvas.restore();
         }
-        final boolean result = drawn[0] ? drawn[1] : super.drawChild(canvas, child, drawingTime);
         long newTime = SystemClock.elapsedRealtime();
         long dt = Math.min(17, newTime - lastEditingAnimationTime);
         lastEditingAnimationTime = newTime;
@@ -1450,9 +1458,148 @@ public class FilterTabsView extends FrameLayout {
         return result;
     }
 
-    private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setSwell(0.14f, 0.3f).setTugDp(0f);
+    private int landing;
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(36));
+    private long tabsDrawingTime;
+    private final RefractiveThumbRenderer.Content tabsContent = this::drawTabs;
 
-    private void drawSelector(Canvas canvas, org.telegram.ui.Components.glass.SelectionLens.Content content) {
+    private void drawTabs(Canvas canvas) {
+        super.drawChild(canvas, listView, tabsDrawingTime);
+    }
+
+    private final PagerScrub pager = new PagerScrub(new PagerScrub.Pages() {
+        @Override
+        public int getCurrent() {
+            return currentPosition;
+        }
+
+        @Override
+        public void begin(int next, boolean forward) {
+            if (delegate != null) {
+                delegate.onPageSelected(tabs.get(next), forward);
+            }
+        }
+
+        @Override
+        public void progress(int next, float progress) {
+            final boolean between = progress > 0f && progress < 1f;
+            manualScrollingToPosition = between ? next : -1;
+            manualScrollingToId = between ? positionToId.get(next) : -1;
+            animatingIndicatorProgress = progress;
+            if (progress >= 1f) {
+                currentPosition = next;
+                selectedTabId = positionToId.get(next);
+            }
+            listView.invalidateViews();
+            invalidate();
+            if (delegate != null) {
+                delegate.onPageScrolled(progress);
+            }
+        }
+
+        @Override
+        public void cancel() {
+            if (delegate != null) {
+                delegate.onScrubCancelled();
+            }
+        }
+    });
+    private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
+        @Override
+        public int getSegmentCount() {
+            return unlockedCount();
+        }
+
+        @Override
+        public boolean getSegment(int index, RectF out) {
+            return FilterTabsView.this.getSegment(index, out);
+        }
+
+        @Override
+        public int getSelectedSegment() {
+            return currentPosition;
+        }
+
+        @Override
+        public boolean isOverflowing() {
+            return listView.canScrollHorizontally(1) || listView.canScrollHorizontally(-1);
+        }
+
+        @Override
+        public boolean canScrub() {
+            return listView.getTranslationX() == 0f && !isEditing && !animatingIndicator && manualScrollingToPosition == -1 && !pager.isActive() && isEnabled()
+                && delegate != null && delegate.canPerformActions();
+        }
+
+        @Override
+        public void onScrubStart() {}
+
+        @Override
+        public void onScrub(float position) {
+            landing = Math.round(position);
+            pager.scrub(position);
+            scrollToChild(landing);
+        }
+
+        @Override
+        public void onScrubEnd(int index, boolean changed) {
+            landing = index;
+            pager.settle(index);
+            scrollToChild(index);
+            invalidate();
+        }
+    });
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        final boolean handled = super.dispatchTouchEvent(event);
+        scrubber.afterDispatch(event);
+        return handled;
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        return scrubber.onTouch(event, 0f) || super.onInterceptTouchEvent(event);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        return event.getActionMasked() != MotionEvent.ACTION_DOWN && scrubber.onTouch(event, 0f) || super.onTouchEvent(event);
+    }
+
+    private boolean getSegment(int index, RectF out) {
+        final RecyclerListView.ViewHolder holder = listView.findViewHolderForAdapterPosition(index);
+        final float margin = dp(TAB_PADDING_WIDTH / 2f), inset = dp(12.5f) + additionalTabWidth / 2f, y = getMeasuredHeight() / 2 - dp(14);
+        final float left, width;
+        if (holder != null) {
+            width = positionToWidth.get(index);
+            left = holder.itemView.getLeft() + (holder.itemView.getMeasuredWidth() - width) / 2f;
+        } else {
+            final int first = layoutManager.findFirstVisibleItemPosition();
+            final RecyclerListView.ViewHolder visible = first == RecyclerListView.NO_POSITION ? null : listView.findViewHolderForAdapterPosition(first);
+            if (visible == null) {
+                return false;
+            }
+            left = positionToX.get(index) - positionToX.get(first) + visible.itemView.getLeft() + margin;
+            width = positionToWidth.get(index);
+        }
+        out.set(listView.getX() + left - inset, y, listView.getX() + left + width + inset, y + dp(28));
+        return true;
+    }
+
+    private int unlockedCount() {
+        for (int i = 0; i < tabs.size(); i++) {
+            if (tabs.get(i).isLocked) {
+                return i;
+            }
+        }
+        return tabs.size();
+    }
+
+    /** @return whether the tabs were drawn along with it */
+    private boolean drawSelector(Canvas canvas, long drawingTime) {
+        boolean drawn = false;
         final int height = getMeasuredHeight();
         selectorDrawable.setAlpha((int) (255 * listView.getAlpha()));
         float indicatorX = 0;
@@ -1494,7 +1641,7 @@ public class FilterTabsView extends FrameLayout {
                 final TabView tabView = (TabView) holder.itemView;
                 final float indicatorWidthC = tabView.animateTabWidth ?
                         lerp(tabView.animateFromTabWidth, tabView.tabWidth, tabView.changeProgress):
-                        tabView.tabWidth;
+                        tabView.tabWidth != 0 ? tabView.tabWidth : positionToWidth.get(currentPosition);
 
                 indicatorWidth = Math.max(dp(16), indicatorWidthC);
 
@@ -1516,16 +1663,26 @@ public class FilterTabsView extends FrameLayout {
 
             final int y = height / 2 - dp(14);
             final boolean dark = org.telegram.ui.Components.glass.GlassTabView.isGlassDark(resourcesProvider);
-            lens.setTarget(indicatorX - dp(TAB_INTERNAL_PADDING) - add, y, indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add, y + dp(28),
-                !(animatingIndicator || manualScrollingToPosition != -1));
-            lens.step();
-            lens.drawBody(canvas, Theme.multAlpha(Theme.getColor(tabLineColorKey, resourcesProvider), 31 / 255f * listView.getAlpha()), dark);
-            if (still) {
-                lens.drawRefracted(canvas, content);
+            final float left = indicatorX - dp(TAB_INTERNAL_PADDING) - add, right = indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add;
+            if ((animatingIndicator || pager.isActive()) && getSegment(animatingIndicator ? currentPosition : landing, AndroidUtilities.rectTmp)) {
+                thumb.glide(AndroidUtilities.rectTmp.left, y, AndroidUtilities.rectTmp.right, y + dp(28));
+            } else if (manualScrollingToPosition != -1) {
+                thumb.follow(left, y, right, y + dp(28));
+            } else {
+                thumb.stay(left, y, right, y + dp(28));
             }
-            lens.drawGlass(canvas, dark);
+            thumb.step();
+            thumb.drawRest(canvas, dark, listView.getAlpha());
+            if (still) {
+                tabsDrawingTime = drawingTime;
+                thumb.setTrackClip(clipPath);
+                thumb.drawRefracted(canvas, tabsContent);
+                drawn = true;
+            }
+            thumb.drawRim(canvas, dark);
             canvas.restore();
         }
+        return drawn;
     }
 
     private final Path clipPath = new Path();
@@ -1536,14 +1693,6 @@ public class FilterTabsView extends FrameLayout {
         clipPath.rewind();
         clipPath.addRoundRect(dp(9), dp(9), w - dp(9), h - dp(9),
             dp(16), dp(16), Path.Direction.CW);
-    }
-
-    @Override
-    protected void dispatchDraw(@NonNull Canvas canvas) {
-        canvas.save();
-        canvas.clipPath(clipPath);
-        super.dispatchDraw(canvas);
-        canvas.restore();
     }
 
     public void updateColors() {

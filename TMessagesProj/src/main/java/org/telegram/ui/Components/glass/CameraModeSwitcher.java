@@ -2,6 +2,8 @@ package org.telegram.ui.Components.glass;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -12,9 +14,6 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.annotation.NonNull;
-import androidx.dynamicanimation.animation.FloatPropertyCompat;
-import androidx.dynamicanimation.animation.SpringAnimation;
-import androidx.dynamicanimation.animation.SpringForce;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -31,27 +30,16 @@ public class CameraModeSwitcher extends View {
 
     private final String[] labels;
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF pill = new RectF();
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(28));
+    private final RefractiveThumbRenderer.Content content = this::drawLabels;
+    private final RectF segment = new RectF();
     private final float[] centers = new float[2];
     private final float[] widths = new float[2];
     private final Utilities.Callback<Integer> onModeChanged;
     private int mode = MODE_PHOTO;
-    private float position = MODE_PHOTO;
-    private float downX;
-
-    private final SpringAnimation spring = new SpringAnimation(this, new FloatPropertyCompat<CameraModeSwitcher>("position") {
-        @Override
-        public float getValue(CameraModeSwitcher object) {
-            return object.position;
-        }
-
-        @Override
-        public void setValue(CameraModeSwitcher object, float value) {
-            object.position = value;
-            object.invalidate();
-        }
-    }).setSpring(new SpringForce().setStiffness(500f).setDampingRatio(0.75f));
+    private int nearest = MODE_PHOTO;
+    private float downX, grip;
+    private boolean carrying;
 
     public CameraModeSwitcher(Context context, Utilities.Callback<Integer> onModeChanged) {
         super(context);
@@ -62,8 +50,6 @@ public class CameraModeSwitcher extends View {
         };
         textPaint.setTypeface(AndroidUtilities.bold());
         textPaint.setTextSize(dp(13));
-        pillPaint.setColor(0xCC1C1C1E);
-        spring.setMinimumVisibleChange(0.001f);
     }
 
     public int getMode() {
@@ -75,13 +61,10 @@ public class CameraModeSwitcher extends View {
             return;
         }
         this.mode = mode;
-        if (animated) {
-            spring.animateToFinalPosition(mode);
-        } else {
-            spring.cancel();
-            position = mode;
-            invalidate();
+        if (!animated) {
+            thumb.jump();
         }
+        invalidate();
         if (onModeChanged != null) {
             onModeChanged.run(mode);
         }
@@ -108,16 +91,41 @@ public class CameraModeSwitcher extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX();
+                carrying = false;
+                nearest = mode;
+                thumb.physics.hold();
+                invalidate();
                 return true;
-            case MotionEvent.ACTION_UP: {
-                final float dx = e.getX() - downX;
-                if (Math.abs(dx) > dp(24)) {
-                    setMode(dx > 0 ? MODE_VIDEO : MODE_PHOTO, true);
-                } else {
-                    final float shift = getWidth() / 2f - lerp(centers[MODE_VIDEO], centers[MODE_PHOTO], position);
-                    final float x = e.getX() - shift;
+            case MotionEvent.ACTION_MOVE: {
+                if (!carrying && Math.abs(e.getX() - downX) > AndroidUtilities.touchSlop) {
+                    carrying = true;
+                    grip = thumb.physics.x() + e.getX();
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                if (carrying) {
+                    // The labels follow the finger, so the thumb travels the other way along them.
+                    final float x = grip - e.getX();
+                    final float t = Math.max(0f, Math.min(1f, (x - centers[MODE_VIDEO]) / (centers[MODE_PHOTO] - centers[MODE_VIDEO])));
+                    thumb.physics.setRange(centers[MODE_VIDEO], centers[MODE_PHOTO]);
+                    thumb.physics.drag(x, lerp(widths[0], widths[1], t) + dp(28));
+                    if (Math.round(t) != nearest) {
+                        nearest = Math.round(t);
+                        HapticEngine.play(HapticTier.MICRO_TICK);
+                    }
+                    invalidate();
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                thumb.physics.release();
+                if (carrying) {
+                    setMode(e.getActionMasked() == MotionEvent.ACTION_UP ? nearest : mode, true);
+                } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                    final float x = e.getX() - getWidth() / 2f + thumb.physics.x();
                     setMode(Math.abs(x - centers[MODE_VIDEO]) < Math.abs(x - centers[MODE_PHOTO]) ? MODE_VIDEO : MODE_PHOTO, true);
                 }
+                invalidate();
                 return true;
             }
         }
@@ -130,18 +138,25 @@ public class CameraModeSwitcher extends View {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
-        final float cy = getHeight() / 2f;
-        final float shift = getWidth() / 2f - lerp(centers[MODE_VIDEO], centers[MODE_PHOTO], position);
-        final float pillW = lerp(widths[0], widths[1], position) + dp(28);
-        final float pillH = dp(28);
-        pill.set(getWidth() / 2f - pillW / 2f, cy - pillH / 2f, getWidth() / 2f + pillW / 2f, cy + pillH / 2f);
-        canvas.drawRoundRect(pill, pillH / 2f, pillH / 2f, pillPaint);
+        final float cy = getHeight() / 2f, half = widths[mode] / 2f + dp(14);
+        segment.set(centers[mode] - half, cy - dp(14), centers[mode] + half, cy + dp(14));
+        thumb.aim(mode, segment);
+        thumb.step();
+        canvas.save();
+        canvas.translate(getWidth() / 2f - thumb.physics.x(), 0);
+        thumb.drawRest(canvas, 0xCC1C1C1E);
+        thumb.drawRefracted(canvas, content);
+        thumb.drawRim(canvas, true);
+        canvas.restore();
+    }
 
-        final float baseline = cy - (textPaint.descent() + textPaint.ascent()) / 2f;
+    private void drawLabels(Canvas canvas) {
+        final float baseline = getHeight() / 2f - (textPaint.descent() + textPaint.ascent()) / 2f;
+        final float position = (thumb.physics.x() - centers[MODE_VIDEO]) / Math.max(1f, centers[MODE_PHOTO] - centers[MODE_VIDEO]);
         for (int i = 0; i < 2; i++) {
             final float active = 1f - Math.min(1f, Math.abs(position - i));
             textPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, ACCENT, active));
-            canvas.drawText(labels[i], centers[i] + shift - widths[i] / 2f, baseline, textPaint);
+            canvas.drawText(labels[i], centers[i] - widths[i] / 2f, baseline, textPaint);
         }
     }
 }

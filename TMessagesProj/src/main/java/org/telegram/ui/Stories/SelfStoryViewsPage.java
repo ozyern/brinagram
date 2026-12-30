@@ -1,12 +1,11 @@
 package org.telegram.ui.Stories;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
+import org.telegram.ui.Brinagram.motion.ThumbScrubber;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -60,7 +59,6 @@ import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
-import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.CustomPopupMenu;
 import org.telegram.ui.Components.EmojiPacksAlert;
 import org.telegram.ui.Components.FillLastLinearLayoutManager;
@@ -1507,24 +1505,59 @@ public class SelfStoryViewsPage extends FrameLayout implements NotificationCente
     private class HeaderView extends FrameLayout {
 
         private final LinearLayout buttonContainer;
-        Paint selectedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(AndroidUtilities.dp(34));
+        private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
+        private final RectF segment = new RectF();
+        private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
+            @Override
+            public int getSegmentCount() {
+                return 2;
+            }
+
+            @Override
+            public boolean getSegment(int index, RectF out) {
+                final View view = index == 0 ? allViewersView : contactsViewersView;
+                out.set(view.getLeft(), view.getTop(), view.getRight(), view.getBottom());
+                return view.getWidth() > 0;
+            }
+
+            @Override
+            public int getSelectedSegment() {
+                return selected;
+            }
+
+            @Override
+            public boolean isOverflowing() {
+                return true;
+            }
+
+            @Override
+            public boolean canScrub() {
+                return showContactsFilter;
+            }
+
+            @Override
+            public void onScrubStart() {}
+
+            @Override
+            public void onScrub(float position) {}
+
+            @Override
+            public void onScrubEnd(int index, boolean changed) {
+                if (changed) {
+                    (index == 0 ? allViewersView : contactsViewersView).performClick();
+                }
+            }
+        });
         TextView allViewersView;
         TextView contactsViewersView;
 
-        RectF animateFromRect = new RectF();
-        float animateFromAlpha1;
-        float animateFromAlpha2;
-
-        RectF rectF = new RectF();
-        float animationProgress = 1f;
         int selected;
         boolean lastSortType;
         ReplaceableIconDrawable replacableDrawable;
 
         public HeaderView(@NonNull Context context) {
             super(context);
-            selectedPaint.setColor(Theme.getColor(Theme.key_listSelector, resourcesProvider));
-
             LinearLayout linearLayout = new LinearLayout(context);
             linearLayout.setOrientation(LinearLayout.HORIZONTAL);
 
@@ -1645,70 +1678,44 @@ public class SelfStoryViewsPage extends FrameLayout implements NotificationCente
 
         @Override
         protected void dispatchDraw(Canvas canvas) {
-            if (showContactsFilter) {
-                float allViewersAlpha, contactsAlpha;
-                if (selected == 0) {
-                    allViewersView.getHitRect(AndroidUtilities.rectTmp2);
-                    allViewersAlpha = 1f;
-                    contactsAlpha = 0.5f;
-                } else {
-                    contactsViewersView.getHitRect(AndroidUtilities.rectTmp2);
-                    allViewersAlpha = 0.5f;
-                    contactsAlpha = 1f;
-                }
-                rectF.set(AndroidUtilities.rectTmp2);
-                if (animationProgress != 1f) {
-                    allViewersAlpha = AndroidUtilities.lerp(animateFromAlpha1, allViewersAlpha, animationProgress);
-                    contactsAlpha = AndroidUtilities.lerp(animateFromAlpha2, contactsAlpha, animationProgress);
-                    AndroidUtilities.lerp(animateFromRect, rectF, animationProgress, rectF);
-                }
-                allViewersView.setAlpha(allViewersAlpha);
-                contactsViewersView.setAlpha(contactsAlpha);
-                float r = rectF.height() / 2f;
-                canvas.drawRoundRect(rectF, r, r, selectedPaint);
+            if (!showContactsFilter) {
+                super.dispatchDraw(canvas);
+                return;
             }
-            super.dispatchDraw(canvas);
+            final TextView view = selected == 0 ? allViewersView : contactsViewersView;
+            segment.set(view.getLeft(), view.getTop(), view.getRight(), view.getBottom());
+            thumb.aim(selected, segment);
+            final float between = Math.max(1f, contactsViewersView.getX() + contactsViewersView.getWidth() / 2f - allViewersView.getX() - allViewersView.getWidth() / 2f);
+            final float reached = thumb.physics.isPlaced() ? Utilities.clamp01((thumb.physics.x() - allViewersView.getX() - allViewersView.getWidth() / 2f) / between) : selected;
+            allViewersView.setAlpha(AndroidUtilities.lerp(1f, 0.5f, reached));
+            contactsViewersView.setAlpha(AndroidUtilities.lerp(0.5f, 1f, reached));
+            thumb.draw(canvas, true, 1f, content);
         }
 
-        ValueAnimator animator;
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            final boolean handled = super.dispatchTouchEvent(event);
+            scrubber.afterDispatch(event);
+            return handled;
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent event) {
+            return scrubber.onTouch(event, 0f) || super.onInterceptTouchEvent(event);
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            return event.getActionMasked() != MotionEvent.ACTION_DOWN && scrubber.onTouch(event, 0f) || super.onTouchEvent(event);
+        }
 
         public void setState(boolean contactsOnly, boolean animate) {
-            int localSelected = contactsOnly ? 1 : 0;
-            if (localSelected == selected && animate) {
-                return;
-            }
-            if (animator != null) {
-                animator.removeAllListeners();
-                animator.cancel();
-            }
-            selected = localSelected;
+            selected = contactsOnly ? 1 : 0;
             if (!animate) {
-                animationProgress = 1f;
-                invalidate();
-                return;
-            } else {
-                animateFromRect.set(rectF);
-                animateFromAlpha1 = allViewersView.getAlpha();
-                animateFromAlpha2 = contactsViewersView.getAlpha();
-                animationProgress = 0;
-                invalidate();
-                animator = ValueAnimator.ofFloat(0, 1f);
-                animator.addUpdateListener(animation -> {
-                    animationProgress = (float) animator.getAnimatedValue();
-                    invalidate();
-                });
-                animator.addListener(new AnimatorListenerAdapter() {
-                    @Override
-                    public void onAnimationEnd(Animator animation) {
-                        animator = null;
-                        animationProgress = 1f;
-                        invalidate();
-                    }
-                });
-                animator.setDuration(250);
-                animator.setInterpolator(CubicBezierInterpolator.DEFAULT);
-                animator.start();
+                thumb.jump();
             }
+            invalidate();
         }
     }
 

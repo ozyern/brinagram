@@ -2,6 +2,7 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.glass.GlassSegmentedControl;
 import org.telegram.messenger.NotificationCenter;
 import android.content.Context;
 import android.os.Build;
@@ -82,9 +83,17 @@ public class CallRecordingSettingsActivity extends UniversalFragment implements 
 
         if (BrinaConfig.callRecording) {
             items.add(UItem.asHeader(getString(R.string.BrinaRecordAuto)));
-            for (int i = 0; i < CallRecordConfig.AUTO_TITLES.length; i++) {
-                items.add(UItem.asRadio(ID_FIRST_AUTO + i, getString(CallRecordConfig.AUTO_TITLES[i])).setChecked(BrinaConfig.callAutoRecord == i));
+            final String[] modes = new String[CallRecordConfig.AUTO_TITLES.length];
+            for (int i = 0; i < modes.length; i++) {
+                modes[i] = getString(CallRecordConfig.AUTO_TITLES[i]);
             }
+            items.add(GlassSegmentedControl.asItem(ID_FIRST_AUTO, null, modes, BrinaConfig.callAutoRecord, mode -> {
+                BrinaConfig.setCallAutoRecord(mode);
+                listView.adapter.update(true);
+                if (mode == CallRecordConfig.AUTO_SELECTED && CallRecordConfig.people().isEmpty()) {
+                    presentFragment(new CallRecordPeopleActivity());
+                }
+            }));
             if (BrinaConfig.callAutoRecord == CallRecordConfig.AUTO_SELECTED) {
                 items.add(UItem.asButton(ID_PEOPLE, getString(R.string.BrinaRecordPeople), String.valueOf(CallRecordConfig.people().size())));
             }
@@ -92,13 +101,13 @@ public class CallRecordingSettingsActivity extends UniversalFragment implements 
         }
 
         items.add(UItem.asHeader(getString(R.string.BrinaRecordSound)));
-        items.add(UItem.asButton(ID_STEREO, getString(R.string.BrinaRecordChannels), getString(BrinaConfig.callRecordStereo ? R.string.BrinaRecordStereo : R.string.BrinaRecordMono)));
-        items.add(UItem.asButton(ID_HIGH, getString(R.string.BrinaRecordQuality), getString(BrinaConfig.callRecordHigh ? R.string.BrinaRecordHigh : R.string.BrinaRecordStandard)));
+        items.add(chooseBetween(ID_STEREO, R.string.BrinaRecordChannels, "callRecordStereo", BrinaConfig.callRecordStereo, R.string.BrinaRecordMono, R.string.BrinaRecordStereo));
+        items.add(chooseBetween(ID_HIGH, R.string.BrinaRecordQuality, "callRecordHigh", BrinaConfig.callRecordHigh, R.string.BrinaRecordStandard, R.string.BrinaRecordHigh));
         items.add(UItem.asShadow(getString(R.string.BrinaRecordStereoInfo)));
 
         items.add(UItem.asHeader(getString(R.string.BrinaRecordStorage)));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            items.add(UItem.asButton(ID_DEVICE, getString(R.string.BrinaRecordPlace), getString(BrinaConfig.callRecordToDevice ? R.string.BrinaRecordDevice : R.string.BrinaRecordPrivate)));
+            items.add(chooseBetween(ID_DEVICE, R.string.BrinaRecordPlace, "callRecordToDevice", BrinaConfig.callRecordToDevice, R.string.BrinaRecordPrivate, R.string.BrinaRecordDevice));
         }
         items.add(UItem.asButton(ID_KEEP, getString(R.string.BrinaRecordKeep), keepTitle(BrinaConfig.callRecordKeepDays)));
         items.add(UItem.asButton(ID_CAP, getString(R.string.BrinaRecordCap), capTitle(BrinaConfig.callRecordCapMb)));
@@ -115,15 +124,6 @@ public class CallRecordingSettingsActivity extends UniversalFragment implements 
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        final int mode = item.id - ID_FIRST_AUTO;
-        if (mode >= 0 && mode < CallRecordConfig.AUTO_TITLES.length) {
-            BrinaConfig.setCallAutoRecord(mode);
-            listView.adapter.update(true);
-            if (mode == CallRecordConfig.AUTO_SELECTED && CallRecordConfig.people().isEmpty()) {
-                presentFragment(new CallRecordPeopleActivity());
-            }
-            return;
-        }
         switch (item.id) {
             case ID_ENABLED:
                 BrinaConfig.toggle("callRecording");
@@ -134,15 +134,6 @@ public class CallRecordingSettingsActivity extends UniversalFragment implements 
                 break;
             case ID_PEOPLE:
                 presentFragment(new CallRecordPeopleActivity());
-                break;
-            case ID_STEREO:
-                chooseSwitch(R.string.BrinaRecordChannels, "callRecordStereo", R.string.BrinaRecordMono, R.string.BrinaRecordStereo);
-                break;
-            case ID_HIGH:
-                chooseSwitch(R.string.BrinaRecordQuality, "callRecordHigh", R.string.BrinaRecordStandard, R.string.BrinaRecordHigh);
-                break;
-            case ID_DEVICE:
-                chooseSwitch(R.string.BrinaRecordPlace, "callRecordToDevice", R.string.BrinaRecordPrivate, R.string.BrinaRecordDevice);
                 break;
             case ID_KEEP: {
                 final CharSequence[] titles = new CharSequence[CallRecordConfig.KEEP_DAYS.length];
@@ -183,8 +174,8 @@ public class CallRecordingSettingsActivity extends UniversalFragment implements 
         listView.adapter.update(true);
     }
 
-    private void chooseSwitch(int title, String key, int off, int on) {
-        choose(title, new CharSequence[] {getString(off), getString(on)}, i -> {
+    private static UItem chooseBetween(int id, int title, String key, boolean value, int off, int on) {
+        return GlassSegmentedControl.asItem(id, getString(title), new String[] {getString(off), getString(on)}, value ? 1 : 0, i -> {
             if (BrinaConfig.get(key) != (i == 1)) {
                 BrinaConfig.toggle(key);
             }

@@ -2,6 +2,7 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.glass.GlassSegmentedControl;
 import org.telegram.messenger.HapticIntensityPreset;
 import android.content.Context;
 import android.view.View;
@@ -50,15 +51,24 @@ public class MotionSettingsActivity extends UniversalFragment {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(getString(R.string.BrinaMotionSpeed)));
-        for (MotionSpeedPreset preset : MotionSpeedPreset.values()) {
-            items.add(UItem.asRadio(ID_FIRST_SPEED + preset.ordinal(), getString(preset.title)).setChecked(MotionSpeedPreset.of(BrinaConfig.motionSpeed) == preset));
+        final MotionSpeedPreset[] speeds = MotionSpeedPreset.values();
+        final String[] speedNames = new String[speeds.length];
+        for (int i = 0; i < speeds.length; i++) {
+            speedNames[i] = getString(speeds[i].title);
         }
+        items.add(GlassSegmentedControl.asItem(ID_FIRST_SPEED, null, speedNames, MotionSpeedPreset.of(BrinaConfig.motionSpeed).ordinal(), BrinaConfig::setMotionSpeed));
         items.add(UItem.asShadow(getString(MotionTokens.reduced() ? R.string.BrinaMotionReduced : R.string.BrinaMotionInfo)));
 
         items.add(UItem.asHeader(getString(R.string.BrinaHapticStrength)));
-        for (HapticIntensityPreset preset : HapticIntensityPreset.values()) {
-            items.add(UItem.asRadio(ID_FIRST_HAPTIC + preset.ordinal(), getString(preset.title)).setChecked(preset.strength == BrinaConfig.hapticStrength));
+        final HapticIntensityPreset[] strengths = HapticIntensityPreset.values();
+        final String[] strengthNames = new String[strengths.length];
+        for (int i = 0; i < strengths.length; i++) {
+            strengthNames[i] = getString(strengths[i].title);
         }
+        items.add(GlassSegmentedControl.asItem(ID_FIRST_HAPTIC, null, strengthNames, chosenStrength(), i -> {
+            BrinaConfig.setHapticStrength(strengths[i].strength);
+            listView.adapter.update(true);
+        }));
         if (BrinaConfig.hapticStrength > 0) {
             items.add(UItem.asIntSlideView(0, HapticIntensityPreset.LEAST, BrinaConfig.hapticStrength, HapticIntensityPreset.MOST, value -> value + "%", this::fineTune));
         }
@@ -69,28 +79,19 @@ public class MotionSettingsActivity extends UniversalFragment {
         final HapticIntensityPreset before = HapticIntensityPreset.of(BrinaConfig.hapticStrength);
         BrinaConfig.setHapticStrength(strength);
         HapticEngine.play(HapticTier.SOFT_TAP);
-        if (before != HapticIntensityPreset.of(strength)) {
-            listView.adapter.update(true);
+        final View presets = listView.findViewByItemId(ID_FIRST_HAPTIC);
+        if (before != HapticIntensityPreset.of(strength) && presets instanceof GlassSegmentedControl) {
+            ((GlassSegmentedControl) presets).select(chosenStrength(), true);
         }
     }
 
-    @Override
-    protected void onClick(UItem item, View view, int position, float x, float y) {
-        final int haptic = item.id - ID_FIRST_HAPTIC;
-        if (haptic >= 0 && haptic < HapticIntensityPreset.values().length) {
-            BrinaConfig.setHapticStrength(HapticIntensityPreset.values()[haptic].strength);
-            HapticEngine.play(HapticTier.TOGGLE_FLIP);
-            listView.adapter.update(true);
-            return;
-        }
-        final int preset = item.id - ID_FIRST_SPEED;
-        if (preset < 0 || preset >= MotionSpeedPreset.values().length) {
-            return;
-        }
-        BrinaConfig.setMotionSpeed(preset);
-        HapticEngine.play(HapticTier.TOGGLE_FLIP);
-        listView.adapter.update(true);
+    private static int chosenStrength() {
+        final HapticIntensityPreset preset = HapticIntensityPreset.of(BrinaConfig.hapticStrength);
+        return preset == null ? -1 : preset.ordinal();
     }
+
+    @Override
+    protected void onClick(UItem item, View view, int position, float x, float y) {}
 
     @Override
     protected boolean onLongClick(UItem item, View view, int position, float x, float y) {

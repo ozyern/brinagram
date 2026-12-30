@@ -110,7 +110,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private TextView startMessagingButton;
     private FrameLayout frameLayout2;
     private org.telegram.ui.Components.glass.AuroraView auroraView;
-    private org.telegram.ui.Components.glass.MedallionView medallionView;
+    private org.telegram.ui.Components.glass.EmblemView emblemView;
     private TextureView introTextureView;
     private FrameLayout frameContainerView;
 
@@ -258,10 +258,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         introTextureView = textureView;
         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
 
-        medallionView = new org.telegram.ui.Components.glass.MedallionView(context);
+        emblemView = new org.telegram.ui.Components.glass.EmblemView(context);
         frameLayout2.setClipChildren(false);
         frameContainerView.setClipChildren(false);
-        frameLayout2.addView(medallionView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_WIDTH_DP, Gravity.CENTER));
+        frameLayout2.addView(emblemView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_WIDTH_DP, Gravity.CENTER));
         textureView.setAlpha(0f);
 
         auroraView = new org.telegram.ui.Components.glass.AuroraView(context);
@@ -319,11 +319,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
                 bottomPages.setPageOffset(position, positionOffset);
 
-                final float medallionAlpha = Math.max(0f, Math.min(1f, 1f - (position + positionOffset) * 1.6f));
-                medallionView.setAlpha(medallionAlpha);
-                medallionView.setScaleX(0.85f + 0.15f * medallionAlpha);
-                medallionView.setScaleY(0.85f + 0.15f * medallionAlpha);
-                introTextureView.setAlpha(1f - medallionAlpha);
+                final float emblemAlpha = Math.max(0f, Math.min(1f, 1f - (position + positionOffset) * 1.6f));
+                emblemView.setAlpha(emblemAlpha);
+                emblemView.setScaleX(0.85f + 0.15f * emblemAlpha);
+                emblemView.setScaleY(0.85f + 0.15f * emblemAlpha);
+                introTextureView.setAlpha(1f - emblemAlpha);
 
                 float width = viewPager.getMeasuredWidth();
                 if (width == 0) {

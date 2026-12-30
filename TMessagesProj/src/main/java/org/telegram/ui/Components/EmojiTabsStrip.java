@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -37,7 +38,6 @@ import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
-import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.Premium.PremiumLockIconView;
@@ -90,9 +90,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
 
     private int packsIndexStart;
 
-    private ValueAnimator selectAnimator;
-    private float selectT = 0f;
-    private float selectAnimationT = 0f;
+    private RefractiveThumbRenderer thumb;
     private int selected = 0;
     private int selectedFullIndex = 0;
     private int wasIndex = 0;
@@ -224,10 +222,9 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             }
 
             private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final RectF from = new RectF();
-            private final RectF to = new RectF();
             private final RectF rect = new RectF();
             private final Path path = new Path();
+            private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
 
             @Override
             protected void dispatchDraw(Canvas canvas) {
@@ -248,44 +245,20 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                 }
                 float alpha = showSelectedAlpha.set(showSelected ? 1 : 0);
 
-                int selectFrom = (int) Math.floor(selectT), selectTo = (int) Math.ceil(selectT);
-                getChildBounds(selectFrom, from);
-                getChildBounds(selectTo, to);
-                AndroidUtilities.lerp(from, to, selectT - selectFrom, rect);
-                float isEmojiTabs = emojiTabs == null ? 0 : 1f - Utilities.clamp01(Math.abs(selectT - (1 + (giftsTab != null ? 1 : 0))));
-                float isMiddle = 4f * selectAnimationT * (1f - selectAnimationT);
-                float hw = rect.width() / 2 * (1f + isMiddle * .3f);
-                float hh = rect.height() / 2 * (1f - isMiddle * .05f);
-                rect.set(rect.centerX() - hw, rect.centerY() - hh, rect.centerX() + hw, rect.centerY() + hh);
-                float r = AndroidUtilities.dp(AndroidUtilities.lerp(8f, 16f, isEmojiTabs));
-                paint.setColor(selectorColor());
                 if (forceTabsShow) {
-                    paint.setAlpha((int) (paint.getAlpha() * alpha * (1f - isEmojiTabs * .5f)));
-                } else {
-                    paint.setAlpha((int) (paint.getAlpha() * alpha));
-                }
-
-                path.rewind();
-                path.addRoundRect(rect,
-                    isGlassDesign ? rect.height() / 2f : r,
-                    isGlassDesign ? rect.height() / 2f : r,
-                    Path.Direction.CW);
-                canvas.drawPath(path, paint);
-
-                if (forceTabsShow) {
-                    path.rewind();
                     getChildBounds(1, rect);
-                    path.addRoundRect(rect, AndroidUtilities.dpf2(16), AndroidUtilities.dpf2(16), Path.Direction.CW);
                     paint.setColor(selectorColor());
                     paint.setAlpha((int) (paint.getAlpha() * .5f));
-                    canvas.drawPath(path, paint);
+                    canvas.drawRoundRect(rect, AndroidUtilities.dpf2(16), AndroidUtilities.dpf2(16), paint);
                 }
 
-                if (emojiTabs != null) {
-                    path.addCircle(emojiTabs.getLeft() + AndroidUtilities.dp(15), (emojiTabs.getTop() + emojiTabs.getBottom()) / 2f, AndroidUtilities.dp(15), Path.Direction.CW);
+                getChildBounds(selected, rect);
+                if (thumb == null) {
+                    thumb = new RefractiveThumbRenderer(this).setTrackHeight(AndroidUtilities.dp(30));
                 }
-
-                super.dispatchDraw(canvas);
+                thumb.setVisible(showSelected, true);
+                thumb.aim(selected, rect);
+                thumb.draw(canvas, AndroidUtilities.computePerceivedBrightness(selectorColor() | 0xFF000000) > 0.5f, alpha, content);
                 wasDrawn = true;
             }
 
@@ -293,6 +266,9 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
                 if (child == emojiTabs) {
                     canvas.save();
+                    final float corner = Math.min(child.getWidth(), child.getHeight()) / 2f;
+                    path.rewind();
+                    path.addRoundRect(child.getLeft(), child.getTop(), child.getRight(), child.getBottom(), corner, corner, Path.Direction.CW);
                     canvas.clipPath(path);
                     boolean res = super.drawChild(canvas, child, drawingTime);
                     canvas.restore();
@@ -696,25 +672,10 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             }
         }
         if (wasSelected != selected) {
-            if (selectAnimator != null) {
-                selectAnimator.cancel();
+            if (!animated && thumb != null) {
+                thumb.jump();
             }
-            final float from = selectT, to = selected;
-            if (animated) {
-                selectAnimator = ValueAnimator.ofFloat(0, 1);
-                selectAnimator.addUpdateListener(a -> {
-                    selectAnimationT = (float) a.getAnimatedValue();
-                    selectT = AndroidUtilities.lerp(from, to, selectAnimationT);
-                    contentView.invalidate();
-                });
-                selectAnimator.setDuration(350);
-                selectAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-                selectAnimator.start();
-            } else {
-                selectAnimationT = 1f;
-                selectT = AndroidUtilities.lerp(from, to, selectAnimationT);
-                contentView.invalidate();
-            }
+            contentView.invalidate();
 
             if (emojiTabs != null) {
                 emojiTabs.show(selected == 1 || forceTabsShow, animated);

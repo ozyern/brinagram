@@ -46,6 +46,10 @@ public enum MotionTokens {
         return Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled();
     }
 
+    float baseStiffness() {
+        return stiffness;
+    }
+
     public float stiffness() {
         final float speed = speed();
         return stiffness * speed * speed;

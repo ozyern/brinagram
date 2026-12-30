@@ -1,0 +1,102 @@
+package org.telegram.ui.Components.glass;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.R;
+import org.telegram.ui.Components.CubicBezierInterpolator;
+
+public class EmblemView extends View {
+
+    private static final long FLOAT_PERIOD = 4200;
+    private static final long GLINT_PERIOD = 4800;
+    private static final long GLINT_DURATION = 900;
+
+    private final Drawable emblem;
+    private final GlintDrawable glint = new GlintDrawable(0.3f);
+    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final long startTime = SystemClock.elapsedRealtime();
+    private boolean attached;
+
+    public EmblemView(Context context) {
+        super(context);
+        final Drawable source = ContextCompat.getDrawable(context, R.drawable.brina_emblem);
+        emblem = source != null ? source.mutate() : null;
+        if (emblem != null) {
+            emblem.setAlpha(255);
+        }
+        glint.setCallback(this);
+    }
+
+    @Override
+    protected boolean verifyDrawable(@NonNull Drawable who) {
+        return who == glint || super.verifyDrawable(who);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        final float glowRadius = Math.min(w, h) * 0.5f;
+        glowPaint.setShader(new RadialGradient(0, 0, glowRadius,
+            new int[] {0x66E8C99A, 0x22E8C99A, 0x00E8C99A},
+            new float[] {0.6f, 0.82f, 1f}, Shader.TileMode.CLAMP));
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        attached = true;
+        invalidate();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        attached = false;
+        super.onDetachedFromWindow();
+    }
+
+    @Override
+    protected void onDraw(@NonNull Canvas canvas) {
+        if (emblem == null) {
+            return;
+        }
+        final boolean animate = LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND);
+        final long t = SystemClock.elapsedRealtime() - startTime;
+
+        final float size = Math.min(getWidth(), getHeight()) * 0.8f;
+        final float cx = getWidth() / 2f;
+        final float floatY = animate ? (float) Math.sin(t * 2 * Math.PI / FLOAT_PERIOD) * AndroidUtilities.dpf2(4) : 0;
+        final float cy = getHeight() / 2f + floatY;
+
+        canvas.save();
+        canvas.translate(cx, cy);
+        canvas.drawCircle(0, 0, Math.min(getWidth(), getHeight()) * 0.5f, glowPaint);
+        canvas.restore();
+
+        final int l = (int) (cx - size / 2), tp = (int) (cy - size / 2);
+        emblem.setBounds(l, tp, (int) (l + size), (int) (tp + size));
+        emblem.draw(canvas);
+
+        if (animate) {
+            final long phase = t % GLINT_PERIOD;
+            final float g = phase < GLINT_DURATION ? CubicBezierInterpolator.EASE_BOTH.getInterpolation(phase / (float) GLINT_DURATION) : 0f;
+            glint.setBounds(emblem.getBounds());
+            glint.setProgress(g);
+            glint.draw(canvas);
+            if (attached) {
+                postInvalidateOnAnimation();
+            }
+        }
+    }
+}

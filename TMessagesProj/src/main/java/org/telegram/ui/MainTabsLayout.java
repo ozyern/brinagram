@@ -4,6 +4,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
+import org.telegram.ui.Brinagram.motion.ThumbDragPhysics;
 import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.glass.ActiveTabFill;
@@ -35,14 +37,10 @@ import android.view.ViewConfiguration;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
-import androidx.dynamicanimation.animation.FloatPropertyCompat;
-import androidx.dynamicanimation.animation.SpringAnimation;
-import androidx.dynamicanimation.animation.SpringForce;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedLinearLayout;
-import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.glass.GlassConfig;
@@ -65,15 +63,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private static final int INSET_DP = 4;
     private static final int FOLDED_HEIGHT_DP = 48;
 
-    private static final float SETTLE_STIFFNESS = 420f, SETTLE_DAMPING = 0.86f;
-    private static final float FOLLOW_STIFFNESS = 1100f;
-    private static final float PRESS_STIFFNESS = 800f;
-    private static final float SHAPE_STIFFNESS = 420f;
+    private static final float SLOT = 100f;
     private static final float LANDED_WITHIN = 0.05f;
-    private static final float LENS_WIDTH = 1.45f, LENS_HEIGHT = 1.27f, LENS_MAGNIFY = 1.18f;
+    private static final float LENS_ROOM = 1.7f, LENS_HEADROOM = 1.3f, LENS_MAGNIFY = 1.1f;
     private static final float LENS_EDGE_DP = 16f, LENS_BEND_DP = 18f, GLYPH_BEND_DP = 5f;
-    private static final float LENS_RIM_ALPHA = 0.7f;
-    private static final float TUG_DP = 4f;
 
     private static final long COLLAPSE_MS = 560, EXPAND_MS = 470;
     private static final float FOLD_AFTER_DP = 40f, UNFOLD_AFTER_DP = 64f;
@@ -86,10 +79,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         super(context);
         this.resourcesProvider = resourcesProvider;
         setWillNotDraw(false);
-        rimPaint.setStyle(Paint.Style.STROKE);
-        for (SpringAnimation spring : new SpringAnimation[]{valueSpring, pressSpring, scaleXSpring, scaleYSpring}) {
-            spring.setMinimumVisibleChange(0.001f);
-        }
     }
 
     public void setMaxWidth(int maxWidthPx) {
@@ -190,7 +179,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     }
 
     private float slotCenter() {
-        return getPaddingLeft() + (value + 0.5f) * tabWidth();
+        return getPaddingLeft() + (value() + 0.5f) * tabWidth();
     }
 
     private int lastIndex() {
@@ -206,95 +195,55 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         return -1;
     }
 
-    private float value = Float.NaN;
+    private final ThumbDragPhysics physics = new ThumbDragPhysics();
     private float target;
-    private float press;
-    private float scaleX = 1f, scaleY = 1f;
-    private float velocity, velocityRate;
-    private float lastValue = Float.NaN;
     private long lastFrameNanos;
-    private float tugRaw;
 
-    private interface Getter { float get(MainTabsLayout o); }
-    private interface Setter { void set(MainTabsLayout o, float v); }
-
-    private static FloatPropertyCompat<MainTabsLayout> property(String name, Getter get, Setter set) {
-        return new FloatPropertyCompat<MainTabsLayout>(name) {
-            @Override
-            public float getValue(MainTabsLayout object) {
-                return get.get(object);
-            }
-
-            @Override
-            public void setValue(MainTabsLayout object, float value) {
-                set.set(object, value);
-                object.invalidate();
-            }
-        };
+    private float value() {
+        return physics.x() / SLOT;
     }
 
-    private final SpringAnimation valueSpring = new SpringAnimation(this, property("slot", o -> o.value, (o, v) -> o.value = v))
-        .setSpring(new SpringForce().setStiffness(SETTLE_STIFFNESS).setDampingRatio(SETTLE_DAMPING));
-    private final SpringAnimation pressSpring = new SpringAnimation(this, property("press", o -> o.press, (o, v) -> o.press = v))
-        .setSpring(new SpringForce().setStiffness(PRESS_STIFFNESS).setDampingRatio(1f));
-    private final SpringAnimation scaleXSpring = new SpringAnimation(this, property("lensWidth", o -> o.scaleX, (o, v) -> o.scaleX = v))
-        .setSpring(new SpringForce(1f).setStiffness(SHAPE_STIFFNESS).setDampingRatio(0.6f));
-    private final SpringAnimation scaleYSpring = new SpringAnimation(this, property("lensHeight", o -> o.scaleY, (o, v) -> o.scaleY = v))
-        .setSpring(new SpringForce(1f).setStiffness(SHAPE_STIFFNESS).setDampingRatio(0.7f));
-    private final SpringAnimation tugSpring = new SpringAnimation(this, property("tug", o -> o.tugRaw, (o, v) -> o.tugRaw = v))
-        .setSpring(new SpringForce(0f).setStiffness(90f).setDampingRatio(0.8f));
-
-    private void swell() {
-        pressSpring.animateToFinalPosition(1f);
-        scaleXSpring.animateToFinalPosition(LENS_WIDTH);
-        scaleYSpring.animateToFinalPosition(LENS_HEIGHT);
-    }
-
-    private void drain() {
-        pressSpring.animateToFinalPosition(0f);
-        scaleXSpring.animateToFinalPosition(1f);
-        scaleYSpring.animateToFinalPosition(1f);
-    }
-
-    private void moveTo(float to, boolean following) {
+    private void moveTo(float to) {
         target = to;
-        valueSpring.getSpring()
-            .setStiffness((following ? FOLLOW_STIFFNESS : SETTLE_STIFFNESS) * MotionTokens.speed() * MotionTokens.speed())
-            .setDampingRatio(following ? 1f : SETTLE_DAMPING);
-        valueSpring.animateToFinalPosition(to);
+        if (physics.isHeld()) {
+            physics.setRange(0, lastIndex() * SLOT);
+            physics.drag(to * SLOT, SLOT);
+        } else {
+            physics.glide(to * SLOT, SLOT);
+        }
+        invalidate();
     }
 
     private void snapTo(float to) {
-        valueSpring.cancel();
-        value = target = to;
+        target = to;
+        physics.snap(to * SLOT, SLOT);
+        invalidate();
+    }
+
+    private void letGo() {
+        physics.release();
         invalidate();
     }
 
     private int glideId;
 
-    private void glide(int index, boolean pressed, @Nullable GlassTabView open) {
+    private void glide(int index, @Nullable GlassTabView open) {
         final int id = ++glideId;
         final long start = SystemClock.uptimeMillis();
-        if (pressed) {
-            swell();
+        moveTo(index);
+        if (open == null) {
+            return;
         }
-        moveTo(index, false);
         postOnAnimation(new Runnable() {
-            private boolean drained = !pressed;
-            private boolean opened = open == null;
-
             @Override
             public void run() {
                 if (id != glideId) {
                     return;
                 }
                 final long waited = SystemClock.uptimeMillis() - start;
-                final float left = Math.abs(value - index);
-                if (!drained && (left < lastIndex() * 0.025f || waited > 400)) {
-                    drained = true;
-                    drain();
-                }
-                if (!opened && (left < LANDED_WITHIN || waited > 400)) {
+                final float left = Math.abs(value() - index);
+                boolean opened = false;
+                if (left < LANDED_WITHIN || waited > 400) {
                     open.performClick();
                     // The pager ignores clicks while it is still settling.
                     opened = open.isTabSelected();
@@ -302,11 +251,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                         opened = true;
                         final int selected = selectedIndex();
                         if (selected >= 0 && id == glideId) {
-                            glide(selected, false, null);
+                            glide(selected, null);
                         }
                     }
                 }
-                if (id == glideId && !(drained && opened)) {
+                if (id == glideId && !opened) {
                     postOnAnimation(this);
                 }
             }
@@ -329,29 +278,27 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         if (before >= 0 && before != index) {
             setFolded(false);
         }
-        if (Float.isNaN(value) || !animated || getWidth() == 0) {
+        if (!physics.isPlaced() || !animated || getWidth() == 0 || MotionTokens.reduced()) {
             glideId++;
-            drain();
             snapTo(index);
         } else if (!touching && !swiping && Math.abs(target - index) > 0.01f) {
-            glide(index, Math.abs(value - index) > 0.5f, null);
+            glide(index, null);
         }
         invalidate();
     }
 
-    private boolean swiping, swipeSwelled;
+    private boolean swiping;
 
     public void setGestureCapsule(@Nullable View from, @Nullable View to, float fraction, boolean active) {
         if (!active) {
             if (swiping) {
                 swiping = false;
-                if (swipeSwelled && !touching) {
-                    drain();
+                if (!touching) {
+                    letGo();
                 }
-                swipeSwelled = false;
                 final int selected = selectedIndex();
                 if (selected >= 0 && !touching) {
-                    glide(selected, false, null);
+                    glide(selected, null);
                 }
             }
             return;
@@ -366,11 +313,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             glideId++;
             setFolded(false);
         }
-        if (!swipeSwelled && fraction > 0.001f && fraction < 0.999f) {
-            swipeSwelled = true;
-            swell();
+        if (fraction > 0.001f && fraction < 0.999f) {
+            physics.hold();
         }
-        snapTo(b < 0 ? a : lerp((float) a, (float) b, fraction));
+        moveTo(b < 0 ? a : lerp((float) a, (float) b, fraction));
     }
 
     private boolean touching;
@@ -403,7 +349,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             longPressed = true;
             touching = false;
             if (onSlot) {
-                drain();
+                letGo();
             }
         }
     };
@@ -417,7 +363,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         // MainTabsActivity keeps the dock disabled at all times; only visibility matters.
-        if (getVisibility() != View.VISIBLE || getAlpha() < 0.5f || shown.isEmpty() || Float.isNaN(value)) {
+        if (getVisibility() != View.VISIBLE || getAlpha() < 0.5f || shown.isEmpty() || !physics.isPlaced()) {
             return false;
         }
         final float x = e.getX(), tabWidth = tabWidth();
@@ -441,11 +387,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 getParent().requestDisallowInterceptTouchEvent(true);
                 if (onSlot) {
                     glideId++;
-                    tugSpring.cancel();
-                    tugRaw = 0f;
-                    tickedIndex = Math.round(value);
-                    moveTo(value, true);
-                    swell();
+                    tickedIndex = Math.round(value());
+                    physics.hold();
+                    moveTo(value());
                 }
                 AndroidUtilities.runOnUIThread(longPress, ViewConfiguration.getLongPressTimeout());
                 return true;
@@ -463,26 +407,22 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 if (!onSlot && Math.abs(x - downX) > slop) {
                     onSlot = true;
                     glideId++;
-                    tugSpring.cancel();
-                    tugRaw = 0f;
                     lastTouchX = x;
                     final float at = Math.max(0f, Math.min(lastIndex(), (x - getPaddingLeft()) / tabWidth - 0.5f));
                     tickedIndex = Math.round(at);
-                    moveTo(at, true);
-                    swell();
+                    physics.hold();
+                    moveTo(at);
                     tick();
                 }
                 if (onSlot) {
                     final float dx = x - lastTouchX;
                     lastTouchX = x;
-                    final float next = Math.max(0f, Math.min(lastIndex(), target + dx / tabWidth));
-                    moveTo(next, true);
-                    if (Math.round(next) != tickedIndex) {
-                        tickedIndex = Math.round(next);
+                    moveTo(target + dx / tabWidth);
+                    final int nearest = Math.max(0, Math.min(lastIndex(), Math.round(target)));
+                    if (nearest != tickedIndex) {
+                        tickedIndex = nearest;
                         tick();
                     }
-                    tugRaw += dx;
-                    invalidate();
                 }
                 return true;
             }
@@ -492,8 +432,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 final boolean cancelled = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
                 if (!touching) {
                     if (longPressed && onSlot) {
-                        tugSpring.animateToFinalPosition(0f);
-                        glide(Math.max(0, selectedIndex()), false, null);
+                        glide(Math.max(0, selectedIndex()), null);
                     }
                     longPressed = false;
                     return true;
@@ -507,16 +446,15 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 }
                 final int selected = selectedIndex();
                 if (onSlot) {
-                    drain();
-                    tugSpring.animateToFinalPosition(0f);
+                    letGo();
                     final int landed = cancelled ? Math.max(0, selected) : Math.max(0, Math.min(lastIndex(), Math.round(target)));
                     if (landed == selected) {
-                        glide(landed, false, null);
+                        glide(landed, null);
                         if (!cancelled && !isSecondTap(landed, e.getEventTime())) {
                             shown.get(landed).performClick();
                         }
                     } else {
-                        glide(landed, false, shown.get(landed));
+                        glide(landed, shown.get(landed));
                     }
                 } else if (!cancelled && (int) ((x - getPaddingLeft()) / tabWidth) == downIndex) {
                     final GlassTabView tab = shown.get(downIndex);
@@ -528,7 +466,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                     if (downIndex == selected) {
                         tab.performClick();
                     } else {
-                        glide(downIndex, true, tab);
+                        glide(downIndex, tab);
                     }
                 }
                 return true;
@@ -546,6 +484,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         super.onDetachedFromWindow();
         AndroidUtilities.cancelRunOnUIThread(longPress);
         touching = false;
+        physics.release();
     }
 
     private boolean folded;
@@ -633,7 +572,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private final ActiveTabFill activeTabFill = new ActiveTabFill();
     private final Path foldPath = new Path();
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private final Paint accentPaint = new Paint();
     private int accentColor;
     private int glassVersion = GlassConfig.version;
@@ -641,8 +580,8 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         final int selected = selectedIndex();
-        if (Float.isNaN(value) && selected >= 0) {
-            value = target = selected;
+        if (!physics.isPlaced() && selected >= 0) {
+            snapTo(selected);
         }
         if (glassVersion != GlassConfig.version) {
             glassVersion = GlassConfig.version;
@@ -650,13 +589,15 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 tab.updateColorsLottie();
             }
         }
-        if (Float.isNaN(value)) {
+        if (!physics.isPlaced()) {
             super.dispatchDraw(canvas);
             return;
         }
-        trackVelocity();
+        final long now = System.nanoTime();
+        physics.step(clamp((now - lastFrameNanos) / 1e9f, 0f, 1f / 30f), MotionTokens.speed());
+        lastFrameNanos = now;
 
-        final float held = clamp(press, 0f, 1f);
+        final float held = physics.lift();
         for (int i = 0; i < shown.size(); i++) {
             shown.get(i).setEmphasis(1f - held);
         }
@@ -698,7 +639,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             shown.get(selected).drawFolded(canvas, cx, cy, p, lerp(GLYPH_FOLD_SCALE, 1f, p));
         }
 
-        if (touching && onSlot || held > 0.001f || velocity != 0f || velocityRate != 0f) {
+        if (!physics.isResting()) {
             invalidate();
         }
     }
@@ -706,15 +647,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private float glassRadius = -1f;
 
     private void drawGroup(Canvas canvas) {
-        final float tug = tugOffset();
         final boolean dark = GlassTabView.isGlassDark(resourcesProvider);
         final float tabWidth = tabWidth();
         final float slotHeight = getHeight() - getPaddingTop() - getPaddingBottom();
         final float cx = slotCenter(), cy = getPaddingTop() + slotHeight / 2f;
-        final float held = clamp(press, 0f, 1f);
+        final float held = physics.lift();
 
-        canvas.save();
-        canvas.translate(tug, 0);
         if (held <= 0.001f) {
             lens.set(cx - tabWidth / 2f, cy - slotHeight / 2f, cx + tabWidth / 2f, cy + slotHeight / 2f);
             if (dark && !GlassConfig.highContrast) {
@@ -725,12 +663,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 lensFrame.draw(canvas, lens, slotHeight / 2f, dark, 0.7f);
             }
             super.dispatchDraw(canvas);
-            canvas.restore();
             return;
         }
 
-        final float stretch = clamp(Math.abs(velocity / 10f) * 0.5f, 0f, 0.16f);
-        final float w = tabWidth * scaleX * (1f + stretch), h = slotHeight * scaleY * (1f - stretch * 0.6f);
+        final float barHeight = getHeight() - dp(DialogsActivity.MAIN_TABS_MARGIN) * 2f;
+        final float w = RefractiveThumbRenderer.liftedWidth(tabWidth, physics.rawLift(), physics.stretch());
+        final float h = RefractiveThumbRenderer.liftedHeight(slotHeight, barHeight, physics.rawLift(), physics.stretch());
         final float r = Math.min(w, h) / 2f;
         lens.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
         lensPath.rewind();
@@ -753,30 +691,22 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             canvas.restore();
         }
 
-        canvas.save();
-        GlassMetrics.clipOut(canvas, lensPath);
-        SoftShadow.draw(canvas, lens, r, dp(24), 0, dp(4), Theme.multAlpha(0xFF000000, 0.06f * held));
-        canvas.restore();
-
         final float magnify = lerp(1f, LENS_MAGNIFY, held);
         if (refracts && Build.VERSION.SDK_INT >= 33) {
-            drawLens(canvas, cx, cy, w, h, held, tug, magnify, dark);
+            drawLens(canvas, cx, cy, w, h, held, magnify, dark);
         } else {
             canvas.save();
             canvas.clipPath(lensPath);
             drawFilms(canvas, held, dark);
             drawLitTabs(canvas, magnify);
             canvas.restore();
-            rimPaint.setStrokeWidth(dpf2(0.75f));
-            rimPaint.setColor(Theme.multAlpha(GlassConfig.rimColor(), 0.35f * held));
-            canvas.drawRoundRect(lens, r, r, rimPaint);
         }
 
         canvas.save();
         canvas.clipPath(lensPath);
         SoftShadow.drawRing(canvas, lens, r, dp(8), Theme.multAlpha(0xFF000000, 0.09f * held));
         canvas.restore();
-        canvas.restore();
+        thumb.paintRim(canvas, lens, r, dark, held);
     }
 
     private void drawFilms(Canvas canvas, float held, boolean dark) {
@@ -809,7 +739,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private float lensBlurRadius = -1f;
 
     @RequiresApi(api = 33)
-    private void drawLens(Canvas canvas, float cx, float cy, float w, float h, float held, float tug, float magnify, boolean dark) {
+    private void drawLens(Canvas canvas, float cx, float cy, float w, float h, float held, float magnify, boolean dark) {
         if (lensNode == null) {
             lensNode = new RenderNode("dockLens");
             glyphNode = new RenderNode("dockGlyphs");
@@ -819,17 +749,17 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             glyphOptics = new LiquidGlassEffect.Optics();
         }
         // Fixed for the whole gesture, so that a drag does not reallocate the buffers.
-        final int nodeWidth = (int) Math.ceil(tabWidth() * LENS_WIDTH * 1.3f);
-        final int nodeHeight = (int) Math.ceil((getHeight() - getPaddingTop() - getPaddingBottom()) * LENS_HEIGHT * 1.15f);
+        final int nodeWidth = (int) Math.ceil(tabWidth() * LENS_ROOM);
+        final int nodeHeight = (int) Math.ceil((getHeight() - getPaddingTop() - getPaddingBottom()) * LENS_HEADROOM * RefractiveThumbRenderer.OVER_TRACK);
         final int left = (int) Math.floor(cx - nodeWidth / 2f), top = (int) Math.floor(cy - nodeHeight / 2f);
 
         lensNode.setPosition(0, 0, nodeWidth, nodeHeight);
         RecordingCanvas c = lensNode.beginRecording(nodeWidth, nodeHeight);
-        c.translate(-left - tug, -top);
+        c.translate(-left, -top);
         final float ox = glass.getSourceOffsetX(), oy = glass.getSourceOffsetY();
         c.save();
         c.translate(-ox, -oy);
-        glass.getSource().draw(c, left + tug + ox, top + oy, left + tug + ox + nodeWidth, top + oy + nodeHeight);
+        glass.getSource().draw(c, left + ox, top + oy, left + ox + nodeWidth, top + oy + nodeHeight);
         c.restore();
         glass.draw(c);
         lensNode.endRecording();
@@ -839,8 +769,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         lensOptics.lensAmount = dpf2(LENS_BEND_DP) * pull * held;
         lensOptics.dispersion = GlassConfig.chromaticAberration ? 0.8f : 0.25f;
         lensOptics.saturation = 1.5f;
-        lensOptics.rim = Theme.multAlpha(GlassConfig.rimColor(), 0.5f * clamp(LENS_RIM_ALPHA * GlassConfig.rimRatio() * held, 0f, 1f));
-        lensOptics.rimWidth = dpf2(0.75f);
         final float blur = Math.round(dpf2(8f) * (1f - held));
         if (blur != lensBlurRadius) {
             lensBlurRadius = blur;
@@ -868,29 +796,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         canvas.translate(left, top);
         canvas.drawRenderNode(glyphNode);
         canvas.restore();
-    }
-
-    private float tugOffset() {
-        if (tugRaw == 0f || getWidth() == 0) {
-            return 0f;
-        }
-        final float f = clamp(tugRaw / getWidth(), -1f, 1f);
-        return dpf2(TUG_DP) * Math.signum(f) * CubicBezierInterpolator.EASE_OUT.getInterpolation(Math.abs(f));
-    }
-
-    private void trackVelocity() {
-        final long now = System.nanoTime();
-        if (!Float.isNaN(lastValue) && lastFrameNanos != 0) {
-            final float dt = clamp((now - lastFrameNanos) / 1e9f, 1e-3f, 1f / 30f);
-            final float raw = (value - lastValue) / dt / Math.max(1, lastIndex());
-            velocityRate += ((raw - velocity) * 300f - velocityRate * 2f * 0.5f * (float) Math.sqrt(300f)) * dt;
-            velocity += velocityRate * dt;
-            if (raw == 0f && Math.abs(velocity) < 0.01f && Math.abs(velocityRate) < 0.1f) {
-                velocity = velocityRate = 0f;
-            }
-        }
-        lastValue = value;
-        lastFrameNanos = now;
     }
 
     private static float clamp(float v, float min, float max) {

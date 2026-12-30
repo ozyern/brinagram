@@ -1,13 +1,17 @@
 package org.telegram.ui;
 
+import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.R;
+import org.telegram.ui.Components.glass.LogoMotion;
 
 public class LauncherIconController {
+
     public static void tryFixLauncherIconIfNeeded() {
         for (LauncherIcon icon : LauncherIcon.values()) {
             if (isEnabled(icon)) {
@@ -16,6 +20,15 @@ public class LauncherIconController {
         }
 
         setIcon(LauncherIcon.DEFAULT);
+    }
+
+    public static LauncherIcon current() {
+        for (LauncherIcon icon : LauncherIcon.values()) {
+            if (isEnabled(icon)) {
+                return icon;
+            }
+        }
+        return LauncherIcon.DEFAULT;
     }
 
     public static boolean isEnabled(LauncherIcon icon) {
@@ -33,20 +46,28 @@ public class LauncherIconController {
         }
     }
 
+    /** The system draws the first frame of the next start by itself; it has to be in the colour the splash begins with. */
+    public static void matchSplash(Activity activity, LauncherIcon icon) {
+        if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            activity.getSplashScreen().setSplashScreenTheme(icon.powder ? R.style.Theme_TMessages_Start_Powder : R.style.Theme_TMessages_Start);
+        }
+    }
+
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.brina_icon_scene, R.drawable.brina_alt_foreground, R.string.AppIconDefault),
-        PORTRAIT("PortraitIcon", R.drawable.brina_alt_background, R.drawable.brina_alt_foreground, R.string.AppIconBrinaPortrait),
-        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
-        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
-        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
-        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);
+        DEFAULT("DefaultIcon", R.drawable.brina_logo_cat_glam_espresso, R.string.AppIconCat, LogoMotion.Shape.CAT, false, 0xFFF8E8CF),
+        CAT_POWDER("PowderCatIcon", R.drawable.brina_logo_cat_glam_powder_blue, R.string.AppIconCatBlue, LogoMotion.Shape.CAT, true, 0xFFFFFFFF),
+        KISS("KissIcon", R.drawable.brina_logo_kiss_espresso, R.string.AppIconKiss, LogoMotion.Shape.KISS, false, 0xFFF8E8CF),
+        KISS_POWDER("PowderKissIcon", R.drawable.brina_logo_kiss_powder_blue, R.string.AppIconKissBlue, LogoMotion.Shape.KISS, true, 0xFFD2243F),
+        RIBBON("RibbonIcon", R.drawable.brina_logo_ribbon_b_espresso, R.string.AppIconRibbon, LogoMotion.Shape.RIBBON, false, 0xFFF8E8CF),
+        RIBBON_POWDER("PowderRibbonIcon", R.drawable.brina_logo_ribbon_b_powder_blue, R.string.AppIconRibbonBlue, LogoMotion.Shape.RIBBON, true, 0xFFFFFBF3);
 
         public final String key;
-        public final int background;
-        public final int foreground;
+        /** A whole adaptive icon layer, of which launchers show the middle two thirds. */
+        public final int artwork;
         public final int title;
-        public final boolean premium;
+        public final LogoMotion.Shape shape;
+        public final boolean powder;
+        public final int ink;
 
         private ComponentName componentName;
 
@@ -57,16 +78,13 @@ public class LauncherIconController {
             return componentName;
         }
 
-        LauncherIcon(String key, int background, int foreground, int title) {
-            this(key, background, foreground, title, false);
-        }
-
-        LauncherIcon(String key, int background, int foreground, int title, boolean premium) {
+        LauncherIcon(String key, int artwork, int title, LogoMotion.Shape shape, boolean powder, int ink) {
             this.key = key;
-            this.background = background;
-            this.foreground = foreground;
+            this.artwork = artwork;
             this.title = title;
-            this.premium = premium;
+            this.shape = shape;
+            this.powder = powder;
+            this.ink = ink;
         }
     }
 }

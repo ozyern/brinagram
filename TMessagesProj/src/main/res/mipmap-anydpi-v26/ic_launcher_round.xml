@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/brina_icon_scene" />
-    <foreground android:drawable="@drawable/brina_alt_foreground" />
-    <monochrome android:drawable="@drawable/icon_plane" />
+    <background android:drawable="@drawable/brina_logo_cat_glam_espresso" />
+    <foreground android:drawable="@drawable/brina_icon_front" />
+    <monochrome android:drawable="@drawable/brina_logo_cat_glam" />
 </adaptive-icon>

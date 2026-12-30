@@ -44,7 +44,7 @@ public class GlintDrawable extends Drawable {
             Shader.TileMode.CLAMP);
         paint.setShader(gradient);
         clip.rewind();
-        clip.addCircle(bounds.exactCenterX(), bounds.exactCenterY(), bounds.width() * clipRadiusFraction, Path.Direction.CW);
+        clip.addRoundRect(bounds.left, bounds.top, bounds.right, bounds.bottom, bounds.width() * clipRadiusFraction, bounds.width() * clipRadiusFraction, Path.Direction.CW);
     }
 
     @Override

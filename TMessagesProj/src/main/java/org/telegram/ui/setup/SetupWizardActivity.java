@@ -1,5 +1,6 @@
 package org.telegram.ui.setup;
 
+import org.telegram.ui.Components.glass.GlassSegmentedControl;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -20,7 +21,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.text.InputType;
-import android.text.TextUtils;
 import android.text.method.PasswordTransformationMethod;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -480,47 +480,29 @@ public final class SetupWizardActivity extends BaseFragment implements Notificat
         final GlassPreviewView glass = new GlassPreviewView(context).setHeightDp(164);
         addCard(column, glass);
 
-        final LinearLayout presets = new LinearLayout(context);
         final GlassPreset[] values = GlassPreset.values();
         final int[] names = {R.string.BrinaGlassFrosted, R.string.BrinaGlassClear, R.string.BrinaGlassRefractive, R.string.BrinaGlassMinimal};
-        final TextView[] chips = new TextView[values.length];
-        final Runnable refresh = () -> {
-            final GlassPreset active = GlassPreset.current();
-            for (int i = 0; i < chips.length; i++) {
-                final boolean on = values[i] == active;
-                chips[i].setTextColor(on ? 0xFFFFFFFF : SetupStyle.title());
-                chips[i].setSelected(on);
-                chips[i].setBackground(on ? Theme.createRoundRectDrawable(AndroidUtilities.dp(18), SetupStyle.accent()) : new SetupCardDrawable(18));
-            }
-        };
-        for (int i = 0; i < values.length; i++) {
-            final GlassPreset preset = values[i];
-            final TextView chip = chips[i] = new TextView(context);
-            chip.setText(LocaleController.getString(names[i]));
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            chip.setTypeface(AndroidUtilities.bold());
-            chip.setGravity(Gravity.CENTER);
-            chip.setSingleLine(true);
-            chip.setEllipsize(TextUtils.TruncateAt.END);
-            chip.setPadding(AndroidUtilities.dp(10), 0, AndroidUtilities.dp(10), 0);
-            chip.setOnClickListener(v -> {
-                preset.apply();
-                glass.invalidate();
-                refresh.run();
-            });
-            presets.addView(chip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36, names[i] == R.string.BrinaGlassRefractive ? 1.6f : 1f, i == 0 ? 0 : 3, 0, i == values.length - 1 ? 0 : 3, 0));
+        final String[] labels = new String[names.length];
+        for (int i = 0; i < names.length; i++) {
+            labels[i] = LocaleController.getString(names[i]);
         }
-        refresh.run();
+        final GlassPreset active = GlassPreset.current();
+        final GlassSegmentedControl presets = new GlassSegmentedControl(context, 0, null).setLabels(labels)
+            .select(active == null ? -1 : active.ordinal(), false)
+            .setOnSelected(i -> {
+                values[i].apply();
+                glass.invalidate();
+            });
         addCard(column, presets);
 
         final LinearLayout card = card(context);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(10));
         final int[] kinds = {SetupTile.LIGHT, SetupTile.DARK, SetupTile.OLED};
-        final int[] labels = {R.string.BrinaSetupLight, R.string.BrinaSetupDark, R.string.BrinaSetupOled};
+        final int[] looks = {R.string.BrinaSetupLight, R.string.BrinaSetupDark, R.string.BrinaSetupOled};
         final String[] themes = {DAY_THEME, DARK_THEME, OLED_THEME};
         for (int i = 0; i < kinds.length; i++) {
-            final SetupTile tile = new SetupTile(context, kinds[i], 120, LocaleController.getString(labels[i]));
+            final SetupTile tile = new SetupTile(context, kinds[i], 120, LocaleController.getString(looks[i]));
             tile.setChosen(themes[i].equals(currentLook()), false);
             final String theme = themes[i];
             tile.setOnClickListener(v -> applyLook(theme, tile));

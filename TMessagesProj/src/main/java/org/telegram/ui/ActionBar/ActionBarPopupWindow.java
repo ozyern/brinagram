@@ -8,6 +8,7 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.ui.Components.glass.RowHighlight;
 import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.glass.GlassMetrics;
@@ -348,29 +349,15 @@ public class ActionBarPopupWindow extends PopupWindow {
             }
         }
 
-        private org.telegram.ui.Components.glass.SelectionLens rowPill;
+        private RowHighlight rowPill;
         private final Rect rowRect = new Rect();
         private View touchRow;
         private View downRow;
-        private View pillRow;
         private boolean slidingOverRows;
         private boolean fingerDown;
         private float fingerX, fingerY;
         private float downTouchX, downTouchY;
         private float leanX, leanY;
-
-        private org.telegram.ui.Components.glass.SelectionLens rowPill() {
-            if (rowPill == null) {
-                rowPill = new org.telegram.ui.Components.glass.SelectionLens(this)
-                    .setSwell(0.01f, 0.04f)
-                    .setStretch(0f)
-                    .setClearing(0f)
-                    .setStiffness(900f)
-                    .setTugDp(0f);
-                rowPill.setVisible(false, false);
-            }
-            return rowPill;
-        }
 
         private boolean getRowRect(View row, Rect out) {
             float x = 0, y = 0;
@@ -475,16 +462,14 @@ public class ActionBarPopupWindow extends PopupWindow {
                 }
             }
             if (row != null || rowPill != null) {
-                final org.telegram.ui.Components.glass.SelectionLens pill = rowPill();
-                if (row != pillRow) {
-                    pill.setVisible(row != null, true);
-                    pillRow = row;
+                if (rowPill == null) {
+                    rowPill = new RowHighlight(this);
                 }
-                pill.setPressed(row != null);
                 if (row != null && getRowRect(row, rowRect)) {
-                    pill.setTarget(rowRect.left + dp(2), rowRect.top + dp(1), rowRect.right - dp(2), rowRect.bottom - dp(1), false);
+                    rowPill.show(rowRect.left + dp(2), rowRect.top + dp(1), rowRect.right - dp(2), rowRect.bottom - dp(1));
+                } else {
+                    rowPill.hide();
                 }
-                pill.step();
             }
 
             float targetLeanX = 0f, targetLeanY = 0f;
@@ -503,11 +488,11 @@ public class ActionBarPopupWindow extends PopupWindow {
         }
 
         private void drawRowPill(Canvas canvas) {
-            if (rowPill == null || !rowPill.isVisible()) {
+            if (rowPill == null) {
                 return;
             }
             final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(backgroundColor | 0xFF000000) < 0.5f;
-            rowPill.drawBody(canvas, isGlass() ? (dark ? 0x1FFFFFFF : 0x1F000000) : dark ? 0x40FFFFFF : 0x14000000, dark);
+            rowPill.draw(canvas, isGlass() ? (dark ? 0x1FFFFFFF : 0x1F000000) : dark ? 0x40FFFFFF : 0x14000000);
         }
 
         @Keep

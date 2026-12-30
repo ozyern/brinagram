@@ -1,24 +1,18 @@
 package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
-import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import android.graphics.Path;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 
-import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Brinagram.motion.MotionTokens;
-import org.telegram.ui.Brinagram.motion.SpringSolver;
-import org.telegram.ui.Components.glass.ActiveTabFill;
-import org.telegram.ui.Components.glass.GlassConfig;
 import org.telegram.ui.Components.glass.GlassTabView;
-import org.telegram.ui.Components.glass.SoftShadow;
 
 /** The scrolling tabs of the attachment sheet. A drag only scrolls; a tap selects. */
 public class AttachTabRail extends RecyclerListView {
@@ -28,25 +22,19 @@ public class AttachTabRail extends RecyclerListView {
     }
 
     private static final int INSET_DP = 11, RADIUS_DP = 24, FADE_DP = 18, REVEAL_DP = 70;
-    private static final float GLIDE_STIFFNESS = 420f, GLIDE_RATIO = 0.86f;
 
-    private final ActiveTabFill darkFill = new ActiveTabFill();
-    private final Paint lightFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF capsule = new RectF();
-
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
+    private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
+    private final RectF segment = new RectF();
+    private final Path bar = new Path();
     private View active;
-    /** Offsets from the active tab, so that scrolling moves the capsule and its glide together with the tab. */
-    private float fromLeft, fromWidth;
-    private long glideStart;
-    private boolean gliding;
+    private int turn;
 
     public AttachTabRail(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context, resourcesProvider);
         setPadding(dp(INSET_DP), dp(INSET_DP), dp(INSET_DP), dp(INSET_DP));
         setClipChildren(true);
         setClipToPadding(false);
-        setClipToOutline(true);
-        setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(INSET_DP), dp(RADIUS_DP)));
         setHorizontalFadingEdgeEnabled(true);
         setFadingEdgeLength(dp(FADE_DP));
         setVerticalScrollBarEnabled(false);
@@ -92,30 +80,20 @@ public class AttachTabRail extends RecyclerListView {
         return null;
     }
 
-    private void updateCapsule(View tab) {
-        final float left = tab.getLeft() + tab.getTranslationX(), width = tab.getWidth();
-        if (tab != active) {
-            gliding = active != null && active.getParent() == this && !capsule.isEmpty();
-            if (gliding) {
-                fromLeft = capsule.left - left;
-                fromWidth = capsule.width() - width;
-                glideStart = getDrawingTime();
-            }
-            active = tab;
-        }
-        float rest = 0f;
-        if (gliding) {
-            final float seconds = (getDrawingTime() - glideStart) / 1000f * MotionTokens.speed();
-            rest = SpringSolver.distance(1f, 0f, GLIDE_STIFFNESS, GLIDE_RATIO, seconds);
-            if (seconds > SpringSolver.settleTime(1f, 0f, GLIDE_STIFFNESS, GLIDE_RATIO, 0.002f)) {
-                gliding = false;
-                rest = 0f;
-            } else {
-                postInvalidateOnAnimation();
-            }
-        }
-        final float x = left + fromLeft * rest;
-        capsule.set(x, getPaddingTop(), x + Math.max(0f, width + fromWidth * rest), getHeight() - getPaddingBottom());
+    @Override
+    public void onScrolled(int dx, int dy) {
+        super.onScrolled(dx, dy);
+        thumb.physics.shift(-dx);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        final int inset = dp(INSET_DP);
+        bar.rewind();
+        bar.addRoundRect(inset, inset, w - inset, h - inset, dp(RADIUS_DP), dp(RADIUS_DP), Path.Direction.CW);
+        thumb.setTrackClip(bar);
+        thumb.setTrackHeight(h - inset * 2);
     }
 
     @Override
@@ -123,22 +101,24 @@ public class AttachTabRail extends RecyclerListView {
         final View tab = findActive();
         if (tab == null) {
             active = null;
-            gliding = false;
-            capsule.setEmpty();
-        } else {
-            updateCapsule(tab);
-            if (capsule.right > 0 && capsule.left < getWidth()) {
-                final float radius = Math.min(capsule.width(), capsule.height()) / 2f;
-                if (GlassTabView.isGlassDark(resourcesProvider)) {
-                    canvas.drawRoundRect(capsule, radius, radius, darkFill.paint(capsule));
-                } else {
-                    SoftShadow.draw(canvas, capsule, radius, dp(5), 0, dpf2(1), 0x14000000);
-                    lightFill.setColor(GlassConfig.lensFill(false));
-                    canvas.drawRoundRect(capsule, radius, radius, lightFill);
-                }
-            }
+            thumb.jump();
+            canvas.save();
+            canvas.clipPath(bar);
+            super.dispatchDraw(canvas);
+            canvas.restore();
+            return;
         }
-        super.dispatchDraw(canvas);
+        final float left = tab.getLeft() + tab.getTranslationX();
+        segment.set(left, getPaddingTop(), left + tab.getWidth(), getHeight() - getPaddingBottom());
+        if (active == null) {
+            thumb.jump();
+        }
+        if (active != tab) {
+            active = tab;
+            turn++;
+        }
+        thumb.aim(turn, segment);
+        thumb.draw(canvas, GlassTabView.isGlassDark(resourcesProvider), 1f, content);
     }
 
     @Override

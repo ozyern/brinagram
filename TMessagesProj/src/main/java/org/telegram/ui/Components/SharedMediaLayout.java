@@ -737,6 +737,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
     private TLRPC.UserFull userInfo;
 
     private AnimatorSet tabsAnimation;
+    private static final float PAGE_GONE_AT = 0.35f;
     private boolean tabsAnimationInProgress;
     private boolean animatingForward;
     private boolean backAnimation;
@@ -2733,8 +2734,14 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
             final MediaPage mediaPage = new MediaPage(context) {
 
                 @Override
+                public boolean hasOverlappingRendering() {
+                    return false;
+                }
+
+                @Override
                 public void setTranslationX(float translationX) {
                     super.setTranslationX(translationX);
+                    setAlpha(pageAlpha(this == mediaPages[1], translationX, getMeasuredWidth()));
                     if (tabsAnimationInProgress) {
                         if (mediaPages[0] == this) {
                             float scrollProgress = Math.abs(mediaPages[0].getTranslationX()) / (float) mediaPages[0].getMeasuredWidth();
@@ -4438,6 +4445,16 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
             }
 
             @Override
+            public void onScrubCancelled() {
+                mediaPages[1].setVisibility(View.GONE);
+                mediaPages[0].setTranslationX(0);
+                onSelectedTabChanged();
+                animateSearchToOptions(!isSearchItemVisible(mediaPages[0].selectedType), true);
+                updateOptionsSearch(true);
+                onTabProgress(getTabProgress());
+            }
+
+            @Override
             public void onPageScrolled(float progress) {
                 if (progress == 1 && mediaPages[1].getVisibility() != View.VISIBLE) {
                     return;
@@ -5557,6 +5574,15 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
                 BulletinFactory.of(profileActivity).createSimpleBulletin(R.raw.ic_unpin, AndroidUtilities.replaceTags(formatPluralString("StoriesUnpinned", ids.size()))).show();
             }
         }
+    }
+
+    /** Two pages are never visible at once, so their texts cannot run into each other. */
+    private static float pageAlpha(boolean incoming, float translationX, int width) {
+        if (width <= 0) {
+            return 1f;
+        }
+        final float away = Math.min(1f, Math.abs(translationX) / width);
+        return Utilities.clamp01(incoming ? (1f - PAGE_GONE_AT - away) / PAGE_GONE_AT : 1f - away / PAGE_GONE_AT);
     }
 
     private void selectTabWithId(int tabType, float progress) {

@@ -4,10 +4,10 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.RectF;
 import android.text.Layout;
 import android.text.StaticLayout;
@@ -28,7 +28,10 @@ import org.telegram.ui.Components.Text;
 
 public class PhotoVideoSwitcherView extends View implements FlashViews.Invertable {
 
-    private final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(30));
+    private final RefractiveThumbRenderer.Content content = this::drawLabels;
+    private int restColor;
+    private boolean overDark = true;
 
     private final Text liveText, photoText, videoText;
     private float scrollWidth;
@@ -159,8 +162,26 @@ public class PhotoVideoSwitcherView extends View implements FlashViews.Invertabl
         } else {
             lerp(photoRect, videoRect, t, selectorRect);
         }
-        canvas.drawRoundRect(selectorRect, h / 2f, h / 2f, selectorPaint);
+        // The labels slide under a thumb that stays near the middle, so it is followed in their coordinates.
+        selectorRect.offset(-x, 0);
+        if (mIsScrolling) {
+            thumb.physics.hold();
+            thumb.physics.drag(selectorRect.centerX(), selectorRect.width());
+        } else if (thumb.physics.isHeld()) {
+            thumb.physics.release();
+        }
+        thumb.follow(selectorRect.left, selectorRect.top, selectorRect.right, selectorRect.bottom);
+        canvas.save();
+        canvas.translate(x, 0);
+        thumb.step();
+        thumb.drawRest(canvas, restColor);
+        thumb.drawRefracted(canvas, content);
+        thumb.drawRim(canvas, overDark);
+        canvas.restore();
+    }
 
+    private void drawLabels(Canvas canvas) {
+        final float x = 0f, cy = getHeight() / 2f;
         liveText.draw(canvas,  x - dp(4 + 12 + 12) - photoText.getWidth() - liveText.getWidth() - dp(4 + 12), cy, 0xFFFFFFFF, 1.0f);
         photoText.draw(canvas, x - dp(4 + 12) - photoText.getWidth(), cy, 0xFFFFFFFF, 1.0f);
         videoText.draw(canvas, x + dp(4 + 12), cy, 0xFFFFFFFF, 1.0f);
@@ -240,7 +261,8 @@ public class PhotoVideoSwitcherView extends View implements FlashViews.Invertabl
     }
 
     public void setInvert(float invert) {
-        selectorPaint.setColor(ColorUtils.blendARGB(0x32ffffff, 0x20000000, invert));
+        restColor = ColorUtils.blendARGB(0x32ffffff, 0x20000000, invert);
+        overDark = invert < 0.5f;
         liveText.setColor(ColorUtils.blendARGB(0xffffffff, 0xff000000, invert));
         photoText.setColor(ColorUtils.blendARGB(0xffffffff, 0xff000000, invert));
         videoText.setColor(ColorUtils.blendARGB(0xffffffff, 0xff000000, invert));

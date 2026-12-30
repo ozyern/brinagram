@@ -3,6 +3,10 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.Utilities.swapItems;
 
+import android.graphics.Path;
+import org.telegram.ui.Brinagram.motion.ThumbScrubber;
+import org.telegram.ui.Brinagram.motion.PagerScrub;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -351,6 +355,19 @@ public class ViewPagerFixed extends FrameLayout {
                     setTranslationX(viewPages[0], viewPages[0].getMeasuredWidth() * progress);
                 }
                 onTabAnimationUpdate(false);
+            }
+
+            @Override
+            public void onScrubCancelled() {
+                if (viewPages[1] != null) {
+                    viewsByType.put(viewTypes[1], viewPages[1]);
+                    removeView(viewPages[1]);
+                    viewPages[1] = null;
+                }
+                setTranslationX(viewPages[0], 0);
+                nextPosition = currentPosition;
+                onTabPageSelected(currentPosition, !animatingForward);
+                onTabScrollEnd(currentPosition);
             }
 
             @Override
@@ -1260,6 +1277,8 @@ public class ViewPagerFixed extends FrameLayout {
             default boolean needsTab(int page) { return true; }
             default boolean canReorder(int position) { return false; }
             default void applyReorder(ArrayList<Integer> ids) {};
+            /** The thumb was let go where it came from: the page that had started to come in is not wanted. */
+            default void onScrubCancelled() {}
         }
 
         private Utilities.Callback2Return<Integer, View, Boolean> onTabLongClick;
@@ -1667,7 +1686,7 @@ public class ViewPagerFixed extends FrameLayout {
                     listView.setSelectorRadius(6);
                 }
             }
-            listView.setSelectorDrawableColor(Theme.getColor(selectorColorKey, resourcesProvider));
+            listView.setSelectorDrawableColor(tabsSelectorType == SELECTOR_TYPE_BUBBLE_STYLE ? 0 : Theme.getColor(selectorColorKey, resourcesProvider));
             listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false) {
                 @Override
                 public void smoothScrollToPosition(RecyclerView recyclerView, RecyclerView.State state, int position) {
@@ -1751,7 +1770,7 @@ public class ViewPagerFixed extends FrameLayout {
         }
 
         public boolean isAnimatingIndicator() {
-            return animatingIndicator;
+            return animatingIndicator || pager.isActive();
         }
 
         public int getCurrentPosition() {
@@ -1970,14 +1989,147 @@ public class ViewPagerFixed extends FrameLayout {
 
         private final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setSwell(0.14f, 0.3f).setTugDp(0f);
+        private int landing;
+        private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(36));
+        private long tabsDrawingTime;
+        private final RefractiveThumbRenderer.Content tabsContent = this::drawTabs;
+
+        /** In the coordinates of these tabs. */
+        public void setTrackClip(Path clip) {
+            thumb.setTrackClip(clip);
+        }
+
+        private void drawTabs(Canvas canvas) {
+            super.drawChild(canvas, listView, tabsDrawingTime);
+        }
+
+        private final PagerScrub pager = new PagerScrub(new PagerScrub.Pages() {
+            @Override
+            public int getCurrent() {
+                return currentPosition;
+            }
+
+            @Override
+            public void begin(int next, boolean forward) {
+                if (delegate != null) {
+                    delegate.onPageSelected(next, forward);
+                }
+            }
+
+            @Override
+            public void progress(int next, float progress) {
+                final boolean between = progress > 0f && progress < 1f;
+                manualScrollingToPosition = between ? next : -1;
+                manualScrollingToId = between ? positionToId.get(next) : -1;
+                animatingIndicatorProgress = progress;
+                if (progress >= 1f) {
+                    currentPosition = next;
+                    selectedTabId = positionToId.get(next);
+                }
+                listView.invalidateViews();
+                invalidate();
+                if (delegate != null) {
+                    delegate.onPageScrolled(progress);
+                }
+            }
+
+            @Override
+            public void cancel() {
+                if (delegate != null) {
+                    delegate.onScrubCancelled();
+                }
+            }
+        });
+        private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
+            @Override
+            public int getSegmentCount() {
+                return tabs.size();
+            }
+
+            @Override
+            public boolean getSegment(int index, RectF out) {
+                return TabsView.this.getSegment(index, out);
+            }
+
+            @Override
+            public int getSelectedSegment() {
+                return currentPosition;
+            }
+
+            @Override
+            public boolean isOverflowing() {
+                return listView.canScrollHorizontally(1) || listView.canScrollHorizontally(-1);
+            }
+
+            @Override
+            public boolean canScrub() {
+                return selectorType == SELECTOR_TYPE_BUBBLE_STYLE && !reordering && !isEditing && !animatingIndicator && manualScrollingToPosition == -1 && !pager.isActive() && isEnabled()
+                    && delegate != null && delegate.canPerformActions();
+            }
+
+            @Override
+            public void onScrubStart() {}
+
+            @Override
+            public void onScrub(float position) {
+                landing = Math.round(position);
+                pager.scrub(position);
+                scrollToChild(landing);
+            }
+
+            @Override
+            public void onScrubEnd(int index, boolean changed) {
+                landing = index;
+                pager.settle(index);
+                scrollToChild(index);
+                invalidate();
+            }
+        });
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            final boolean handled = super.dispatchTouchEvent(event);
+            scrubber.afterDispatch(event);
+            return handled;
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent event) {
+            return scrubber.onTouch(event, 0f) || super.onInterceptTouchEvent(event);
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            return event.getActionMasked() != MotionEvent.ACTION_DOWN && scrubber.onTouch(event, 0f) || super.onTouchEvent(event);
+        }
+
+        private boolean getSegment(int index, RectF out) {
+            final RecyclerListView.ViewHolder holder = listView.findViewHolderForAdapterPosition(index);
+            final float margin = dp(tabMarginDp), inset = dp(12.5f) + additionalTabWidth / 2f, y = getMeasuredHeight() / 2 - dp(14);
+            final float left, width;
+            if (holder != null) {
+                width = positionToWidth.get(index);
+                left = holder.itemView.getLeft() + (holder.itemView.getMeasuredWidth() - width) / 2f;
+            } else {
+                final int first = layoutManager.findFirstVisibleItemPosition();
+                final RecyclerListView.ViewHolder visible = first == RecyclerListView.NO_POSITION ? null : listView.findViewHolderForAdapterPosition(first);
+                if (visible == null) {
+                    return false;
+                }
+                left = positionToX.get(index) - positionToX.get(first) + visible.itemView.getLeft() + margin;
+                width = positionToWidth.get(index);
+            }
+            out.set(listView.getX() + left - inset, y, listView.getX() + left + width + inset, y + dp(28));
+            return true;
+        }
 
         @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-            final boolean[] drawn = new boolean[2];
+            boolean drawn = false, more = false;
             if (child != listView || selectorType != SELECTOR_TYPE_BUBBLE_STYLE) {
-                drawn[0] = true;
-                drawn[1] = super.drawChild(canvas, child, drawingTime);
+                drawn = true;
+                more = super.drawChild(canvas, child, drawingTime);
             }
             if (child == listView) {
                 final int height = getMeasuredHeight();
@@ -2029,7 +2181,7 @@ public class ViewPagerFixed extends FrameLayout {
                     RecyclerListView.ViewHolder holder = listView.findViewHolderForAdapterPosition(currentPosition);
                     if (holder != null) {
                         TabView tabView = (TabView) holder.itemView;
-                        indicatorWidth = tabView.tabWidth;
+                        indicatorWidth = tabView.tabWidth != 0 ? tabView.tabWidth : positionToWidth.get(currentPosition);
                         indicatorX = (int) (tabView.getX() + (tabView.getMeasuredWidth() - indicatorWidth) / 2);
                     }
                 }
@@ -2052,15 +2204,20 @@ public class ViewPagerFixed extends FrameLayout {
                             final float add = additionalTabWidth / 2f;
                             final int y = height / 2 - dp(14);
                             final boolean dark = org.telegram.ui.Components.glass.GlassTabView.isGlassDark(resourcesProvider);
-                            lens.setTarget(indicatorX - dp(TAB_INTERNAL_PADDING) - add, y, indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add, y + dp(28),
-                                !(animatingIndicator || manualScrollingToPosition != -1));
-                            lens.step();
-                            lens.drawBody(canvas, Theme.multAlpha(Theme.getColor(tabLineColorKey, resourcesProvider), 31 / 255f * listView.getAlpha()), dark);
-                            lens.drawRefracted(canvas, c -> {
-                                drawn[0] = true;
-                                drawn[1] = super.drawChild(c, child, drawingTime);
-                            });
-                            lens.drawGlass(canvas, dark);
+                            final float left = indicatorX - dp(TAB_INTERNAL_PADDING) - add, right = indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add;
+                            if ((animatingIndicator || pager.isActive()) && getSegment(animatingIndicator ? currentPosition : landing, AndroidUtilities.rectTmp)) {
+                                thumb.glide(AndroidUtilities.rectTmp.left, y, AndroidUtilities.rectTmp.right, y + dp(28));
+                            } else if (manualScrollingToPosition != -1) {
+                                thumb.follow(left, y, right, y + dp(28));
+                            } else {
+                                thumb.stay(left, y, right, y + dp(28));
+                            }
+                            thumb.step();
+                            thumb.drawRest(canvas, dark, listView.getAlpha());
+                            drawn = true;
+                            tabsDrawingTime = drawingTime;
+                            thumb.drawRefracted(canvas, tabsContent);
+                            thumb.drawRim(canvas, dark);
                         } else {
                             selectorDrawable.setBounds(indicatorX, (int) (height - AndroidUtilities.dpr(4) + hideProgress * AndroidUtilities.dpr(4)), indicatorX + indicatorWidth, (int) (height + hideProgress * AndroidUtilities.dpr(4)));
                             selectorDrawable.draw(canvas);
@@ -2069,7 +2226,7 @@ public class ViewPagerFixed extends FrameLayout {
                 }
             }
 
-            return drawn[0] ? drawn[1] : super.drawChild(canvas, child, drawingTime);
+            return drawn ? more : super.drawChild(canvas, child, drawingTime);
         }
 
         @Override

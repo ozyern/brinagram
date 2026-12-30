@@ -5,6 +5,8 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.AndroidUtilities.translitSafe;
 
+import org.telegram.ui.Brinagram.motion.ThumbScrubber;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
@@ -2689,7 +2691,48 @@ public class EmojiBottomSheet extends BottomSheet implements NotificationCenter.
     private static class TabsView extends View {
 
         private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint selectPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(32));
+        private final RefractiveThumbRenderer.Content content = this::drawLabels;
+        private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
+            @Override
+            public int getSegmentCount() {
+                return 3;
+            }
+
+            @Override
+            public boolean getSegment(int index, RectF out) {
+                out.set(getRect(index));
+                return !out.isEmpty();
+            }
+
+            @Override
+            public int getSelectedSegment() {
+                return Math.round(type);
+            }
+
+            @Override
+            public boolean isOverflowing() {
+                return false;
+            }
+
+            @Override
+            public boolean canScrub() {
+                return type == (int) type;
+            }
+
+            @Override
+            public void onScrubStart() {}
+
+            @Override
+            public void onScrub(float position) {}
+
+            @Override
+            public void onScrubEnd(int index, boolean changed) {
+                if (changed && onTypeSelected != null) {
+                    onTypeSelected.run(index);
+                }
+            }
+        });
 
         private StaticLayout emojiLayout;
         private float emojiLayoutWidth, emojiLayoutLeft;
@@ -2773,11 +2816,16 @@ public class EmojiBottomSheet extends BottomSheet implements NotificationCenter.
         @Override
         protected void dispatchDraw(Canvas canvas) {
             canvas.drawColor(0xFF1F1F1F);
-            selectPaint.setColor(0xFF363636);
-
             lerp(getRect((int) type), getRect((int) Math.ceil(type)), type - (int) type, selectRect);
-            canvas.drawRoundRect(selectRect, dp(20), dp(20), selectPaint);
+            if (type == (int) type) {
+                thumb.glide(selectRect.left, selectRect.top, selectRect.right, selectRect.bottom);
+            } else {
+                thumb.follow(selectRect.left, selectRect.top, selectRect.right, selectRect.bottom);
+            }
+            thumb.draw(canvas, true, 1f, content);
+        }
 
+        private void drawLabels(Canvas canvas) {
             if (emojiLayout != null) {
                 canvas.save();
                 canvas.translate(emojiRect.left + dp(12) - emojiLayoutLeft, emojiRect.top + (emojiRect.height() - emojiLayout.getHeight()) / 2f);
@@ -2805,7 +2853,7 @@ public class EmojiBottomSheet extends BottomSheet implements NotificationCenter.
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+            if (scrubber.onTouch(event, 0f) || event.getAction() == MotionEvent.ACTION_DOWN) {
                 return true;
             } else if (event.getAction() == MotionEvent.ACTION_UP && onTypeSelected != null) {
                 if (emojiRect.contains(event.getX(), event.getY())) {

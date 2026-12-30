@@ -57,15 +57,19 @@ public final class GlassDrop {
     }
 
     public boolean drawLens(Canvas canvas, RectF rect, float amount, float alpha, float edge, float bend, int film, Runnable backdrop) {
+        return drawLens(canvas, rect, Math.min(rect.width(), rect.height()) / 2f, amount, alpha, edge, bend, film, 0.5f, backdrop);
+    }
+
+    public boolean drawLens(Canvas canvas, RectF rect, float corner, float amount, float alpha, float edge, float bend, int film, float rimStrength, Runnable backdrop) {
         if (Build.VERSION.SDK_INT < 33 || !refracts(canvas) || rect.isEmpty()) {
             return false;
         }
-        drawLensImpl(canvas, rect, amount, alpha, edge, bend, film, backdrop);
+        drawLensImpl(canvas, rect, corner, amount, alpha, edge, bend, film, rimStrength, backdrop);
         return true;
     }
 
     @RequiresApi(api = 33)
-    private void drawLensImpl(Canvas canvas, RectF rect, float amount, float alpha, float edge, float bend, int film, Runnable backdrop) {
+    private void drawLensImpl(Canvas canvas, RectF rect, float corner, float amount, float alpha, float edge, float bend, int film, float rimStrength, Runnable backdrop) {
         if (node == null) {
             node = new RenderNode("glassDrop");
             effect = new LiquidGlassEffect(node);
@@ -94,12 +98,12 @@ public final class GlassDrop {
         optics.lensAmount = bend * GlassConfig.lensAmountRatio() * amount;
         optics.dispersion = GlassConfig.chromaticAberration ? 0.8f : 0.25f;
         optics.film = film;
-        optics.rim = Theme.multAlpha(GlassConfig.rimColor(), 0.5f * Math.min(1f, GlassConfig.rimRatio()) * amount);
+        optics.rim = Theme.multAlpha(GlassConfig.rimColor(), rimStrength * Math.min(1f, GlassConfig.rimRatio()) * amount);
         optics.rimWidth = dpf2(0.75f);
-        effect.update(rect.centerX() - left, rect.centerY() - top, rect.width(), rect.height(), half, half, half, half, optics, null);
+        effect.update(rect.centerX() - left, rect.centerY() - top, rect.width(), rect.height(), corner, corner, corner, corner, optics, null);
 
         path.rewind();
-        path.addRoundRect(rect, half, half, Path.Direction.CW);
+        path.addRoundRect(rect, corner, corner, Path.Direction.CW);
         canvas.save();
         canvas.clipPath(path);
         canvas.translate(left, top);

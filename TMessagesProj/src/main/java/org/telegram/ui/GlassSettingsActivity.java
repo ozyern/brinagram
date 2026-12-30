@@ -3,6 +3,7 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.glass.GlassSegmentedControl;
 import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.EmojiStylePreviewView;
@@ -47,8 +48,6 @@ public class GlassSettingsActivity extends UniversalFragment {
     static final int ID_SURFACE_TINT = 9;
     static final int ID_SURFACE_OPACITY = 10;
     static final int ID_STYLE_LIQUID = 11;
-    static final int ID_STYLE_BLUR = 12;
-    static final int ID_STYLE_TRANSPARENT = 13;
     static final int ID_PUCK_COLOR = 14;
     static final int ID_PUCK_OPACITY = 15;
     static final int ID_HIGHLIGHT_COLOR = 16;
@@ -206,9 +205,15 @@ public class GlassSettingsActivity extends UniversalFragment {
             items.add(UItem.asShadow(getString(GlassConfig.enabled() ? R.string.BrinaLiquidGlassInfo : R.string.BrinaGlassOff)));
             items.add(UItem.asHeader(getString(R.string.BrinaEmojiStyle)));
             items.add(UItem.asCustom(ID_EMOJI_PREVIEW, emojiPreview));
-            for (EmojiStylePreset style : EmojiStylePreset.values()) {
-                items.add(UItem.asRadio(ID_FIRST_EMOJI + style.ordinal(), getString(style.title)).setChecked(EmojiStylePreset.current() == style));
+            final EmojiStylePreset[] styles = EmojiStylePreset.values();
+            final String[] styleNames = new String[styles.length];
+            for (int i = 0; i < styles.length; i++) {
+                styleNames[i] = getString(styles[i].title);
             }
+            items.add(GlassSegmentedControl.asItem(ID_FIRST_EMOJI, null, styleNames, EmojiStylePreset.current().ordinal(), i -> {
+                BrinaConfig.setEmojiStyle(styles[i]);
+                changed();
+            }));
             items.add(UItem.asShadow(getString(R.string.BrinaEmojiInfo)));
             items.add(UItem.asHeader(getString(R.string.BrinaGlassAccessibility)));
             items.add(UItem.asCheck(ID_REDUCED, getString(R.string.BrinaGlassReduced)).setChecked(GlassConfig.reducedTransparency));
@@ -230,9 +235,15 @@ public class GlassSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.BrinaGlassStyle)));
-        items.add(UItem.asRadio(ID_STYLE_LIQUID, getString(R.string.BrinaGlassStyleLiquid)).setChecked(GlassConfig.style == GlassConfig.STYLE_LIQUID));
-        items.add(UItem.asRadio(ID_STYLE_BLUR, getString(R.string.BrinaGlassStyleBlur)).setChecked(GlassConfig.style == GlassConfig.STYLE_BLUR));
-        items.add(UItem.asRadio(ID_STYLE_TRANSPARENT, getString(R.string.BrinaGlassStyleTransparent)).setChecked(GlassConfig.style == GlassConfig.STYLE_TRANSPARENT));
+        final int[] glassStyles = {GlassConfig.STYLE_LIQUID, GlassConfig.STYLE_BLUR, GlassConfig.STYLE_TRANSPARENT};
+        int glassStyle = 0;
+        while (glassStyle < glassStyles.length - 1 && glassStyles[glassStyle] != GlassConfig.style) {
+            glassStyle++;
+        }
+        items.add(GlassSegmentedControl.asItem(ID_STYLE_LIQUID, null, new String[] {getString(R.string.BrinaGlassStyleLiquid), getString(R.string.BrinaGlassStyleBlur), getString(R.string.BrinaGlassStyleTransparent)}, glassStyle, i -> {
+            GlassConfig.style = glassStyles[i];
+            changed();
+        }));
         items.add(UItem.asShadow(getString(
             GlassConfig.style == GlassConfig.STYLE_LIQUID ? R.string.BrinaGlassStyleLiquidInfo :
             GlassConfig.style == GlassConfig.STYLE_BLUR ? R.string.BrinaGlassStyleBlurInfo : R.string.BrinaGlassStyleTransparentInfo)));
@@ -264,12 +275,6 @@ public class GlassSettingsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        final int emojiStyle = item.id - ID_FIRST_EMOJI;
-        if (emojiStyle >= 0 && emojiStyle < EmojiStylePreset.values().length) {
-            BrinaConfig.setEmojiStyle(EmojiStylePreset.values()[emojiStyle]);
-            changed();
-            return;
-        }
         final boolean dark = Theme.isCurrentThemeDark();
         switch (item.id) {
             case ID_ADVANCED:
@@ -316,15 +321,6 @@ public class GlassSettingsActivity extends UniversalFragment {
                 break;
             case ID_DEPTH:
                 GlassConfig.depthEffect = !GlassConfig.depthEffect;
-                break;
-            case ID_STYLE_LIQUID:
-                GlassConfig.style = GlassConfig.STYLE_LIQUID;
-                break;
-            case ID_STYLE_BLUR:
-                GlassConfig.style = GlassConfig.STYLE_BLUR;
-                break;
-            case ID_STYLE_TRANSPARENT:
-                GlassConfig.style = GlassConfig.STYLE_TRANSPARENT;
                 break;
             case ID_ADAPTIVE:
                 GlassConfig.adaptiveContrast = !GlassConfig.adaptiveContrast;

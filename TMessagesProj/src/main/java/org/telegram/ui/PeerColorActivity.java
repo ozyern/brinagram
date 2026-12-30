@@ -9,6 +9,7 @@ import static org.telegram.messenger.LocaleController.formatPluralStringComma;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Stars.StarsController.findAttribute;
 
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -3920,11 +3921,16 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                         return;
                     }
 
-                    selectedPaint.setColor(selectedColor);
-                    final float radius = selectedRect.height() / 2f;
-                    canvas.drawRoundRect(selectedRect, radius, radius, selectedPaint);
-                    super.dispatchDraw(canvas);
+                    thumb.setTrackHeight(getHeight());
+                    thumb.aim(selected, selectedRect);
+                    thumb.step();
+                    thumb.drawRest(canvas, selectedColor);
+                    thumb.drawRefracted(canvas, content);
+                    thumb.drawRim(canvas, AndroidUtilities.computePerceivedBrightness(textColor) > 0.5f);
                 }
+
+                private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
+                private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
             };
             listView.setClipToPadding(false);
             listView.setClipChildren(false);
@@ -4021,19 +4027,11 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                 return false;
             }
 
-            final float selected = animatedSelected.set(this.selected);
-            final int flooredIndex = Utilities.clamp((int) Math.floor(selected), tabs.size() - 1, 0);
-            final int ceiledIndex = Utilities.clamp((int) Math.ceil(selected), tabs.size() - 1, 0);
-            final View flooredView = layoutManager.findViewByPosition(flooredIndex);
-            final View ceiledView = layoutManager.findViewByPosition(ceiledIndex);
-
-            if (flooredView == null && ceiledView == null) {
+            final View view = layoutManager.findViewByPosition(selected);
+            if (view == null) {
                 return false;
             }
-
-            setBounds(flooredRect, flooredView != null ? flooredView : ceiledView);
-            setBounds(ceiledRect, ceiledView != null ? ceiledView : flooredView);
-            lerp(flooredRect, ceiledRect, selected - flooredIndex, selectedRect);
+            setBounds(selectedRect, view);
             return true;
         }
 

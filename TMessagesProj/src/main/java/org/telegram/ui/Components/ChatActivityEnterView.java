@@ -8810,7 +8810,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         brinaEmojiAnimator = ValueAnimator.ofFloat(brinaEmojiFactor, show ? 1f : 0f);
         brinaEmojiAnimator.setDuration(show ? 260 : 160);
-        brinaEmojiAnimator.setInterpolator(show ? org.telegram.ui.Components.glass.SelectionLens.SPRING : CubicBezierInterpolator.EASE_OUT);
+        brinaEmojiAnimator.setInterpolator(show ? org.telegram.ui.Brinagram.motion.MotionTokens.MORPH.interpolator() : CubicBezierInterpolator.EASE_OUT);
         brinaEmojiAnimator.addUpdateListener(a -> {
             brinaEmojiFactor = (float) a.getAnimatedValue();
             updateEmojiButtonParams();

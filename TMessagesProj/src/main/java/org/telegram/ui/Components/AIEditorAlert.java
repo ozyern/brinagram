@@ -10,6 +10,7 @@ import static org.telegram.messenger.TranslateController.normalizeLanguage;
 import static org.telegram.ui.Components.TranslateAlert2.capitalFirst;
 import static org.telegram.ui.Components.TranslateAlert2.languageName;
 
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -1497,6 +1498,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
 
         private int selectedTab;
         private AnimatedFloat animatedSelectedTab;
+        private final RefractiveThumbRenderer thumb;
 
         private Utilities.CallbackReturn<Tab, Boolean> onLongClick;
         public Tabs setOnItemLongClick(Utilities.CallbackReturn<Tab, Boolean> onLongClick) {
@@ -1513,39 +1515,30 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             this.resourcesProvider = resourcesProvider;
 
             layout = new LinearLayout(context) {
-                private final RectF floorRect = new RectF();
-                private final RectF ceilRect  = new RectF();
                 private final RectF rect = new RectF();
-                private final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
+
                 @Override
                 protected void dispatchDraw(@NonNull Canvas canvas) {
-                    final float selected = animatedSelectedTab == null ? 0.0f : animatedSelectedTab.set(selectedTab);
-
-                    final int floor = (int) Math.floor(selected);
-                    final int ceil = (int) Math.ceil(selected);
-                    final float t = selected - floor;
-
-                    if (floor >= 0 && floor < getChildCount()) {
-                        final View child = getChildAt(floor);
-                        floorRect.set(child.getLeft(), child.getTop(), child.getRight(), child.getBottom());
-                    }
-                    if (ceil >= 0 && ceil < getChildCount()) {
-                        final View child = getChildAt(ceil);
-                        ceilRect.set(child.getLeft(), child.getTop(), child.getRight(), child.getBottom());
-                    }
-                    lerp(floorRect, ceilRect, t, rect);
-                    selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), .10f));
-                    canvas.drawRoundRect(rect, dp(roundRadiusDp), dp(roundRadiusDp), selectorPaint);
-
+                    final float shown = animatedSelectedTab == null ? 0.0f : animatedSelectedTab.set(selectedTab);
                     for (int i = 0; i < getChildCount(); ++i) {
                         final View child = getChildAt(i);
                         if (child instanceof Tab) {
-                            final float childSelected = Math.max(0, 1.0f - Math.abs(i - selected));
-                            ((Tab) child).updateSelected(childSelected, false);
+                            ((Tab) child).updateSelected(Math.max(0, 1.0f - Math.abs(i - shown)), false);
                         }
                     }
-
-                    super.dispatchDraw(canvas);
+                    final View tab = getChildAt(selectedTab);
+                    if (tab == null) {
+                        super.dispatchDraw(canvas);
+                        return;
+                    }
+                    rect.set(tab.getLeft(), tab.getTop(), tab.getRight(), tab.getBottom());
+                    thumb.setCorner(dp(roundRadiusDp));
+                    thumb.aim(selectedTab, rect);
+                    thumb.step();
+                    thumb.drawRest(canvas, Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), .10f));
+                    thumb.drawRefracted(canvas, content);
+                    thumb.drawRim(canvas, AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_dialogBackground, resourcesProvider)) < 0.5f);
                 }
 
                 @Override
@@ -1585,6 +1578,8 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                     super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 }
             };
+            thumb = new RefractiveThumbRenderer(layout);
+            layout.setClipToPadding(false);
             layout.setOrientation(orientation);
             animatedSelectedTab = new AnimatedFloat(layout, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
 
@@ -1716,6 +1711,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             selectedTab = tab;
             if (!animated) {
                 animatedSelectedTab.force(selectedTab);
+                thumb.jump();
             }
             if (tab >= 0 && tab < layout.getChildCount()) {
                 final View child = layout.getChildAt(tab);

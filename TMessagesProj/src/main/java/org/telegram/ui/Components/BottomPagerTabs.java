@@ -4,6 +4,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.ui.Brinagram.motion.ThumbScrubber;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -41,7 +43,6 @@ public class BottomPagerTabs extends View {
 
         final RectF clickRect = new RectF();
 
-        final AnimatedFloat nonscrollingT = new AnimatedFloat(BottomPagerTabs.this, 0, 200, CubicBezierInterpolator.EASE_OUT_QUINT);
         public int customEndFrameMid;
         public int customEndFrameEnd;
         public boolean customFrameInvert;
@@ -120,13 +121,60 @@ public class BottomPagerTabs extends View {
         }
     }
 
-    private final Paint selectPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(36));
+    private final RefractiveThumbRenderer.Content content = this::drawTabs;
+    private final RectF segment = new RectF(), nextSegment = new RectF();
+    private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
+        @Override
+        public int getSegmentCount() {
+            return tabs.length;
+        }
+
+        @Override
+        public boolean getSegment(int index, RectF out) {
+            return segmentOf(index, out);
+        }
+
+        @Override
+        public int getSelectedSegment() {
+            return value;
+        }
+
+        @Override
+        public boolean isOverflowing() {
+            return false;
+        }
+
+        @Override
+        public boolean canScrub() {
+            return isEnabled() && !scrolling;
+        }
+
+        @Override
+        public void onScrubStart() {}
+
+        @Override
+        public void onScrub(float position) {}
+
+        @Override
+        public void onScrubEnd(int index, boolean changed) {
+            if (changed && onTabClick != null) {
+                onTabClick.run(index);
+            }
+        }
+    });
+
+    private boolean segmentOf(int index, RectF out) {
+        final float full = (getWidth() - getPaddingLeft() - getPaddingRight()) / (float) tabs.length, half = Math.min(dp(64), full) / 2f;
+        final float center = getPaddingLeft() + full * (index + 0.5f);
+        out.set(center - half, dp(9), center + half, dp(9 + 32));
+        return full > 0f;
+    }
 
     private float progress;
     private int value;
 
     private boolean scrolling;
-    private AnimatedFloat scrollingT = new AnimatedFloat(this, 0, 210, CubicBezierInterpolator.EASE_OUT_QUINT);
 
     public BottomPagerTabs(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
@@ -175,24 +223,21 @@ public class BottomPagerTabs extends View {
 
         canvas.drawRect(0, 0, getWidth(), AndroidUtilities.getShadowHeight(), Theme.dividerPaint);
 
-        int tabFullWidth = (getWidth() - getPaddingLeft() - getPaddingRight()) / tabs.length;
-        int tabWidth = Math.min(dp(64), tabFullWidth);
-
-        float scrollingT = this.scrollingT.set(scrolling);
-
-        if (scrollingT > 0) {
-            double halfT = .4f + 2 * (1 - .4f) * Math.abs(.5f + Math.floor(progress) - progress);
-            selectPaint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), (int) (0x12 * halfT * scrollingT)));
-            float sx = getPaddingLeft() + lerp(tabFullWidth * (float) Math.floor(progress) + tabFullWidth / 2f, tabFullWidth * (float) Math.ceil(progress) + tabFullWidth / 2f, progress - (int) progress);
-            AndroidUtilities.rectTmp.set(
-                    sx - tabWidth / 2f,
-                    dp(9),
-                    sx + tabWidth / 2f,
-                    dp(9 + 32)
-            );
-            canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(16), dp(16), selectPaint);
+        final int from = Math.min(tabs.length - 1, (int) progress);
+        segmentOf(from, segment);
+        if (scrolling && progress > from && segmentOf(Math.min(tabs.length - 1, from + 1), nextSegment)) {
+            AndroidUtilities.lerp(segment, nextSegment, progress - from, segment);
+            thumb.follow(segment.left, segment.top, segment.right, segment.bottom);
+        } else {
+            segmentOf(Math.min(tabs.length - 1, value), segment);
+            thumb.glide(segment.left, segment.top, segment.right, segment.bottom);
         }
+        thumb.draw(canvas, AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)) < 0.5f, 1f, content);
+    }
 
+    private void drawTabs(Canvas canvas) {
+        final int tabFullWidth = (getWidth() - getPaddingLeft() - getPaddingRight()) / tabs.length;
+        final int tabWidth = Math.min(dp(64), tabFullWidth);
         for (int i = 0; i < tabs.length; ++i) {
             Tab tab = tabs[i];
             final int x = getPaddingLeft() + i * tabFullWidth;
@@ -207,13 +252,6 @@ public class BottomPagerTabs extends View {
                     (int) (tab.clickRect.centerX() + tabWidth / 2f),
                     dp(9 + 32)
             );
-            final float T = tab.nonscrollingT.set(t > .6f);
-            if (scrollingT < 1) {
-                selectPaint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), (int) (0x12 * T * (1f - scrollingT))));
-                AndroidUtilities.rectTmp.set(AndroidUtilities.rectTmp2);
-                canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(16), dp(16), selectPaint);
-            }
-
             tab.ripple.setBounds(AndroidUtilities.rectTmp2);
             tab.ripple.draw(canvas);
 
@@ -238,6 +276,13 @@ public class BottomPagerTabs extends View {
     private boolean touchDown;
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (scrubber.onTouch(event, 0f)) {
+            for (Tab tab : tabs) {
+                tab.ripple.setState(new int[] {});
+            }
+            touchDown = false;
+            return true;
+        }
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
             touchDown = true;
             return true;

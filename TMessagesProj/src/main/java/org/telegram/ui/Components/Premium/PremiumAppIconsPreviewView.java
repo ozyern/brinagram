@@ -2,14 +2,11 @@ package org.telegram.ui.Components.Premium;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.FileLog;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.AppIconsSelectorCell;
@@ -25,7 +22,6 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
     private final Theme.ResourcesProvider resourcesProvider;
     private List<LauncherIconController.LauncherIcon> icons = new ArrayList<>();
     private AdaptiveIconImageView topIcon, bottomLeftIcon, bottomRightIcon;
-    boolean isEmpty;
 
     public PremiumAppIconsPreviewView(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
@@ -33,18 +29,10 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
         this.resourcesProvider = resourcesProvider;
 
         for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
-            if (icon.premium) {
-                icons.add(icon);
-            }
+            icons.add(icon);
             if (icons.size() == 3) {
                 break;
             }
-        }
-
-        if (icons.size() < 3) {
-            FileLog.e(new IllegalArgumentException("There should be at least 3 premium icons!"));
-            isEmpty = true;
-            return;
         }
 
         topIcon = newIconView(context, 0);
@@ -58,10 +46,7 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
 
         AdaptiveIconImageView iconImageView = new AdaptiveIconImageView(ctx, i);
         iconImageView.setLayoutParams(LayoutHelper.createFrame(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER, 0, 52, 0, 0));
-        iconImageView.setForeground(icon.foreground);
-        iconImageView.setBackgroundResource(icon.background);
-        iconImageView.setPadding(AndroidUtilities.dp(8));
-        iconImageView.setBackgroundOuterPadding(AndroidUtilities.dp(32));
+        iconImageView.setArtwork(icon.artwork);
         addView(iconImageView);
         return iconImageView;
     }
@@ -69,9 +54,6 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-        if (isEmpty) {
-            return;
-        }
         int minSide = Math.min(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec));
         int size = AndroidUtilities.dp(76);
         LayoutParams params = (LayoutParams) topIcon.getLayoutParams();
@@ -89,9 +71,6 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
 
     @Override
     public void setOffset(float translationX) {
-        if (isEmpty) {
-            return;
-        }
         float progress = Math.abs(translationX / getMeasuredWidth());
 
         float rightProgress = CubicBezierInterpolator.EASE_IN.getInterpolation(progress);
@@ -128,7 +107,6 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
     private class AdaptiveIconImageView extends AppIconsSelectorCell.AdaptiveIconImageView {
 
         StarParticlesView.Drawable drawable = new StarParticlesView.Drawable(20);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         float particlesScale;
 
         public AdaptiveIconImageView(Context ctx, int i) {
@@ -144,7 +122,6 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
             drawable.resourcesProvider = resourcesProvider;
             drawable.colorKey = Theme.key_premiumStartSmallStarsColor2;
             drawable.init();
-            paint.setColor(Color.WHITE);
         }
 
         @Override
@@ -157,9 +134,6 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
             drawable.onDraw(canvas);
             canvas.restore();
             invalidate();
-            AndroidUtilities.rectTmp.set(0, 0, getWidth(), getHeight());
-            canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.dp(AppIconsSelectorCell.ICONS_ROUND_RADIUS), AndroidUtilities.dp(AppIconsSelectorCell.ICONS_ROUND_RADIUS), paint);
-
             super.draw(canvas);
         }
     }

@@ -1,13 +1,9 @@
 package org.telegram.ui.Components.glass;
 
+import org.telegram.ui.LauncherIconController;
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Context;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.provider.Settings;
 import android.view.Choreographer;
@@ -20,7 +16,6 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
-import org.telegram.messenger.R;
 
 public final class BrinaSplash {
 
@@ -28,8 +23,6 @@ public final class BrinaSplash {
     private static final float MAX_STEP = 0.034f;
     private static final float LEAVE = 0.56f;
     private static final float STILL = 0.9f;
-    private static final float PLAIN_RISE = 0.9f, PLAIN_EXIT = 1.5f;
-    private static final float PLAIN_MARK_DP = 120f;
     private static final long PREPARE_TIMEOUT_MS = 1500;
     private static final float CONTENT_SCALE = 1.04f;
 
@@ -55,7 +48,7 @@ public final class BrinaSplash {
                 return;
             }
             covering = true;
-            final SplashView view = new SplashView(activity, content);
+            final SplashView view = new SplashView(activity, content, LauncherIconController.current());
             decor.addView(view, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             view.prepare();
         } catch (Throwable e) {
@@ -69,62 +62,65 @@ public final class BrinaSplash {
         private final View content;
         private final boolean still;
         private final PathInterpolator leave = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final RectF markRect = new RectF();
+        private final LauncherIconController.LauncherIcon icon;
+        private final int base;
         private final Runnable timeout = this::finish;
         private Object lens;
-        private Bitmap mark;
+        private LogoDots logo;
         private boolean finished, skipped;
         private long last;
         private float t, shown, gone;
 
-        SplashView(Context context, View content) {
-            super(context);
+        SplashView(Activity activity, View content, LauncherIconController.LauncherIcon icon) {
+            super(activity);
             this.content = content;
-            still = Settings.Global.getFloat(context.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+            this.icon = icon;
+            base = LogoDots.baseOf(icon);
+            still = Settings.Global.getFloat(activity.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
             setContentScale(CONTENT_SCALE);
         }
 
         /** Prepared off the main thread; if it is not ready in time, the app is shown directly. */
         void prepare() {
             postDelayed(timeout, PREPARE_TIMEOUT_MS);
-            final int width = AndroidUtilities.displaySize.x, height = AndroidUtilities.displaySize.y;
             new Thread(() -> {
                 Object madeLens = null;
-                Bitmap madeMark = null;
+                LogoDots madeLogo = null;
                 try {
-                    final boolean shaders = GlassConfig.shaders();
-                    final int size = shaders ? LensFilmRenderer.MARK_SIZE : AndroidUtilities.dp(PLAIN_MARK_DP);
-                    final Bitmap picture = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-                    final Drawable drawable = getContext().getDrawable(R.drawable.brina_mark_mono);
-                    drawable.setBounds(0, 0, size, size);
-                    drawable.draw(new Canvas(picture));
-                    if (shaders) {
-                        madeLens = new LensFilmRenderer(picture, width, height);
+                    final LogoDots dots = new LogoDots(getContext(), icon);
+                    if (GlassConfig.shaders()) {
+                        madeLens = new LensFilmRenderer(dots);
+                    } else {
+                        dots.preparePlain();
                     }
-                    madeMark = picture;
+                    madeLogo = dots;
                 } catch (Throwable e) {
                     FileLog.e(e);
                 }
                 final Object readyLens = madeLens;
-                final Bitmap readyMark = madeMark;
-                AndroidUtilities.runOnUIThread(() -> start(readyLens, readyMark));
+                final LogoDots readyLogo = madeLogo;
+                AndroidUtilities.runOnUIThread(() -> start(readyLens, readyLogo));
+                try {
+                    LauncherIconController.matchSplash((Activity) getContext(), icon);
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
             }, "brina-splash").start();
         }
 
-        private void start(Object lens, Bitmap mark) {
+        private void start(Object lens, LogoDots logo) {
             if (finished) {
                 return;
             }
             removeCallbacks(timeout);
-            if (mark == null) {
+            if (logo == null) {
                 finish();
                 return;
             }
             this.lens = lens;
-            this.mark = mark;
+            this.logo = logo;
             if (still) {
-                t = lens != null ? LensFilm.SETTLED : PLAIN_RISE;
+                t = LensFilm.SETTLED;
             }
             invalidate();
             Choreographer.getInstance().postFrameCallback(this);
@@ -139,9 +135,9 @@ public final class BrinaSplash {
             last = now;
             shown += step;
             if (!still) {
-                t += lens != null ? step * LensFilm.SPEED : step;
+                t += step * LensFilm.SPEED;
             }
-            if (skipped || (still ? shown >= STILL : t >= (lens != null ? LensFilm.EXIT_AT : PLAIN_EXIT))) {
+            if (skipped || (still ? shown >= STILL : t >= LensFilm.EXIT_AT)) {
                 gone = Math.min(1f, gone + step / LEAVE);
                 if (gone > 0.35f) {
                     uncover();
@@ -217,12 +213,9 @@ public final class BrinaSplash {
                 ((LensFilmRenderer) lens).draw(canvas, getWidth(), getHeight(), Math.min(t, LensFilm.DURATION));
                 return;
             }
-            canvas.drawColor(0xFF000000);
-            if (mark != null) {
-                final float half = mark.getWidth() / 2f;
-                markRect.set(getWidth() / 2f - half, getHeight() / 2f - half, getWidth() / 2f + half, getHeight() / 2f + half);
-                paint.setAlpha((int) (255 * Math.min(1f, t / PLAIN_RISE)));
-                canvas.drawBitmap(mark, null, markRect, paint);
+            canvas.drawColor(base);
+            if (logo != null) {
+                logo.drawPlain(canvas, getWidth(), getHeight(), Math.min(t, LensFilm.DURATION));
             }
         }
     }

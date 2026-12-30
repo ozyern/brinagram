@@ -11,6 +11,11 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import android.annotation.SuppressLint;
+import org.telegram.ui.Brinagram.motion.ThumbScrubber;
+import org.telegram.ui.Brinagram.motion.PagerScrub;
+import org.telegram.ui.Components.glass.GlassTabView;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import android.animation.LayoutTransition;
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -21,7 +26,6 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.os.SystemClock;
 import android.text.Layout;
 import android.util.Log;
@@ -66,6 +70,9 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         default boolean canReorder(int page) {
             return false;
         }
+
+        /** The thumb was let go where it came from: the page that had started to come in is not wanted. */
+        default void onScrubCancelled() {}
     }
 
     private final LinearLayout tabsContainer;
@@ -346,13 +353,20 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
     }
 
     public boolean isAnimatingIndicator() {
-        return animatingIndicator;
+        return animatingIndicator || pager.isActive();
     }
 
     private void setAnimationProgressInernal(TextView newTab, TextView prevTab, float value) {
         if (newTab == null || prevTab == null) {
             return;
         }
+        colorTabs(newTab, prevTab, value);
+        indicatorX = (int) (animateIndicatorStartX + (animateIndicatorToX - animateIndicatorStartX) * value);
+        indicatorWidth = (int) (animateIndicatorStartWidth + (animateIndicatorToWidth - animateIndicatorStartWidth) * value);
+        invalidate();
+    }
+
+    private void colorTabs(TextView newTab, TextView prevTab, float value) {
         int newColor = processColor(Theme.getColor(activeTextColorKey, resourcesProvider));
         int prevColor = processColor(Theme.getColor(unactiveTextColorKey, resourcesProvider));
 
@@ -367,10 +381,6 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 
         prevTab.setTextColor(Color.argb((int) (a1 + (a2 - a1) * value), (int) (r1 + (r2 - r1) * value), (int) (g1 + (g2 - g1) * value), (int) (b1 + (b2 - b1) * value)));
         newTab.setTextColor(Color.argb((int) (a2 + (a1 - a2) * value), (int) (r2 + (r1 - r2) * value), (int) (g2 + (g1 - g2) * value), (int) (b2 + (b1 - b2) * value)));
-
-        indicatorX = (int) (animateIndicatorStartX + (animateIndicatorToX - animateIndicatorStartX) * value);
-        indicatorWidth = (int) (animateIndicatorStartWidth + (animateIndicatorToWidth - animateIndicatorStartWidth) * value);
-        invalidate();
     }
 
     @Keep
@@ -654,13 +664,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         for (int a = 0; a < count; a++) {
             TextView tab = (TextView) tabsContainer.getChildAt(a);
             tab.setTextColor(processColor(Theme.getColor(currentPosition == a ? activeTextColorKey : unactiveTextColorKey, resourcesProvider)));
-//            tab.setBackground(Theme.createSelectorDrawable(Theme.multAlpha(processColor(Theme.getColor(activeTextColorKey, resourcesProvider)), .15f), 3));
-            tab.setBackground(
-                new InsetDrawable(
-                    Theme.createSelectorDrawable(Theme.multAlpha(processColor(Theme.getColor(activeTextColorKey, resourcesProvider)), .15f), Theme.RIPPLE_MASK_ROUNDRECT_6DP, dp(14)),
-                    dp(4), dp(4), dp(4), dp(4)
-                )
-            );
+            tab.setBackground(null);
         }
 //        selectorDrawable.setColor(processColor(Theme.getColor(tabLineColorKey, resourcesProvider)));
         selectorDrawable.setColor(Theme.multAlpha(processColor(Theme.getColor(activeTextColorKey, resourcesProvider)), .15f));
@@ -694,33 +698,144 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
     }
 
 
-    private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setRefraction(1.08f);
-
-    private void updateLens() {
-        float l = indicatorX + indicatorXAnimationDx;
-        float r = l + indicatorWidth + indicatorWidthAnimationDx;
-        final View current = tabsContainer.getChildAt(currentPosition);
-        if (reordering && current != null) {
-            l += current.getTranslationX();
-            r += current.getTranslationX();
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(34));
+    private final RefractiveThumbRenderer.Content tabs = this::drawTabs;
+    private int landing;
+    private final PagerScrub pager = new PagerScrub(new PagerScrub.Pages() {
+        @Override
+        public int getCurrent() {
+            return currentPosition;
         }
-        lens.setTarget(
-            getPaddingLeft() + l + dp(4),
-            getPaddingTop() + dp(4),
-            getPaddingLeft() + r - dp(4),
-            getMeasuredHeight() - getPaddingBottom() - dp(4),
-            !animatingIndicator
-        );
-        lens.step();
+
+        @Override
+        public void begin(int next, boolean forward) {
+            if (delegate != null) {
+                delegate.onPageSelected(positionToId.get(next), forward);
+            }
+        }
+
+        @Override
+        public void progress(int next, float progress) {
+            final TextView from = (TextView) tabsContainer.getChildAt(currentPosition), to = (TextView) tabsContainer.getChildAt(next);
+            if (from == null || to == null) {
+                return;
+            }
+            colorTabs(to, from, progress);
+            if (progress >= 1f) {
+                from.setTag(unactiveTextColorKey);
+                to.setTag(activeTextColorKey);
+                currentPosition = next;
+                selectedTabId = positionToId.get(next);
+                indicatorX = to.getLeft();
+                indicatorWidth = to.getMeasuredWidth();
+            }
+            if (delegate != null) {
+                delegate.onPageScrolled(progress);
+            }
+        }
+
+        @Override
+        public void cancel() {
+            if (delegate != null) {
+                delegate.onScrubCancelled();
+            }
+        }
+    });
+    private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
+        @Override
+        public int getSegmentCount() {
+            return tabsContainer.getChildCount();
+        }
+
+        @Override
+        public boolean getSegment(int index, RectF out) {
+            final View tab = tabsContainer.getChildAt(index);
+            if (tab == null) {
+                return false;
+            }
+            out.set(tab.getLeft() + dp(4), 0, tab.getRight() - dp(4), getMeasuredHeight());
+            out.offset(getPaddingLeft(), 0);
+            return true;
+        }
+
+        @Override
+        public int getSelectedSegment() {
+            return currentPosition;
+        }
+
+        @Override
+        public boolean isOverflowing() {
+            return canScrollHorizontally(1) || canScrollHorizontally(-1);
+        }
+
+        @Override
+        public boolean canScrub() {
+            return !reordering && !animatingIndicator && isEnabled() && !pager.isActive();
+        }
+
+        @Override
+        public void onScrubStart() {
+            for (int a = 0; a < tabsContainer.getChildCount(); a++) {
+                tabsContainer.getChildAt(a).cancelLongPress();
+            }
+        }
+
+        @Override
+        public void onScrub(float position) {
+            landing = Math.round(position);
+            pager.scrub(position);
+            scrollToChild(landing, true);
+        }
+
+        @Override
+        public void onScrubEnd(int index, boolean changed) {
+            landing = index;
+            pager.settle(index);
+            scrollToChild(index, true);
+            invalidate();
+        }
+    });
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        return scrubber.onTouch(event, getScrollX()) || super.onInterceptTouchEvent(event);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() != MotionEvent.ACTION_DOWN && scrubber.onTouch(event, getScrollX())) {
+            return true;
+        }
+        return super.onTouchEvent(event);
+    }
+
+    private void updateThumb() {
+        final boolean moving = animatingIndicator || pager.isActive();
+        final View current = tabsContainer.getChildAt(pager.isActive() ? landing : currentPosition);
+        final float top = getPaddingTop() + dp(4), bottom = getMeasuredHeight() - getPaddingBottom() - dp(4);
+        thumb.setTrackHeight(getMeasuredHeight() - getPaddingTop() - getPaddingBottom());
+        if (current != null && (moving || indicatorX == current.getLeft())) {
+            final float l = getPaddingLeft() + current.getLeft() + indicatorXAnimationDx + (reordering ? current.getTranslationX() : 0f);
+            final float r = l + current.getMeasuredWidth() + indicatorWidthAnimationDx;
+            if (moving) {
+                thumb.glide(l + dp(4), top, r - dp(4), bottom);
+            } else {
+                thumb.stay(l + dp(4), top, r - dp(4), bottom);
+            }
+        } else {
+            final float l = getPaddingLeft() + indicatorX + indicatorXAnimationDx;
+            thumb.follow(l + dp(4), top, l + indicatorWidth + indicatorWidthAnimationDx - dp(4), bottom);
+        }
+        thumb.step();
     }
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        updateLens();
-        final float tug = lens.getTugX();
+        updateThumb();
+        final boolean dark = GlassTabView.isGlassDark(resourcesProvider);
         float contentLeft = 0f;
         canvas.save();
-        canvas.translate(tug, 0);
         if (backgroundDrawable != null) {
             if (rectT.set(1f) < 1) {
                 checkBoundsAndClipping();
@@ -733,15 +848,13 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
             contentLeft = left.set(0);
             canvas.translate(contentLeft, 0);
         }
+        thumb.drawRest(canvas, dark, tabsContainer.getAlpha());
         super.dispatchDraw(canvas);
         canvas.restore();
 
-        final boolean dark = org.telegram.ui.Components.glass.GlassTabView.isGlassDark(resourcesProvider);
-        final int selectorColor = Theme.multAlpha(processColor(Theme.getColor(activeTextColorKey, resourcesProvider)), .15f * tabsContainer.getAlpha());
         canvas.save();
-        canvas.translate(tug + contentLeft, 0);
-        lens.drawBody(canvas, selectorColor, dark);
-        lens.drawGlass(canvas, dark);
+        canvas.translate(contentLeft, 0);
+        thumb.drawRim(canvas, dark);
         canvas.restore();
     }
 
@@ -766,12 +879,18 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         return who == backgroundDrawable || super.verifyDrawable(who);
     }
 
+    private long tabsDrawingTime;
+
+    private void drawTabs(Canvas canvas) {
+        super.drawChild(canvas, tabsContainer, tabsDrawingTime);
+    }
+
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         if (child == tabsContainer) {
-            final boolean[] result = new boolean[1];
-            lens.drawRefracted(canvas, c -> result[0] |= super.drawChild(c, child, drawingTime));
-            return result[0];
+            tabsDrawingTime = drawingTime;
+            thumb.drawRefracted(canvas, tabs);
+            return false;
         }
         return super.drawChild(canvas, child, drawingTime);
     }

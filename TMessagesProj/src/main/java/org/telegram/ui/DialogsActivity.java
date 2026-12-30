@@ -3707,6 +3707,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
 
                 @Override
+                public void onScrubCancelled() {
+                    viewPages[1].setVisibility(View.GONE);
+                    viewPages[0].setTranslationX(0);
+                    showScrollbars(true);
+                }
+
+                @Override
                 public boolean canPerformActions() {
                     return !searching;
                 }

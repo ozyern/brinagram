@@ -3,6 +3,7 @@ package org.telegram.ui;
 import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.glass.GlassSegmentedControl;
 import org.telegram.messenger.ProxyRotationController;
 import android.content.Context;
 import android.os.SystemClock;
@@ -107,9 +108,10 @@ public class NetworkSettingsActivity extends UniversalFragment {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(getString(R.string.BrinaDownloadSpeed)));
-        items.add(UItem.asRadio(ID_PROFILE + BrinaConfig.DOWNLOAD_STOCK, getString(R.string.BrinaDownloadStock)).setChecked(BrinaConfig.downloadProfile == BrinaConfig.DOWNLOAD_STOCK));
-        items.add(UItem.asRadio(ID_PROFILE + BrinaConfig.DOWNLOAD_FAST, getString(R.string.BrinaDownloadFast)).setChecked(BrinaConfig.downloadProfile == BrinaConfig.DOWNLOAD_FAST));
-        items.add(UItem.asRadio(ID_PROFILE + BrinaConfig.DOWNLOAD_EXTREME, getString(R.string.BrinaDownloadExtreme)).setChecked(BrinaConfig.downloadProfile == BrinaConfig.DOWNLOAD_EXTREME));
+        items.add(GlassSegmentedControl.asItem(ID_PROFILE, null, new String[] {getString(R.string.BrinaDownloadStock), getString(R.string.BrinaDownloadFast), getString(R.string.BrinaDownloadExtreme)}, BrinaConfig.downloadProfile, profile -> {
+            BrinaConfig.setDownloadProfile(profile);
+            applyTuning(false);
+        }));
         items.add(UItem.asShadow(getString(R.string.BrinaDownloadInfo)));
 
         items.add(UItem.asHeader(getString(R.string.BrinaTransfers)));
@@ -205,12 +207,6 @@ public class NetworkSettingsActivity extends UniversalFragment {
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
         switch (item.id) {
-            case ID_PROFILE + BrinaConfig.DOWNLOAD_STOCK:
-            case ID_PROFILE + BrinaConfig.DOWNLOAD_FAST:
-            case ID_PROFILE + BrinaConfig.DOWNLOAD_EXTREME:
-                BrinaConfig.setDownloadProfile(item.id - ID_PROFILE);
-                applyTuning(false);
-                break;
             case ID_UPLOAD:
                 BrinaConfig.toggle("uploadBoost");
                 break;
