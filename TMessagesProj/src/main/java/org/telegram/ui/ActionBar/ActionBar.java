@@ -204,6 +204,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean glassMode;
     private boolean glassOnlyBack;
     private boolean glassModeIsForum;
+    private boolean glassPillStacked;
 
     private String backCounterText;
     private final android.text.TextPaint backCounterPaint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -2001,6 +2002,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
                 boolean contains = false;
                 contains |= glassDrawable != null && glassDrawable.getBounds().contains(x, y);
+                if (glassDrawable != null && glassPillStacked) {
+                    // The photo rests above the pill, outside its glass.
+                    final android.graphics.Rect pill = glassDrawable.getBounds();
+                    contains |= x >= pill.left && x <= pill.right && y >= getHeight() - getCurrentActionBarHeight() && y <= pill.bottom;
+                }
                 if (child != null && child != chatAvatarContainer) {
                     contains |= glassDrawableBack != null && glassDrawableBack.getBounds().contains(x, y);
                     contains |= glassDrawableMenu != null && glassDrawableMenu.getBounds().contains(x, y);
@@ -2436,14 +2442,20 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 right = rightDefault;
             }
 
-            glassDrawable.setBounds(left, t, right, b);
+            if (stacked != glassPillStacked) {
+                glassPillStacked = stacked;
+                glassDrawable.setRadius(dp(stacked ? ChatAvatarContainer.STACKED_PILL_HEIGHT_DP / 2f : 23));
+            }
             if (stacked) {
+                final int pillTop = getHeight() - getCurrentActionBarHeight() / 2 + dp(ChatAvatarContainer.STACKED_PILL_TOP_DP);
+                glassDrawable.setBounds(left, pillTop - p, right, pillTop + dp(ChatAvatarContainer.STACKED_PILL_HEIGHT_DP) + p);
                 final float press = chatAvatarContainer.getPressScale();
                 canvas.save();
                 canvas.scale(press, press, (left + right) / 2f, (t + b) / 2f);
                 glassDrawable.draw(canvas);
                 canvas.restore();
             } else {
+                glassDrawable.setBounds(left, t, right, b);
                 glassDrawable.draw(canvas);
             }
         }
