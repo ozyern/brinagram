@@ -12,6 +12,7 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
@@ -246,7 +247,7 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
                     onClickListener.onClick(buttonId, v);
                 }
             });
-            button.setOnLongClickListener(v -> {
+            HapticEngine.setOnLongClickListener(button, v -> {
                 if (onLongClickListener != null) {
                     return onLongClickListener.onLongClick(buttonId, v);
                 }

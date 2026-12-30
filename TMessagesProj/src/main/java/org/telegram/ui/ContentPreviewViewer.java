@@ -30,14 +30,11 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -53,6 +50,8 @@ import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DocumentObject;
@@ -520,9 +519,7 @@ public class ContentPreviewViewer {
                     y += AndroidUtilities.dp(24) - moveY;
                     popupWindow.showAtLocation(containerView, 0, (int) ((containerView.getMeasuredWidth() - previewMenu.getMeasuredWidth()) / 2f), y);
 
-                    try {
-                        containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    } catch (Exception ignored) {}
+                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
 
                     if (moveY != 0) {
                         if (finalMoveY == 0) {
@@ -715,9 +712,7 @@ public class ContentPreviewViewer {
                     showUnlockPremiumView();
                     menuVisible = true;
                     containerView.invalidate();
-                    try {
-                        containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    } catch (Exception ignored) {}
+                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                     return;
                 }
                 final boolean inFavs = MediaDataController.getInstance(currentAccount).isStickerInFavorites(currentDocument);
@@ -891,9 +886,7 @@ public class ContentPreviewViewer {
                 }
                 popupWindow.showAtLocation(containerView, 0, (int) ((containerView.getMeasuredWidth() - previewMenu.getMeasuredWidth()) / 2f), y);
 
-                try {
-                    containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             } else if (currentContentType == CONTENT_TYPE_EMOJI && delegate != null) {
                 ArrayList<CharSequence> items = new ArrayList<>();
                 final ArrayList<Integer> actions = new ArrayList<>();
@@ -1006,9 +999,7 @@ public class ContentPreviewViewer {
                 popupWindow.showAtLocation(containerView, 0, (int) ((containerView.getMeasuredWidth() - previewMenu.getMeasuredWidth()) / 2f), y);
                 ActionBarPopupWindow.startAnimation(previewMenu);
 
-                try {
-                    containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
 
                 if (moveY != 0) {
                     if (finalMoveY == 0) {
@@ -1144,9 +1135,7 @@ public class ContentPreviewViewer {
                 y += AndroidUtilities.dp(24) - moveY;
                 popupWindow.showAtLocation(containerView, 0, (int) ((containerView.getMeasuredWidth() - previewMenu.getMeasuredWidth()) / 2f), y);
 
-                try {
-                    containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
 
                 if (moveY != 0) {
                     if (finalMoveY == 0) {
@@ -1494,18 +1483,8 @@ public class ContentPreviewViewer {
         return false;
     }
 
-    VibrationEffect vibrationEffect;
-
     protected void runSmoothHaptic() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            final Vibrator vibrator = (Vibrator) containerView.getContext().getSystemService(Context.VIBRATOR_SERVICE);
-            if (vibrationEffect == null) {
-                long[] vibrationWaveFormDurationPattern = {0, 2};
-                vibrationEffect = VibrationEffect.createWaveform(vibrationWaveFormDurationPattern, -1);
-            }
-            vibrator.cancel();
-            vibrator.vibrate(vibrationEffect);
-        }
+        HapticEngine.play(HapticTier.MICRO_TICK);
     }
 
     public boolean onInterceptTouchEvent(MotionEvent event, final RecyclerListView listView, final int height, ContentPreviewViewerDelegate contentPreviewViewerDelegate, Theme.ResourcesProvider resourcesProvider) {
@@ -1642,9 +1621,7 @@ public class ContentPreviewViewer {
                         }
                     }
                     if (opened) {
-                        try {
-                            currentPreviewCell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                        } catch (Exception ignored) {}
+                        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                         if (delegate != null) {
                             delegate.resetTouch();
                         }

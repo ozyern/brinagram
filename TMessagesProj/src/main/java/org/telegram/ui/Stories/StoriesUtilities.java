@@ -21,7 +21,6 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.text.SpannableStringBuilder;
 import android.text.TextPaint;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -32,6 +31,8 @@ import android.widget.TextView;
 import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLoader;
@@ -1328,9 +1329,7 @@ public class StoriesUtilities {
                             AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
                         }
                         AndroidUtilities.runOnUIThread(longPressRunnable = () -> {
-                            try {
-                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                            } catch (Exception ignored) {}
+                            HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                             if (buttonBounce != null) {
                                 buttonBounce.setPressed(false);
                             }

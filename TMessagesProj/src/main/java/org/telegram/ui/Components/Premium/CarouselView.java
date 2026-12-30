@@ -6,13 +6,14 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.view.GestureDetector;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.Interpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.OverScroller;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Utilities;
 
@@ -101,9 +102,7 @@ public class CarouselView extends View implements PagerHeaderView {
                                 toAngle = -(360 - toAngle);
                             }
                             scrollToInternal(offsetAngle + (float) toAngle);
-                            try {
-                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                            } catch (Exception ignored) {}
+                            HapticEngine.play(HapticTier.SOFT_TAP);
                         }
                         return true;
                     }
@@ -158,9 +157,7 @@ public class CarouselView extends View implements PagerHeaderView {
         int selected = ((int) (offsetAngle / aStep));
         if (lastSelected != selected) {
             lastSelected = selected;
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            } catch (Exception ignored) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
         }
     }
 

@@ -12,13 +12,14 @@ import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ReplacementSpan;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.DefaultItemAnimator;
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.recyclerview.LinearSmoothScrollerCustom;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -360,10 +361,7 @@ public class MultiContactsSelectorBottomSheet extends BottomSheetWithRecyclerLis
     private void showMaximumUsersToast() {
         String text = LocaleController.formatPluralString("BotMultiContactsSelectorLimit", maxCount);
         BulletinFactory.of(container, resourcesProvider).createSimpleBulletin(R.raw.chats_infotip, text).show(true);
-        try {
-            container.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignore) {
-        }
+        HapticEngine.play(HapticTier.SOFT_TAP);
     }
 
     private void updateList(boolean animated, boolean notify) {

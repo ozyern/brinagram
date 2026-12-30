@@ -30,7 +30,6 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.SparseArray;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.TextureView;
 import android.view.View;
@@ -52,6 +51,8 @@ import com.google.zxing.ResultPoint;
 import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
@@ -885,13 +886,13 @@ public final class QrScanOverlay extends FrameLayout {
                 break;
             case MotionEvent.ACTION_UP:
                 if (pressed == 0) {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                     close();
                 } else if (pressed == 1) {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                     toggleTorch();
                 } else if (pressed == 2 && onGallery != null) {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                     onGallery.run();
                 } else if (cameraView != null) {
                     cameraView.focusToPoint((int) x, (int) y);
@@ -1043,7 +1044,7 @@ public final class QrScanOverlay extends FrameLayout {
         }
         found = true;
         scanning = false;
-        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+        HapticEngine.play(HapticTier.SOFT_TAP);
         final boolean outlined = scanned.points.length >= 3;
         if (outlined) {
             foundPoints = scanned.points;

@@ -47,7 +47,6 @@ import android.text.style.ReplacementSpan;
 import android.text.style.URLSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.SoundEffectConstants;
 import android.view.VelocityTracker;
@@ -1879,7 +1878,7 @@ public class RichMessageLayout {
                     final boolean hit = act == MotionEvent.ACTION_UP && showMoreRect.contains(x, y);
                     showMorePressed = false;
                     if (hit && delegate != null && cell != null) {
-                        if (view != null) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                        if (view != null) HapticEngine.play(HapticTier.SOFT_TAP);
                         delegate.didPressShowMore(cell);
                     }
                     return true;
@@ -3082,9 +3081,7 @@ public class RichMessageLayout {
                 if (pressedButtonSpan != null) {
                     longPressFired = true;
                     if (view != null) {
-                        try {
-                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                        } catch (Exception ignore) {}
+                        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                     }
                     pressedButtonSpan.didPress(root.getCell(), root.getDelegate(), true);
                     return;
@@ -3092,9 +3089,7 @@ public class RichMessageLayout {
                 if (pressedLink == null) return;
                 longPressFired = true;
                 if (view != null) {
-                    try {
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    } catch (Exception ignore) {}
+                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 }
                 dispatchLinkClick(pressedLink, true);
                 if (linkCollector != null) {
@@ -9676,7 +9671,7 @@ public class RichMessageLayout {
             checkbox.setChecked(newChecked, true);
             invalidateCell();
             if (root.view != null) {
-                root.view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                HapticEngine.play(HapticTier.SOFT_TAP);
             }
             final Runnable revertOnError = () -> {
                 setCheckboxChecked(!newChecked);

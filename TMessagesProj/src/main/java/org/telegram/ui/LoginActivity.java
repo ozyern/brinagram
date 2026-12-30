@@ -72,7 +72,6 @@ import android.text.style.ReplacementSpan;
 import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -117,6 +116,8 @@ import com.google.android.play.core.integrity.IntegrityTokenResponse;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
@@ -1213,9 +1214,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private void onFieldError(View view, boolean allowErrorSelection) {
-        try {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignored) {}
+        HapticEngine.play(HapticTier.SOFT_REJECT);
         AndroidUtilities.shakeViewSpring(view, 3.5f);
 
         if (allowErrorSelection) {
@@ -4865,9 +4864,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             }
 
                             animateSuccess(()-> {
-                                try {
-                                    fragmentView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                                } catch (Exception ignored) {}
+                                HapticEngine.play(HapticTier.SOFT_TAP);
                                 new AlertDialog.Builder(getContext())
                                         .setTitle(getString(R.string.YourPasswordSuccess))
                                         .setMessage(LocaleController.formatString(R.string.ChangePhoneNumberSuccessWithPhone, PhoneFormat.getInstance().format("+" + requestPhone)))
@@ -5127,9 +5124,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
 
         private void shakeWrongCode() {
-            try {
-                codeFieldContainer.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
 
             for (int a = 0; a < codeFieldContainer.codeField.length; a++) {
                 codeFieldContainer.codeField[a].setText("");
@@ -6182,9 +6177,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (getParentActivity() == null) {
                 return;
             }
-            try {
-                emailOutlineView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             if (clear) {
                 emailField.setText("");
             }
@@ -6881,9 +6874,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (getParentActivity() == null) {
                 return;
             }
-            try {
-                codeFieldContainer.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             if (clear) {
                 for (CodeNumberField f : codeFieldContainer.codeField) {
                     f.setText("");
@@ -7091,9 +7082,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
 
         private void shakeWrongCode() {
-            try {
-                codeFieldContainer.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
 
             for (int a = 0; a < codeFieldContainer.codeField.length; a++) {
                 codeFieldContainer.codeField[a].setText("");
@@ -7338,9 +7327,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (getParentActivity() == null) {
                 return;
             }
-            try {
-                codeFieldContainer.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             if (clear) {
                 for (CodeNumberField f : codeFieldContainer.codeField) {
                     f.setText("");
@@ -7675,9 +7662,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (getParentActivity() == null) {
                 return;
             }
-            try {
-                codeField[num].performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_REJECT);
             AndroidUtilities.shakeView(codeField[num]);
         }
 
@@ -9517,9 +9502,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             if (getParentActivity() == null) {
                 return;
             }
-            try {
-                codeField.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             final int a = currentType == AUTH_TYPE_WORD ? 0 : 1;
             if (asBeginning) {
                 errorTextView.setText(getString(a == 0 ? R.string.SMSWordBeginningError : R.string.SMSPhraseBeginningError));

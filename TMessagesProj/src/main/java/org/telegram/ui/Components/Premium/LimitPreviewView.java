@@ -24,7 +24,6 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
@@ -36,6 +35,8 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.core.math.MathUtils;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -471,9 +472,7 @@ public class LimitPreviewView extends LinearLayout {
                 if (v > 1f && animatingRotate) {
                     if (!wasHaptic) {
                         wasHaptic = true;
-                        try {
-                            limitIcon.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                        } catch (Exception ignored) {}
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                     }
                     limitIcon.setRotation(limitIconRotation + (v - 1f) * 60);
                 } else if (!animatingRotation) {

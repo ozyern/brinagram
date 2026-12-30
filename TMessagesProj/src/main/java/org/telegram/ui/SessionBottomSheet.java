@@ -21,6 +21,7 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.LocaleController;
@@ -135,7 +136,7 @@ public class SessionBottomSheet extends BottomSheet {
                     copyText(session.country);
                 }
             });
-            locationItemView.setOnLongClickListener(new View.OnLongClickListener() {
+            HapticEngine.setOnLongClickListener(locationItemView, new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View view) {
                     copyText(session.country);
@@ -166,7 +167,7 @@ public class SessionBottomSheet extends BottomSheet {
                     copyText(session.ip);
                 }
             });
-            locationItemView.setOnLongClickListener(new View.OnLongClickListener() {
+            HapticEngine.setOnLongClickListener(locationItemView, new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View view) {
                     copyText(session.country);

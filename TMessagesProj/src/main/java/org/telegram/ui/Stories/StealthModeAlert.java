@@ -6,7 +6,6 @@ import android.graphics.PorterDuffColorFilter;
 import android.text.Layout;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -14,6 +13,8 @@ import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
@@ -171,9 +172,7 @@ public class StealthModeAlert extends BottomSheet {
                     ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
 
                     }));
-                    try {
-                        containerView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    } catch (Exception ignored) {}
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                     dismiss();
                     if (type == TYPE_FROM_STORIES) {
                         showStealthModeEnabledBulletin();

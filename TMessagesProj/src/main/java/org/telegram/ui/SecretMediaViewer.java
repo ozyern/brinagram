@@ -72,6 +72,8 @@ import android.widget.TextView;
 import androidx.media3.common.C;
 import androidx.media3.exoplayer.ExoPlayer;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.ImageLocation;
@@ -1315,7 +1317,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
 //        bottomSheet.scrollNavBar = true;
 //        bottomSheet.show();
 //        try {
-//            containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+//            HapticEngine.play(HapticTier.THRESHOLD_SNAP);
 //        } catch (Exception ignore) {}
 //        bottomSheet.setItemColor(0,0xffffffff, 0xffffffff);
 //        bottomSheet.setItemColor(1,0xffffffff, 0xffffffff);

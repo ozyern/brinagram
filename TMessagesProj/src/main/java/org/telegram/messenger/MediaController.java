@@ -63,7 +63,6 @@ import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 import android.util.Pair;
 import android.util.SparseArray;
-import android.view.HapticFeedbackConstants;
 import android.view.TextureView;
 import android.view.View;
 import android.view.WindowManager;
@@ -4863,13 +4862,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         } else {
             audioRecorderV2Controller.finishWhenReady();
         }
-        try {
-            feedbackView.performHapticFeedback(
-                    HapticFeedbackConstants.KEYBOARD_TAP,
-                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-            );
-        } catch (Exception ignore) {
-        }
+        HapticEngine.play(HapticTier.SOFT_TAP);
         // Posted later, like legacy: the caller resets its recording UI state right after
         // stopRecording(), and a synchronous recordStopped would be handled as a cancel.
         final int account = recordingCurrentAccount;
@@ -5199,9 +5192,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         manualRecording = manual;
         requestRecordAudioFocus(true);
 
-        try {
-            feedbackView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignore) {}
+        HapticEngine.play(HapticTier.SOFT_TAP);
 
         if (audioRecorderV2Active && !releaseAudioRecorderV2ForNewRecording()) {
             // Posted later, like legacy, so the caller has entered its recording state first.
@@ -5535,9 +5526,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             if (send == 0) {
                 stopRecordingInternal(0, false, 0, false, 0);
             }
-            try {
-                feedbackView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(recordingCurrentAccount).postNotificationName(NotificationCenter.recordStopped, recordingGuid, send == 2 ? 1 : 0));
         });
     }

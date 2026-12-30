@@ -43,7 +43,6 @@ import android.util.Pair;
 import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -66,6 +65,8 @@ import com.google.android.gms.vision.face.Face;
 import com.google.android.gms.vision.face.FaceDetector;
 import com.google.zxing.common.detector.MathUtils;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Bitmaps;
@@ -1951,9 +1952,7 @@ public class PaintView extends SizeNotifierFrameLayoutPhoto implements IPhotoPai
                         return false;
                     }
                     if (widgetsCount >= MessagesController.getInstance(currentAccount).storiesSuggestedReactionsLimitPremium) {
-                        try {
-                            container.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                        } catch (Exception ignored) {}
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                         BulletinFactory.of(container, resourcesProvider).createSimpleBulletin(R.raw.chats_infotip,
                                 getString("LimitReached", R.string.LimitReached),
                                 LocaleController.formatPluralString("StoryReactionsWidgetLimit2", MessagesController.getInstance(currentAccount).storiesSuggestedReactionsLimitPremium)
@@ -2018,9 +2017,7 @@ public class PaintView extends SizeNotifierFrameLayoutPhoto implements IPhotoPai
                 return true;
             } else if (widgetId == EmojiBottomSheet.WIDGET_LINK) {
                 if (!UserConfig.getInstance(currentAccount).isPremium()) {
-                    try {
-                        alert.container.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    } catch (Exception ignored) {}
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                     BulletinFactory.of(alert.container, resourcesProvider).createSimpleBulletin(R.raw.star_premium_2,
                         AndroidUtilities.premiumText(getString(R.string.StoryLinkPremium), () -> {
                             BaseFragment fragment = new BaseFragment() {
@@ -3994,7 +3991,7 @@ public class PaintView extends SizeNotifierFrameLayoutPhoto implements IPhotoPai
                     onBrushSelected(shape);
                     paintToolsView.animatePlusToIcon(icon);
                 });
-                button.setOnLongClickListener(e -> {
+                HapticEngine.setOnLongClickListener(button, e -> {
                     if (popupLayout != null) {
                         PersistColorPalette.getInstance(currentAccount).toggleFillShapes();
                         boolean newfill = PersistColorPalette.getInstance(currentAccount).getFillShapes();

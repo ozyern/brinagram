@@ -30,7 +30,6 @@ import android.transition.TransitionValues;
 import android.transition.Visibility;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -44,6 +43,8 @@ import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.ChannelBoostsController;
@@ -504,9 +505,7 @@ public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView imp
         recyclerListView.setOnItemLongClickListener((view, position) -> {
             recyclerListView.getOnItemClickListener().onItemClick(view, position);
             if (type != TYPE_BOOSTS_FOR_USERS) {
-                try {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             }
             return false;
         });
@@ -826,9 +825,7 @@ public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView imp
         headerView.description.setText(AndroidUtilities.replaceTags(getBoostDescriptionStringAfterBoost()));
         updateButton();
         fireworksOverlay.start();
-        try {
-            fireworksOverlay.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-        } catch (Exception ignored) {}
+        HapticEngine.play(HapticTier.SOFT_TAP);
         headerView.boostCounterView.setCount(canApplyBoost.boostCount, true);
         recyclerListView.smoothScrollToPosition(0);
         if (type == TYPE_BOOSTS_FOR_REMOVE_RESTRICTIONS) {

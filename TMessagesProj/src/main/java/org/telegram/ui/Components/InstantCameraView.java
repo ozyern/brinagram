@@ -51,7 +51,6 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.SystemClock;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.TextureView;
@@ -70,6 +69,8 @@ import androidx.core.graphics.ColorUtils;
 
 import androidx.media3.exoplayer.ExoPlayer;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.AutoDeleteMediaTask;
@@ -693,9 +694,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 videoPlayer = null;
             }
             showCamera(true);
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             AndroidUtilities.lockOrientation(delegate.getParentActivity());
             invalidate();
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.recordResumed);
@@ -3310,9 +3309,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                     if (cancelled) {
                         return;
                     }
-                    try {
-                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                    } catch (Exception ignore) {}
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                     AndroidUtilities.lockOrientation(delegate.getParentActivity());
                     recordPlusTime = fromPause ? recordedTime : 0;
                     recordStartTime = System.currentTimeMillis();

@@ -21,7 +21,6 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -37,6 +36,8 @@ import androidx.recyclerview.widget.SimpleItemAnimator;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
@@ -346,9 +347,7 @@ public class MessageStatisticActivity extends BaseFragment implements Notificati
         });
         listView.setOnItemLongClickListener((view, position) -> {
             if (position >= startRow && position < endRow) {
-                try {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignore) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 MessageObject message = messages.get(position - startRow);
                 final long did = MessageObject.getDialogId(message.messageOwner);
                 final boolean isDialog = DialogObject.isUserDialog(did);

@@ -10,11 +10,12 @@ import android.graphics.RectF;
 import android.os.Build;
 import android.text.TextPaint;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -78,7 +79,7 @@ public class CropRotationWheel extends FrameLayout {
                 setMirrored(rotationListener.mirror());
             }
         });
-        mirrorButton.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(mirrorButton, v -> {
             aspectRatioButton.callOnClick();
             return true;
         });
@@ -192,9 +193,7 @@ public class CropRotationWheel extends FrameLayout {
                 try {
                     if (Math.abs(newAngle - MAX_ANGLE) < 0.001f && Math.abs(this.rotation - MAX_ANGLE) >= 0.001f ||
                         Math.abs(newAngle - -MAX_ANGLE) < 0.001f && Math.abs(this.rotation - -MAX_ANGLE) >= 0.001f) {
-                        try {
-                            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                        } catch (Exception ignored) {}
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                     } else if (Math.floor(this.rotation / 2.5f) != Math.floor(newAngle / 2.5f)) {
                         AndroidUtilities.vibrateCursor(this);
                     }

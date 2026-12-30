@@ -31,6 +31,8 @@ import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.utils.code.highlight.CodeHighlighting;
 import org.telegram.messenger.FileLoader;
@@ -2278,14 +2280,14 @@ public class RichEditorListView extends UniversalRecyclerView {
                         } else if (pressTarget instanceof RichTableCell) {
                             RichTableCell cell = (RichTableCell) pressTarget;
                             if (handleTableHandleTap(cell, localX, localY)) {
-                                try { cell.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); } catch (Exception ignore) {}
+                                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                                 longPressConsumed = true;
                                 return;
                             }
                             TL_iv.pageTableCell tableCell = cell.findCellAt(localX, localY);
                             if (tableCell != null) {
                                 startCellSelectionDrag(cell, tableCell);
-                                try { cell.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); } catch (Exception ignore) {}
+                                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                                 longPressConsumed = true;
                             } else {
                                 startBlockDrag(pressTarget);
@@ -2614,9 +2616,7 @@ public class RichEditorListView extends UniversalRecyclerView {
         if (pos < 0 || !adapter.isReorderItem(pos)) return;
         longPressConsumed = true;
         if (textSelectionHelper.isInSelectionMode()) textSelectionHelper.clear();
-        try {
-            cell.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-        } catch (Exception ignore) {}
+        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
         itemTouchHelper.startDrag(holder);
     }
 

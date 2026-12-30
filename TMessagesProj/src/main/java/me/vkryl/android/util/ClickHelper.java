@@ -19,7 +19,6 @@
 
 package me.vkryl.android.util;
 
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -147,7 +146,7 @@ public class ClickHelper {
     if (delegate.ignoreHapticFeedbackSettings(x, y)) {
       ViewUtils.hapticVibrate(view, true, delegate.forceEnableVibration());
     } else {
-      view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+      org.telegram.messenger.HapticEngine.play(org.telegram.messenger.HapticTier.THRESHOLD_SNAP);
     }
     flags |= FLAG_IN_LONG_PRESS;
     flags &= ~FLAG_AWAITING_CUSTOM_LONG_PRESS;

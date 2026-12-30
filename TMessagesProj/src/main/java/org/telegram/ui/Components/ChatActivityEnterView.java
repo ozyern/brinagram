@@ -70,7 +70,6 @@ import android.util.Property;
 import android.util.TypedValue;
 import android.view.ActionMode;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MotionEvent;
@@ -113,6 +112,8 @@ import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.recyclerview.ChatListItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -3138,7 +3139,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             } else {
                                 delegate.needShowMediaBanHint();
                             }
-                            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                            HapticEngine.play(HapticTier.SOFT_TAP);
                             sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED);
                         } else if (!hasRecordVideo || calledRecordRunnable) {
                             startedDraggingX = -1;
@@ -3367,7 +3368,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 //                        } else {
 //                            delegate.needShowMediaBanHint();
 //                        }
-//                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+//                        HapticEngine.play(HapticTier.SOFT_TAP);
 //                        sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED);
 //                    } else if (!hasRecordVideo || calledRecordRunnable) {
 //                        startedDraggingX = -1;
@@ -3550,9 +3551,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             sendMessage();
         });
-        sendButton.setOnLongClickListener(this::onSendLongClick);
+        HapticEngine.setOnLongClickListener(sendButton, this::onSendLongClick);
         if (AndroidUtilities.isAccessibilityScreenReaderEnabled()) {
-            sendButtonContainer.setOnLongClickListener(this::onSendLongClick);
+            HapticEngine.setOnLongClickListener(sendButtonContainer, this::onSendLongClick);
         }
 
         sendButtonBlockedByTypingView = new SendButtonBlockedByTypingView(context, resourcesProvider);
@@ -3586,7 +3587,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 delegate.onUpdateSlowModeButton(slowModeButton, true, slowModeButton.getText());
             }
         });
-        slowModeButton.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(slowModeButton, v -> {
             if (messageEditText == null || messageEditText.length() <= 0) {
                 return false;
             }
@@ -3663,7 +3664,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public void setOnSendButtonLongClick(OnLongClickListener listener) {
-        sendButton.setOnLongClickListener(listener != null ? listener : this::onSendLongClick);
+        HapticEngine.setOnLongClickListener(sendButton, listener != null ? listener : this::onSendLongClick);
     }
 
     public long getStarsPrice() {
@@ -4184,10 +4185,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
             if (delegate.getSendAsPeers() != null) {
-                try {
-                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignored) {
-                }
+                HapticEngine.play(HapticTier.SOFT_TAP);
                 if (senderSelectPopupWindow != null) {
                     senderSelectPopupWindow.setPauseNotifications(false);
                     senderSelectPopupWindow.startDismissAnimation();
@@ -4377,10 +4375,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                                             public void onAnimationUpdate(DynamicAnimation animation, float value, float velocity) {
                                                 if (!performedHapticFeedback && value >= endY) {
                                                     performedHapticFeedback = true;
-                                                    try {
-                                                        avatar.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                                                    } catch (Exception ignored) {
-                                                    }
+                                                    HapticEngine.play(HapticTier.SOFT_TAP);
                                                 }
                                             }
                                         })
@@ -4494,9 +4489,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         botCommandsMenuButton.setOnClickListener(view -> {
             boolean open = !botCommandsMenuButton.isOpened();
             botCommandsMenuButton.setOpened(open);
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             if (hasBotWebView()) {
                 if (open) {
                     if (emojiViewVisible || botKeyboardViewVisible) {
@@ -4690,9 +4683,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     private void startLockTransition() {
         AnimatorSet animatorSet = new AnimatorSet();
-        try {
-            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignored) {}
+        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
 
         ObjectAnimator translate = ObjectAnimator.ofFloat(this, "lockAnimatedTranslation", startTranslation);
         translate.setStartDelay(100);
@@ -4937,9 +4928,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             sendPopupWindow.showAtLocation(view, Gravity.LEFT | Gravity.TOP, location[0] + view.getMeasuredWidth() - sendPopupLayout.getMeasuredWidth() + dp(8), y);
             sendPopupWindow.dimBehind();
             sendButton.invalidate();
-            try {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
 
             return true;
         }
@@ -5182,9 +5171,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         messageSendPreview.show();
 
-        try {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignore) {}
+        HapticEngine.play(HapticTier.SOFT_TAP);
 
         return false;
     }
@@ -7649,10 +7636,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (currentLimit - codePointCount < 0) {
             if (captionLimitView != null) {
                 AndroidUtilities.shakeViewSpring(captionLimitView, 3.5f);
-                try {
-                    captionLimitView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignored) {
-                }
+                HapticEngine.play(HapticTier.SOFT_REJECT);
             }
             return;
         }
@@ -7685,9 +7669,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (currentLimit - codePointCount < 0) {
             if (captionLimitView != null) {
                 AndroidUtilities.shakeViewSpring(captionLimitView, 3.5f);
-                try {
-                    captionLimitView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.SOFT_REJECT);
             }
 
             if (!MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && MessagesController.getInstance(currentAccount).captionLengthLimitPremium > codePointCount) {
@@ -10037,7 +10019,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 doneButton.requestLayout();
             }
 
-            doneButton.setOnLongClickListener(v -> {
+            HapticEngine.setOnLongClickListener(doneButton, v -> {
                 if (messageObject.isMediaEmpty()) return false;
                 if (messageEditText == null || TextUtils.isEmpty(messageEditText.getTextToUse())) return false;
                 if (groupedMessages != null && (!groupedMessages.hasCaption || groupedMessages.isDocuments)) return false;

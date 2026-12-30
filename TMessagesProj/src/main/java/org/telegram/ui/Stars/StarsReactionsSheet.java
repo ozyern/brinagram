@@ -34,7 +34,6 @@ import android.transition.ChangeBounds;
 import android.transition.TransitionManager;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -50,6 +49,8 @@ import androidx.core.graphics.ColorUtils;
 
 import com.google.zxing.common.detector.MathUtils;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
@@ -956,9 +957,7 @@ public class StarsReactionsSheet extends BottomSheet implements NotificationCent
             if (!doneRipple[0] && t > .95f) {
                 doneRipple[0] = true;
                 LaunchActivity.makeRipple(to.centerX(), to.centerY(), 1.5f);
-                try {
-                    container.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception ignore) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 if (pushed != null) {
                     pushed.run();
                 }
@@ -984,9 +983,7 @@ public class StarsReactionsSheet extends BottomSheet implements NotificationCent
                 if (!doneRipple[0]) {
                     doneRipple[0] = true;
                     LaunchActivity.makeRipple(to.centerX(), to.centerY(), 1.5f);
-                    try {
-                        container.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                    } catch (Exception ignore) {}
+                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                     if (pushed != null) {
                         pushed.run();
                     }

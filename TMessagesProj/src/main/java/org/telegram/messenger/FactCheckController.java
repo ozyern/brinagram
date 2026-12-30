@@ -19,7 +19,6 @@ import android.util.LongSparseArray;
 import android.util.TypedValue;
 import android.view.ActionMode;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.View;
@@ -482,9 +481,7 @@ public class FactCheckController {
                     ignoreTextChange = true;
                     s.delete(MAX_LENGTH, s.length());
                     AndroidUtilities.shakeView(editText);
-                    try {
-                        editText.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                    } catch (Exception ignore) {}
+                    HapticEngine.play(HapticTier.SOFT_REJECT);
                     ignoreTextChange = false;
                 }
 

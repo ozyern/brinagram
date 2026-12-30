@@ -41,6 +41,7 @@ import android.widget.TextView;
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLog;
@@ -554,7 +555,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
             tab.setOnClickListener(v -> {
                 scrollTo(id, tabsContainer.indexOfChild(v), v);
             });
-            tab.setOnLongClickListener(v -> {
+            HapticEngine.setOnLongClickListener(tab, v -> {
                 if (reordering) return false;
                 return delegate != null && delegate.showOptions(id, v);
             });

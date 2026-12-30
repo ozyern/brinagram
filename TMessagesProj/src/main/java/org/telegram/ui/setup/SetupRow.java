@@ -17,6 +17,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.ui.Components.glass.TouchGlow;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -132,5 +134,11 @@ public final class SetupRow extends FrameLayout {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         touch.release();
+    }
+
+    @Override
+    public boolean performClick() {
+        HapticEngine.play(HapticTier.SOFT_TAP);
+        return super.performClick();
     }
 }

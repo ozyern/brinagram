@@ -3,10 +3,11 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.EmojiStylePreviewView;
 import org.telegram.messenger.EmojiStylePreset;
 import org.telegram.messenger.BrinaConfig;
-import org.telegram.ui.Components.Haptics;
 import android.view.ViewGroup;
 import android.content.Context;
 import android.util.TypedValue;
@@ -162,8 +163,8 @@ public class GlassSettingsActivity extends UniversalFragment {
         slider.setDelegate((stop, progress) -> {
             final boolean atDefault = Math.abs(progress - 0.5f) < DETENT;
             final float next = atDefault ? 0.5f : progress;
-            if (atDefault && GlassConfig.intensity != GlassConfig.DEFAULT_INTENSITY) {
-                Haptics.tick(slider);
+            if (Math.round(next * 10) != Math.round(GlassConfig.clarity() * 10)) {
+                HapticEngine.play(HapticTier.MICRO_TICK);
             }
             GlassConfig.setClarity(next);
             value.setText(atDefault ? getString(R.string.BrinaGlassBalanced) : percent(next));
@@ -266,7 +267,6 @@ public class GlassSettingsActivity extends UniversalFragment {
         final int emojiStyle = item.id - ID_FIRST_EMOJI;
         if (emojiStyle >= 0 && emojiStyle < EmojiStylePreset.values().length) {
             BrinaConfig.setEmojiStyle(EmojiStylePreset.values()[emojiStyle]);
-            Haptics.tick(view);
             changed();
             return;
         }

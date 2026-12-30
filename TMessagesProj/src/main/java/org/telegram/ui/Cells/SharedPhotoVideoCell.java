@@ -27,6 +27,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DownloadController;
 import org.telegram.messenger.ImageLocation;
@@ -285,7 +286,7 @@ public class SharedPhotoVideoCell extends FrameLayout {
                     delegate.didClickItem(SharedPhotoVideoCell.this, indeces[a1], messageObjects[a1], a1);
                 }
             });
-            photoVideoViews[a].setOnLongClickListener(v -> {
+            HapticEngine.setOnLongClickListener(photoVideoViews[a], v -> {
                 if (delegate != null) {
                     int a12 = (Integer) v.getTag();
                     return delegate.didLongClickItem(SharedPhotoVideoCell.this, indeces[a12], messageObjects[a12], a12);

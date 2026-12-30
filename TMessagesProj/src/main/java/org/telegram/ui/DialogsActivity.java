@@ -17,6 +17,8 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Components.AlertsCreator.createClearOrDeleteDialogsAlert;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.glass.BlackGroupedResources;
 import android.Manifest;
 import android.animation.Animator;
@@ -64,7 +66,6 @@ import android.util.Property;
 import android.util.StateSet;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
@@ -2323,9 +2324,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                 }
                                 if (!canShowHiddenArchive) {
                                     canShowHiddenArchive = true;
-                                    try {
-                                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                                    } catch (Exception ignored) {}
+                                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                                     if (parentPage.pullForegroundDrawable != null) {
                                         parentPage.pullForegroundDrawable.colorize(true);
                                     }
@@ -3510,7 +3509,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             composeItem = menu.addItem(COMPOSE_ITEM, R.drawable.menu_rewrite);
             composeItem.setContentDescription(getString(R.string.NewMessageTitle));
             composeItem.setOnClickListener(v -> floatingButton3.performClick());
-            composeItem.setOnLongClickListener(v -> floatingButton3.performLongClick());
+            HapticEngine.setOnLongClickListener(composeItem, v -> floatingButton3.performLongClick());
         }
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
             optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
@@ -3519,7 +3518,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 getContactsController().loadGlobalPrivacySetting();
                 showItemOptions();
             });
-            optionsItem.setOnLongClickListener(v -> {
+            HapticEngine.setOnLongClickListener(optionsItem, v -> {
                 getContactsController().loadGlobalPrivacySetting();
                 showItemOptions();
                 return true;
@@ -3630,9 +3629,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 @Override
                 protected void onDefaultTabMoved() {
                     if (!getMessagesController().premiumFeaturesBlocked()) {
-                        try {
-                            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                        } catch (Exception ignore) {}
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                         topBulletin = BulletinFactory.of(DialogsActivity.this).createSimpleBulletin(R.raw.filter_reorder, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.LimitReachedReorderFolder, LocaleController.getString(R.string.FilterAllChats))), LocaleController.getString(R.string.PremiumMore), Bulletin.DURATION_PROLONG, () -> {
                             showDialog(new PremiumFeatureBottomSheet(DialogsActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_ADVANCED_CHAT_MANAGEMENT, true));
                             filterTabsView.setIsEditing(false);
@@ -3927,7 +3924,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             imageView.setRoundRadius(dp(18));
             switchItem.addView(imageView, LayoutHelper.createFrame(36, 36, Gravity.CENTER));
             switchItem.setOnClickListener(this::openAccountSelector);
-            switchItem.setOnLongClickListener(this::openAccountSelector);
+            HapticEngine.setOnLongClickListener(switchItem, this::openAccountSelector);
 
             TLRPC.User user = getUserConfig().getCurrentUser();
             avatarDrawable.setInfo(currentAccount, user);
@@ -4367,9 +4364,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             if (canShowHiddenArchive != canShowInternal) {
                                 canShowHiddenArchive = canShowInternal;
                                 if (viewPage.archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN) {
-                                    try {
-                                        viewPage.listView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                                    } catch (Exception ignored) {}
+                                    HapticEngine.play(HapticTier.SOFT_TAP);
                                     if (viewPage.pullForegroundDrawable != null) {
                                         viewPage.pullForegroundDrawable.colorize(canShowInternal);
                                     }
@@ -4810,7 +4805,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
         floatingButton3.setGlassBackground(iBlur3FactoryLiquidGlass.create(floatingButton3, BlurredBackgroundProviderImpl.topPanel(resourceProvider)));
         contentView.addView(floatingButton3, LayoutHelper.createFrame(FragmentFloatingButton.GLASS_SIZE_DP, FragmentFloatingButton.GLASS_SIZE_DP, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM, 11, 0, 11, 9));
-        floatingButton3.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(floatingButton3, v -> {
             if (initialDialogsType != DIALOGS_TYPE_DEFAULT || !storiesEnabled) {
                 return false;
             }
@@ -5216,7 +5211,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 delegate.didSelectDialogs(DialogsActivity.this, topicKeys, commentView.getFieldText(), false, notify, scheduleDate, scheduleRepeatPeriod, null);
             });
-            writeButton.setOnLongClickListener(this::onSendLongClick);
+            HapticEngine.setOnLongClickListener(writeButton, this::onSendLongClick);
             writeButton.setVisibility(View.GONE);
             writeButton.setScaleX(.2f);
             writeButton.setScaleY(.2f);
@@ -5255,9 +5250,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     BotWebViewVibrationEffect.APP_ERROR.vibrate();
                     return;
                 }
-                try {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 if (dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
                     if (!storiesEnabled) {
                         if (dialogStoriesCell != null) {
@@ -6839,7 +6832,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
 
-        muteItem.setOnLongClickListener(e -> {
+        HapticEngine.setOnLongClickListener(muteItem, e -> {
             performSelectedDialogsAction(selectedDialogs, mute, true, true);
             return true;
         });
@@ -8500,9 +8493,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void onArchiveLongPress(View view) {
-        try {
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignored) {}
+        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
         BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity());
         final boolean hasUnread = getMessagesStorage().getArchiveUnreadCount() != 0;
 
@@ -9105,9 +9096,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 blurredView.setBackground(null);
             }
             if (isOpen && afterSignup) {
-                try {
-                    fragmentView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.SOFT_TAP);
                 if (getParentActivity() instanceof LaunchActivity) {
                     ((LaunchActivity) getParentActivity()).getFireworksOverlay().start();
                 }
@@ -13763,9 +13752,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 int duration = Bulletin.DURATION_LONG;
 
                 Bulletin.make(DialogsActivity.this, layout, duration).show();
-                try {
-                    fragmentView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.SOFT_TAP);
 
             }, () -> getMessagesController().removeSuggestion(0, "SETUP_LOGIN_EMAIL"),
                 emailSuggestion == MessagesController.EMAIL_SUGGESTION_TRUE_FORCED);

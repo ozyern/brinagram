@@ -11,7 +11,6 @@ import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.PointF;
 import android.os.Build;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -20,6 +19,8 @@ import android.widget.FrameLayout;
 
 import com.google.zxing.common.detector.MathUtils;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.AnimatedFloat;
@@ -88,9 +89,7 @@ public class EntityView extends FrameLayout {
     private final Runnable longPressRunnable = () -> {
         recognizedLongPress = true;
         if (delegate != null) {
-            try {
-                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            } catch (Exception ignored) {}
+            HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             delegate.onEntityLongClicked(EntityView.this);
         }
     };
@@ -459,9 +458,7 @@ public class EntityView extends FrameLayout {
         if (stickyXRunnableValue == STICKY_NONE) {
             runStickyXAnimator(1, 0);
         } else {
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignored) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             runStickyXAnimator(0, 1);
         }
     }
@@ -481,9 +478,7 @@ public class EntityView extends FrameLayout {
         if (stickyYRunnableValue == STICKY_NONE) {
             runStickyYAnimator(1, 0);
         } else {
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignored) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             runStickyYAnimator(0, 1);
         }
     }
@@ -600,9 +595,7 @@ public class EntityView extends FrameLayout {
         float newScale = Math.max(this.scale, 0.1f);
         newScale = Utilities.clamp(newScale, getMaxScale(), getMinScale());
         if (allowHaptic() && (newScale >= getMaxScale() || newScale <= getMinScale()) != (oldScale >= getMaxScale() || oldScale <= getMinScale())) {
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
         }
         setScaleX(newScale);
         setScaleY(newScale);
@@ -636,9 +629,7 @@ public class EntityView extends FrameLayout {
                         AndroidUtilities.runOnUIThread(setStickyAngleRunnable = () -> {
                             currentStickyAngle = stickyAngle;
                             hasStickyAngle = true;
-                            try {
-                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                            } catch (Exception ignored) {}
+                            HapticEngine.play(HapticTier.SOFT_TAP);
 
                             if (angleAnimator != null) {
                                 angleAnimator.cancel();

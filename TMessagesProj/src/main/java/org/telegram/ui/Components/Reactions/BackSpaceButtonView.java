@@ -7,13 +7,14 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -55,9 +56,7 @@ public class BackSpaceButtonView extends FrameLayout {
                     if (!backspaceOnce) {
                         if (onBackspace != null) {
                             onBackspace.run(false);
-                            try {
-                                backspaceButton.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                            } catch (Exception ignored) {}
+                            HapticEngine.play(HapticTier.SOFT_TAP);
                         }
                     }
                 }
@@ -114,9 +113,7 @@ public class BackSpaceButtonView extends FrameLayout {
             }
             if (onBackspace != null) {
                 onBackspace.run(time < 300);
-                try {
-                    backspaceButton.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.SOFT_TAP);
             }
             backspaceOnce = true;
             postBackspaceRunnable(Math.max(50, time - 100));

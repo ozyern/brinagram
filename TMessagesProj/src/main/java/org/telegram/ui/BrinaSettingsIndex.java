@@ -19,7 +19,8 @@ final class BrinaSettingsIndex {
         {BrinaSettingsActivity.ID_AVATARS, R.string.BrinaAvatarCorners},
         {BrinaSettingsActivity.ID_LIQUID_GLASS, R.string.BrinaLiquidGlass},
         {BrinaSettingsActivity.ID_DOCK_FOLDS, R.string.BrinaDockFolds},
-        {BrinaSettingsActivity.ID_HAPTICS, R.string.BrinaHaptics},
+        {BrinaSettingsActivity.ID_BACKUP_SAVE, R.string.BrinaBackupSave},
+        {BrinaSettingsActivity.ID_BACKUP_RESTORE, R.string.BrinaBackupRestore},
         {BrinaSettingsActivity.ID_PLAIN_CHAT_BACKGROUND, R.string.BrinaPlainChatBackground},
         {BrinaSettingsActivity.ID_SHOW_MESSAGE_TIME, R.string.BrinaShowMessageTime},
         {BrinaSettingsActivity.ID_HIDE_KEYBOARD, R.string.BrinaHideKeyboardOnScroll},
@@ -88,7 +89,7 @@ final class BrinaSettingsIndex {
         index.addPage(2, R.string.BrinaGlassTitle, R.drawable.brina_set_glass, GLASS, GlassSettingsActivity::new);
         index.addPage(3, R.string.BrinaGlassAdvancedTitle, R.drawable.brina_set_glass, GLASS_ADVANCED, () -> new GlassSettingsActivity(true));
         index.addPage(4, R.string.BrinaDeclutterTitle, R.drawable.brina_set_chats, declutterRows(), ChatDeclutterActivity::new);
-        index.addPage(5, R.string.BrinaMotionTitle, R.drawable.brina_set_sliders, new int[][] {{MotionSettingsActivity.ID_FIRST_SPEED, R.string.BrinaMotionSpeed}}, MotionSettingsActivity::new);
+        index.addPage(5, R.string.BrinaMotionTitle, R.drawable.brina_set_sliders, new int[][] {{MotionSettingsActivity.ID_FIRST_SPEED, R.string.BrinaMotionSpeed}, {MotionSettingsActivity.ID_FIRST_HAPTIC, R.string.BrinaHapticStrength}}, MotionSettingsActivity::new);
         return index.results;
     }
 

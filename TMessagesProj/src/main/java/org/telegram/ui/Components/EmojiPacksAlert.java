@@ -27,7 +27,6 @@ import android.util.LongSparseArray;
 import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -44,6 +43,8 @@ import androidx.core.math.MathUtils;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.FileLoader;
@@ -380,9 +381,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
                         onCloseByLink();
                         dismiss();
                     } catch (Exception ignore) {}
-                    try {
-                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                    } catch (Exception e) {}
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                 }
                 return;
             }
@@ -460,9 +459,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
                 view.getLocationInWindow(loc);
                 popupWindow.showAtLocation(view, Gravity.TOP | Gravity.LEFT, loc[0] - AndroidUtilities.dp(49) + view.getMeasuredWidth() / 2, loc[1] - AndroidUtilities.dp(52));
 
-                try {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception e) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
 
                 return true;
             }

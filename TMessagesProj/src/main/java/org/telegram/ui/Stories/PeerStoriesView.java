@@ -48,7 +48,6 @@ import android.text.style.ReplacementSpan;
 import android.text.style.URLSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.SurfaceView;
@@ -67,6 +66,8 @@ import androidx.collection.LongSparseArray;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.recyclerview.ChatListItemAnimator;
 
 import org.telegram.messenger.AccountInstance;
@@ -529,7 +530,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                         likeStory(newReaction);
                     }
                 }
-                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                HapticEngine.play(HapticTier.SOFT_TAP);
                 v.playAnimation();
                 emojiAnimationsOverlay.showAnimationForWidget(v);
             }
@@ -1024,9 +1025,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                 } catch (Exception e) {
                     FileLog.e(e);
                 }
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception ignore) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 BottomSheet.Builder builder = new BottomSheet.Builder(getContext(), false, resourcesProvider);
                 builder.setTitle(formattedUrl);
                 builder.setTitleMultipleLines(true);
@@ -1255,7 +1254,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                 likeStory(null);
             }
         });
-        likeButtonContainer.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(likeButtonContainer, v -> {
             if (reactionsTooltipRunnable != null) {
                 AndroidUtilities.cancelRunOnUIThread(reactionsTooltipRunnable);
                 reactionsTooltipRunnable = null;
@@ -2091,7 +2090,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                                 ActionBarMenuSubItem item = ActionBarMenuItem.addItem(popupLayout, R.drawable.msg_gallery, getString(R.string.SaveToGallery), false, resourcesProvider);
                                 item.setIcon(combinedDrawable);
                                 item.setOnClickListener(v -> {
-                                    item.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                                    HapticEngine.play(HapticTier.SOFT_TAP);
                                     BulletinFactory bulletinFactory = BulletinFactory.global();
                                     if (bulletinFactory != null) {
                                         bulletinFactory.createSimpleBulletin(R.raw.ic_save_to_gallery, AndroidUtilities.replaceSingleTag(
@@ -2642,9 +2641,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             }
             storiesLikeButton.setReaction(ReactionsLayoutInBubble.VisibleReaction.fromTL(currentStory.storyItem.sent_reaction));
             likeButtonContainer.setContentDescription(getString(R.string.AccDescrLiked));
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            } catch (Exception ignored) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
             added = true;
         }
         if (isChannel && counterChanged) {
@@ -3051,7 +3048,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                 }
             }
         });
-        starsButton.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(starsButton, v -> {
             liveCommentsView.openStarsSheet(disabledPaidFeatures(false));
             return true;
         });
@@ -3162,9 +3159,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                     if (stringText.length() > getMaxLength(currentAccount)) {
                         if (captionLimitView != null) {
                             AndroidUtilities.shakeViewSpring(captionLimitView, 3.5f);
-                            try {
-                                captionLimitView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                            } catch (Exception ignored) {}
+                            HapticEngine.play(HapticTier.SOFT_REJECT);
                         }
                         return false;
                     }
@@ -3997,9 +3992,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                             } else {
                                 bulletinFactory.createSimpleBulletin(R.raw.forward, AndroidUtilities.replaceTags(LocaleController.formatPluralString("StorySharedToManyChats", dids.size(), dids.size()))).hideAfterBottomSheet(false).show();
                             }
-                            try {
-                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                            } catch (Exception ignored) {}
+                            HapticEngine.play(HapticTier.SOFT_TAP);
                         }
                     }
                 };
@@ -4661,7 +4654,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
 
     private void showUserViewsDialog() {
 //        if (StoriesUtilities.hasExpiredViews(currentStory.storyItem)) {
-//            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+//            HapticEngine.play(HapticTier.SOFT_TAP);
 //            BulletinFactory bulletinFactory = BulletinFactory.global();
 //            if (bulletinFactory != null) {
 //                bulletinFactory.createErrorBulletin(AndroidUtilities.replaceTags(LocaleController.getString(R.string.ExpiredViewsStub))).show();
@@ -7911,9 +7904,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                     AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialogId, 1, payStars -> {
                         ReactionsEffectOverlay effectOverlay;
                         if (longpress && visibleReaction.emojicon != null) {
-                            try {
-                                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                            } catch (Exception ignored) {}
+                            HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                             effectOverlay = new ReactionsEffectOverlay(
                                     view.getContext(), null,
                                     reactionsContainerLayout, null,
@@ -8101,9 +8092,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                             if (movingReactionProgress > 0.8f && !effectStarted[0]) {
                                 effectStarted[0] = true;
                                 drawReactionEffect = true;
-                                try {
-                                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                                } catch (Exception ignored) {}
+                                HapticEngine.play(HapticTier.SOFT_TAP);
                             }
                         });
                         animator.addListener(new AnimatorListenerAdapter() {
@@ -8115,9 +8104,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                                 if (!effectStarted[0]) {
                                     effectStarted[0] = true;
                                     drawReactionEffect = true;
-                                    try {
-                                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                                    } catch (Exception ignored) {}
+                                    HapticEngine.play(HapticTier.SOFT_TAP);
                                 }
                                 storiesLikeButtonFinal.setAllowDrawReaction(true);
                                 storiesLikeButtonFinal.animateVisibleReaction();

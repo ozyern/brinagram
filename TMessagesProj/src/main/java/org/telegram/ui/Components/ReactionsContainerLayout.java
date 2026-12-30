@@ -2,6 +2,8 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import org.telegram.ui.Components.glass.ServiceCapsule;
 import org.telegram.messenger.EmojiStylePreset;
@@ -34,7 +36,6 @@ import android.util.LongSparseArray;
 import android.util.Property;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -298,9 +299,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                     boolean b1 = oldProgress > 1f;
                     boolean b2 = newProgress > 1f;
                     if (b1 != b2) {
-                        try {
-                            recyclerListView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                        } catch (Exception ignore) {}
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                     }
                     if (pullingLeftOffset < 0) {
                         dx = (int) pullingLeftOffset;
@@ -331,9 +330,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                     boolean b1 = oldProgress > 1f;
                     boolean b2 = newProgress > 1f;
                     if (b1 != b2) {
-                        try {
-                            recyclerListView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                        } catch (Exception ignore) {}
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                     }
                     if (customReactionsContainer != null) {
                         customReactionsContainer.invalidate();
@@ -1562,9 +1559,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             delegate.onReactionClicked(emojiView, visibleReaction, longpress, true);
         }
         if (type == TYPE_MESSAGE_EFFECTS) {
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
         }
     }
 
@@ -2250,9 +2245,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         Runnable longPressRunnable = new Runnable() {
             @Override
             public void run() {
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 pressedReactionPosition = visibleReactionsList.indexOf(currentReaction);
                 pressedReaction = currentReaction;
                 ReactionsContainerLayout.this.invalidate();
@@ -2493,7 +2486,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         if (under != hovered) {
             hovered = under;
             if (under != null) {
-                Haptics.tick(this);
+                HapticEngine.play(HapticTier.MICRO_TICK);
             }
             invalidate();
         }

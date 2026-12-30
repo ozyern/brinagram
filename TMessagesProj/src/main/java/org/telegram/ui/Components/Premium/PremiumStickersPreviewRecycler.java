@@ -3,7 +3,6 @@ package org.telegram.ui.Components.Premium;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -12,6 +11,8 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.ImageLocation;
@@ -205,9 +206,7 @@ public class PremiumStickersPreviewRecycler extends RecyclerListView implements 
         } else if (oldSelectedView != sortedView.get(sortedView.size() - 1)) {
             oldSelectedView = sortedView.get(sortedView.size() - 1);
             if (haptic) {
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.SOFT_TAP);
             }
         }
         for (int i = 0; i < sortedView.size(); i++) {

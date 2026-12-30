@@ -25,7 +25,6 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.telephony.PhoneNumberUtils;
 import android.telephony.TelephonyManager;
@@ -66,6 +65,8 @@ import androidx.core.graphics.ColorUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -2233,20 +2234,14 @@ public class PassportActivity extends BaseFragment implements NotificationCenter
 
                 TLRPC.TL_secureValue value = getValueByType(requiredType, true);
                 if (value == null) {
-                    Vibrator v = (Vibrator) getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-                    if (v != null) {
-                        v.vibrate(200);
-                    }
+                    HapticEngine.play(HapticTier.SOFT_REJECT);
                     AndroidUtilities.shakeView(getViewByType(requiredType));
                     return;
                 }
                 String key = getNameForType(requiredType.type);
                 HashMap<String, String> errors = errorsMap.get(key);
                 if (errors != null && !errors.isEmpty()) {
-                    Vibrator v = (Vibrator) getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-                    if (v != null) {
-                        v.vibrate(200);
-                    }
+                    HapticEngine.play(HapticTier.SOFT_REJECT);
                     AndroidUtilities.shakeView(getViewByType(requiredType));
                     return;
                 }
@@ -3581,10 +3576,7 @@ public class PassportActivity extends BaseFragment implements NotificationCenter
         if (field == null) {
             return;
         }
-        Vibrator v = (Vibrator) getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-        if (v != null) {
-            v.vibrate(200);
-        }
+        HapticEngine.play(HapticTier.SOFT_REJECT);
         AndroidUtilities.shakeView(field);
         scrollToField(field);
     }
@@ -4898,7 +4890,7 @@ public class PassportActivity extends BaseFragment implements NotificationCenter
                 PhotoViewer.getInstance().openPhoto(translationDocuments, translationDocuments.indexOf(document1), provider);
             }
         });
-        cell.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(cell, v -> {
             AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
             if (type == UPLOADING_TYPE_SELFIE) {
                 builder.setMessage(LocaleController.getString(R.string.PassportDeleteSelfie));
@@ -6261,10 +6253,7 @@ public class PassportActivity extends BaseFragment implements NotificationCenter
         if (getParentActivity() == null) {
             return;
         }
-        Vibrator v = (Vibrator) getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-        if (v != null) {
-            v.vibrate(200);
-        }
+        HapticEngine.play(HapticTier.SOFT_REJECT);
         if (clear) {
             inputFields[FIELD_PASSWORD].setText("");
         }

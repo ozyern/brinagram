@@ -10,6 +10,8 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -384,6 +386,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             float translationY = containerView.getTranslationY();
             boolean backAnimation = translationY < AndroidUtilities.getPixelsInCM(0.8f, false) && (velY < 3500 || Math.abs(velY) < Math.abs(velX)) || velY < 0 && Math.abs(velY) >= 3500;
             if (!backAnimation) {
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 boolean allowOld = allowCustomAnimation;
                 allowCustomAnimation = false;
                 useFastDismiss = true;

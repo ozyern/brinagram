@@ -3,6 +3,15 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.net.Uri;
+import android.content.Intent;
+import android.content.ActivityNotFoundException;
+import android.app.Activity;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.messenger.Utilities;
+import org.telegram.messenger.SettingsBackup;
+import org.telegram.messenger.Emoji;
+import org.telegram.messenger.AndroidUtilities;
 import android.util.TypedValue;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -42,7 +51,11 @@ public class BrinaSettingsActivity extends UniversalFragment {
     static final int ID_GLASS_SETTINGS = 14;
     static final int ID_REPLAY_SETUP = 15;
     static final int ID_PREVIEW_POPUPS = 16;
-    static final int ID_HAPTICS = 17;
+    static final int ID_BACKUP_SAVE = 17;
+    static final int ID_BACKUP_RESTORE = 26;
+
+    private static final int REQUEST_BACKUP_SAVE = 4101;
+    private static final int REQUEST_BACKUP_RESTORE = 4102;
     static final int ID_CLEAN_LINKS = 18;
     static final int ID_FILE_NAMES = 19;
     static final int ID_NOISE = 20;
@@ -92,7 +105,6 @@ public class BrinaSettingsActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_LIQUID_GLASS, getString(R.string.BrinaLiquidGlass)).setChecked(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)));
         items.add(UItem.asButton(ID_GLASS_SETTINGS, getString(R.string.BrinaGlassCustomize)));
         items.add(UItem.asCheck(ID_DOCK_FOLDS, getString(R.string.BrinaDockFolds)).setChecked(BrinaConfig.dockFolds));
-        items.add(UItem.asCheck(ID_HAPTICS, getString(R.string.BrinaHaptics)).setChecked(BrinaConfig.haptics));
         items.add(UItem.asShadow(getString(R.string.BrinaLiquidGlassInfo)));
 
         items.add(UItem.asButton(ID_MOTION, getString(R.string.BrinaMotionTitle)));
@@ -124,6 +136,11 @@ public class BrinaSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_NETWORK, getString(R.string.BrinaNetworkTitle)));
         items.add(UItem.asShadow(null));
 
+        items.add(UItem.asHeader(getString(R.string.BrinaBackup)));
+        items.add(UItem.asButton(ID_BACKUP_SAVE, getString(R.string.BrinaBackupSave)));
+        items.add(UItem.asButton(ID_BACKUP_RESTORE, getString(R.string.BrinaBackupRestore)));
+        items.add(UItem.asShadow(getString(R.string.BrinaBackupInfo)));
+
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsLabs)));
         items.add(UItem.asButton(ID_PREVIEW_POPUPS, getString(R.string.BrinaPreviewTitle)));
         items.add(UItem.asButton(ID_REPLAY_SETUP, getString(R.string.BrinaSetupReplay)));
@@ -143,6 +160,12 @@ public class BrinaSettingsActivity extends UniversalFragment {
             case ID_PREVIEW_POPUPS:
                 presentFragment(new PopupPreviewActivity());
                 return;
+            case ID_BACKUP_SAVE:
+                pickBackup(new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, "brinagram-settings.json"), REQUEST_BACKUP_SAVE);
+                return;
+            case ID_BACKUP_RESTORE:
+                pickBackup(new Intent(Intent.ACTION_OPEN_DOCUMENT), REQUEST_BACKUP_RESTORE);
+                return;
             case ID_MOTION:
                 presentFragment(new MotionSettingsActivity());
                 return;
@@ -154,9 +177,6 @@ public class BrinaSettingsActivity extends UniversalFragment {
                 return;
             case ID_DOCK_FOLDS:
                 BrinaConfig.toggle("dockFolds");
-                break;
-            case ID_HAPTICS:
-                BrinaConfig.toggle("haptics");
                 break;
             case ID_CLEAN_LINKS:
                 BrinaConfig.toggle("cleanLinks");
@@ -210,6 +230,44 @@ public class BrinaSettingsActivity extends UniversalFragment {
         if (listView != null && listView.adapter != null) {
             listView.adapter.update(true);
         }
+    }
+
+    private void pickBackup(Intent intent, int request) {
+        try {
+            startActivityForResult(intent.addCategory(Intent.CATEGORY_OPENABLE).setType("application/json"), request);
+        } catch (ActivityNotFoundException e) {
+            BulletinFactory.of(this).createErrorBulletin(getString(R.string.BrinaBackupFailed)).show();
+        }
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        final Uri uri = resultCode == Activity.RESULT_OK && data != null ? data.getData() : null;
+        if (uri == null || requestCode != REQUEST_BACKUP_SAVE && requestCode != REQUEST_BACKUP_RESTORE) {
+            return;
+        }
+        final boolean save = requestCode == REQUEST_BACKUP_SAVE;
+        Utilities.globalQueue.postRunnable(() -> {
+            final boolean done = save ? SettingsBackup.write(uri) : SettingsBackup.read(uri);
+            AndroidUtilities.runOnUIThread(() -> onBackupDone(save, done));
+        });
+    }
+
+    private void onBackupDone(boolean save, boolean done) {
+        if (getContext() == null) {
+            return;
+        }
+        if (!done) {
+            BulletinFactory.of(this).createErrorBulletin(getString(R.string.BrinaBackupFailed)).show();
+            return;
+        }
+        if (!save) {
+            Emoji.onStyleChanged();
+            Theme.applyChatServiceMessageColor();
+            preview.invalidate();
+            listView.adapter.update(false);
+        }
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.done, getString(save ? R.string.BrinaBackupSaved : R.string.BrinaBackupRestored)).show();
     }
 
     private static boolean isNoiseReduced() {

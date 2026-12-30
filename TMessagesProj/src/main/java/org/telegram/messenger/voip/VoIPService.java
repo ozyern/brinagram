@@ -83,7 +83,6 @@ import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.util.LruCache;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -93,6 +92,8 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 
 import org.json.JSONObject;
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -5464,9 +5465,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 				if (groupCall == null && !wasEstablished) {
 					wasEstablished = true;
 					if (!isProximityNear && !privateCall.video) {
-						try {
-							LaunchActivity.getLastFragment().getFragmentView().performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-						} catch (Exception ignore) {}
+						HapticEngine.play(HapticTier.SOFT_TAP);
 					}
 					AndroidUtilities.runOnUIThread(new Runnable() {
 						@Override

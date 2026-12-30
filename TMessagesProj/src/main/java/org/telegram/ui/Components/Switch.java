@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -312,7 +314,7 @@ public class Switch extends View {
         if (checked != isChecked) {
             isChecked = checked;
             if (attachedToWindow && animated) {
-                Haptics.tick(this);
+                HapticEngine.play(HapticTier.TOGGLE_FLIP);
                 animateToCheckedState(checked);
             } else {
                 cancelCheckAnimator();

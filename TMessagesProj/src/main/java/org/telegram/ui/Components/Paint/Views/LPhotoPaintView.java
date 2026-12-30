@@ -54,6 +54,7 @@ import com.google.android.gms.vision.Frame;
 import com.google.android.gms.vision.face.Face;
 import com.google.android.gms.vision.face.FaceDetector;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Bitmaps;
 import org.telegram.messenger.BuildVars;
@@ -2582,7 +2583,7 @@ public class LPhotoPaintView extends SizeNotifierFrameLayoutPhoto implements IPh
                     onBrushSelected(shape);
                     paintToolsView.animatePlusToIcon(icon);
                 });
-                button.setOnLongClickListener(e -> {
+                HapticEngine.setOnLongClickListener(button, e -> {
                     if (popupLayout != null) {
                         PersistColorPalette.getInstance(currentAccount).toggleFillShapes();
                         boolean newfill = PersistColorPalette.getInstance(currentAccount).getFillShapes();

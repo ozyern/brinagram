@@ -40,6 +40,8 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LocaleController;
@@ -492,7 +494,7 @@ public class SearchTagsList extends FrameLayout implements NotificationCenter.No
 //                    ignoreTextChange = true;
 //                    s.delete(MAX_NAME_LENGTH, s.length());
 //                    AndroidUtilities.shakeView(editText);
-//                    editText.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+//                    HapticEngine.play(HapticTier.SOFT_TAP);
 //                    ignoreTextChange = false;
 //                }
 //            }

@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import java.util.Map;
+import java.util.LinkedHashMap;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -33,7 +35,7 @@ public final class BrinaConfig {
     public static boolean fastIpv4Fallback = true;
     public static boolean directWithoutProxy;
 
-    public static boolean haptics = true;
+    public static int hapticStrength = HapticIntensityPreset.SOFT.strength;
     public static boolean cleanLinks = true;
     public static boolean keepFileNames = true;
     public static float avatarCorners = 1f;
@@ -64,8 +66,45 @@ public final class BrinaConfig {
         prefs().edit().putInt("motionSpeed", preset).apply();
     }
 
+    public static void setHapticStrength(int strength) {
+        hapticStrength = HapticIntensityPreset.clamp(strength);
+        prefs().edit().putInt("hapticStrength", hapticStrength).apply();
+    }
+
     public static final int DOCK_TABS = 4;
     private static final int[] dockGestures = new int[DOCK_TABS * 2];
+
+    private static final String[] SWITCHES = {
+        "plainChatBackground", "hideKeyboardOnChatScroll", "disableJumpToNextChannel", "disableGreetingSticker", "disableInstantCamera",
+        "disableVoiceMessageAutoPlay", "disableProximityEvents", "showMessageTime", "askBeforeCall", "hideStories", "dockFolds",
+        "disableNumberRounding", "uploadBoost", "prioritizeManualDownloads", "keepTransfersAlive", "fastIpv4Fallback", "preferIPv6",
+        "directWithoutProxy", "swipeToAnswer", "keepPlaceOnReply", "formattingStrip", "deleteForEveryone", "unreadOnTop", "showJoinDate",
+        "showForwardTime", "hideChannelBar", "hideGiftButton", "hideBotOpen", "closeBrowserOnDrag", "expandQuotes", "cleanLinks", "keepFileNames"
+    };
+
+    static Map<String, Object> snapshot() {
+        load();
+        final Map<String, Object> values = new LinkedHashMap<>();
+        for (String key : SWITCHES) {
+            values.put(key, get(key));
+        }
+        values.put("hapticStrength", hapticStrength);
+        values.put("motionSpeed", motionSpeed);
+        values.put("emojiStyle", emojiStyle);
+        values.put("downloadProfile", downloadProfile);
+        values.put("avatarCorners", avatarCorners);
+        values.put("selectionMenu", selectionMenu());
+        for (int i = 0; i < dockGestures.length; i++) {
+            values.put("dockGesture" + i, dockGestures[i]);
+        }
+        return values;
+    }
+
+    static void restore(Map<String, ?> source) {
+        SettingsBackup.restore(source, snapshot(), prefs().edit());
+        loaded = false;
+        load();
+    }
 
     private BrinaConfig() {}
 
@@ -101,7 +140,7 @@ public final class BrinaConfig {
             keepTransfersAlive = p.getBoolean("keepTransfersAlive", true);
             fastIpv4Fallback = p.getBoolean("fastIpv4Fallback", true);
             directWithoutProxy = p.getBoolean("directWithoutProxy", false);
-            haptics = p.getBoolean("haptics", true);
+            hapticStrength = HapticIntensityPreset.clamp(p.getInt("hapticStrength", p.getBoolean("haptics", true) ? HapticIntensityPreset.SOFT.strength : 0));
             cleanLinks = p.getBoolean("cleanLinks", true);
             keepFileNames = p.getBoolean("keepFileNames", true);
             avatarCorners = Math.max(0f, Math.min(1f, p.getFloat("avatarCorners", 1f)));
@@ -147,7 +186,6 @@ public final class BrinaConfig {
             case "keepTransfersAlive": value = keepTransfersAlive = !keepTransfersAlive; break;
             case "fastIpv4Fallback": value = fastIpv4Fallback = !fastIpv4Fallback; break;
             case "directWithoutProxy": value = directWithoutProxy = !directWithoutProxy; break;
-            case "haptics": value = haptics = !haptics; break;
             case "cleanLinks": value = cleanLinks = !cleanLinks; break;
             case "keepFileNames": value = keepFileNames = !keepFileNames; break;
             case "keepPlaceOnReply": value = keepPlaceOnReply = !keepPlaceOnReply; break;
@@ -182,13 +220,13 @@ public final class BrinaConfig {
             case "showMessageTime": return showMessageTime;
             case "askBeforeCall": return askBeforeCall;
             case "hideStories": return hideStories;
+            case "dockFolds": return dockFolds;
             case "disableNumberRounding": return disableNumberRounding;
             case "uploadBoost": return uploadBoost;
             case "prioritizeManualDownloads": return prioritizeManualDownloads;
             case "keepTransfersAlive": return keepTransfersAlive;
             case "fastIpv4Fallback": return fastIpv4Fallback;
             case "directWithoutProxy": return directWithoutProxy;
-            case "haptics": return haptics;
             case "keepPlaceOnReply": return keepPlaceOnReply;
             case "formattingStrip": return formattingStrip;
             case "deleteForEveryone": return deleteForEveryone;

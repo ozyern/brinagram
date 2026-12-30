@@ -9,12 +9,13 @@ import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.ImageLocation;
@@ -473,9 +474,7 @@ public class ReactionsEffectOverlay {
                             if (isStories && animationType == ONLY_MOVE_ANIMATION) {
                                 if (!isFinished) {
                                     isFinished = true;
-                                    try {
-                                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                                    } catch (Exception ignored) {}
+                                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
 
                                     ViewGroup viewGroup = (ViewGroup) getParent();
                                     viewGroup.addView(nextReactionOverlay.windowView);
@@ -805,7 +804,7 @@ public class ReactionsEffectOverlay {
             currentOverlay.startTime = System.currentTimeMillis();
             if (currentOverlay.animationType == LONG_ANIMATION && System.currentTimeMillis() - lastHapticTime > 200) {
                 lastHapticTime = System.currentTimeMillis();
-                currentOverlay.cell.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                HapticEngine.play(HapticTier.SOFT_TAP);
             }
         } else {
             startShortAnimation();
@@ -826,7 +825,7 @@ public class ReactionsEffectOverlay {
             if (currentShortOverlay.animationType == SHORT_ANIMATION && System.currentTimeMillis() - lastHapticTime > 200) {
                 lastHapticTime = System.currentTimeMillis();
                 if (currentShortOverlay.cell != null) {
-                    currentShortOverlay.cell.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                 }
             }
         }

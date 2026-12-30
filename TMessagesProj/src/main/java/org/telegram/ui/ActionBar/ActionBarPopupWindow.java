@@ -8,7 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
-import android.view.HapticFeedbackConstants;
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.glass.GlassMetrics;
 import org.telegram.ui.Components.glass.GlassMenuDrawable;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -433,10 +434,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                     if (row != touchRow) {
                         touchRow = row;
                         if (slidingOverRows && row != null) {
-                            try {
-                                performHapticFeedback(android.view.HapticFeedbackConstants.TEXT_HANDLE_MOVE);
-                            } catch (Exception ignored) {
-                            }
+                            HapticEngine.play(HapticTier.MICRO_TICK);
                         }
                     }
                     invalidate();
@@ -1130,9 +1128,7 @@ public class ActionBarPopupWindow extends PopupWindow {
         startAnimation();
         final View root = getContentView();
         if (root != null) {
-            try {
-                root.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
-            } catch (Exception ignore) {}
+            HapticEngine.play(HapticTier.THRESHOLD_SNAP);
         }
     }
 

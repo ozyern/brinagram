@@ -19,7 +19,6 @@ package me.vkryl.android;
 
 import android.graphics.drawable.Drawable;
 import android.os.Build;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.SoundEffectConstants;
 import android.view.View;
@@ -74,12 +73,7 @@ public final class ViewUtils {
   @SuppressWarnings("deprecation")
   public static void hapticVibrate (View view, boolean isForce, boolean ignoreSetting) {
     if (view != null) {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ignoreSetting) {
-        // TODO[sdk]: replacement for HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-      }
-      int feedbackConstant = isForce ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.KEYBOARD_TAP;
-      int flags = ignoreSetting ? HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING : 0;
-      view.performHapticFeedback(feedbackConstant, flags);
+      org.telegram.messenger.HapticEngine.play(isForce ? org.telegram.messenger.HapticTier.THRESHOLD_SNAP : org.telegram.messenger.HapticTier.SOFT_TAP);
     }
   }
 

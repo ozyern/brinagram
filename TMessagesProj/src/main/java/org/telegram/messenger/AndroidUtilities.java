@@ -60,7 +60,6 @@ import android.os.Environment;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
-import android.os.Vibrator;
 import android.provider.CalendarContract;
 import android.provider.CallLog;
 import android.provider.DocumentsContract;
@@ -91,7 +90,6 @@ import android.util.StateSet;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.Surface;
@@ -328,7 +326,6 @@ public class AndroidUtilities {
     public static OvershootInterpolator overshootInterpolator = new OvershootInterpolator();
 
     private static AccessibilityManager accessibilityManager;
-    private static Vibrator vibrator;
 
     private static Boolean isTablet = null, wasTablet = null, isSmallScreen = null;
     private static int adjustOwnerClassGuid = 0;
@@ -4597,13 +4594,6 @@ public class AndroidUtilities {
         }
     }
 
-    public static Vibrator getVibrator() {
-        if (vibrator == null) {
-            vibrator = (Vibrator) ApplicationLoader.applicationContext.getSystemService(Context.VIBRATOR_SERVICE);
-        }
-        return vibrator;
-    }
-
     public static boolean isAccessibilityTouchExplorationEnabled() {
         if (accessibilityManager == null) {
             accessibilityManager = (AccessibilityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACCESSIBILITY_SERVICE);
@@ -6515,21 +6505,15 @@ public class AndroidUtilities {
     }
 
     public static void vibrateCursor(View view) {
-        try {
-            if (!BrinaConfig.haptics || view == null || view.getContext() == null) return;
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-            if (!((Vibrator) view.getContext().getSystemService(Context.VIBRATOR_SERVICE)).hasAmplitudeControl()) return;
-            view.performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-        } catch (Exception ignore) {}
+        if (view != null) {
+            HapticEngine.play(HapticTier.MICRO_TICK);
+        }
     }
 
     public static void vibrate(View view) {
-        try {
-            if (view == null || view.getContext() == null) return;
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-            if (!((Vibrator) view.getContext().getSystemService(Context.VIBRATOR_SERVICE)).hasAmplitudeControl()) return;
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-        } catch (Exception ignore) {}
+        if (view != null) {
+            HapticEngine.play(HapticTier.SOFT_TAP);
+        }
     }
 
     public static void applySpring(Animator anim, double stiffness, double damping) {

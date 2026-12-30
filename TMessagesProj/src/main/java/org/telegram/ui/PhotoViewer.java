@@ -13,8 +13,9 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
-import org.telegram.ui.Components.Haptics;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -93,7 +94,6 @@ import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.OrientationEventListener;
@@ -1437,9 +1437,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         BottomSheet bottomSheet = builder.create();
         bottomSheet.scrollNavBar = true;
         bottomSheet.show();
-        try {
-            containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignore) {}
+        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
         bottomSheet.setItemColor(0,0xffffffff, 0xffffffff);
         bottomSheet.setItemColor(1,0xffffffff, 0xffffffff);
         bottomSheet.setBackgroundColor(0xff1C2229);
@@ -7405,7 +7403,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 sendPressed(true, 0, 0);
             }
         });
-        pickerViewSendButton.setOnLongClickListener(view -> {
+        HapticEngine.setOnLongClickListener(pickerViewSendButton, view -> {
             if (placeProvider != null && !placeProvider.allowSendingSubmenu()) return false;
             if (sendPhotoType == SELECT_TYPE_STICKER) return false;
             final boolean isStoryViewer = parentFragment != null && parentFragment.getLastStoryViewer() != null;
@@ -19186,7 +19184,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     final boolean past = isPastDismiss(translationY);
                     if (past != pastDismiss) {
                         pastDismiss = past;
-                        Haptics.tick(containerView);
+                        HapticEngine.play(HapticTier.MICRO_TICK);
                     }
                     containerView.invalidate();
                 } else if (!invalidCoords && animationStartTime == 0) {
@@ -23124,7 +23122,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                     Browser.openUrl(activityContext, Uri.parse(currentMessageObject.sponsoredUrl), true, false, false, null, null, false, MessagesController.getInstance(currentAccount).sponsoredLinksInappAllow, false);
                 });
-                textView.setOnLongClickListener(e -> {
+                HapticEngine.setOnLongClickListener(textView, e -> {
                     if (currentMessageObject == null) {
                         return false;
                     }

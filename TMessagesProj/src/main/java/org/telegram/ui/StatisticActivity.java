@@ -46,6 +46,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
@@ -2336,7 +2337,7 @@ public class StatisticActivity extends BaseFragment implements NotificationCente
                     }
                 });
 
-                checkBox.setOnLongClickListener(v -> {
+                HapticEngine.setOnLongClickListener(checkBox, v -> {
                     if (!checkBox.enabled) {
                         return false;
                     }

@@ -14,6 +14,8 @@ import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.glass.GlassConfig;
 import android.Manifest;
 import android.animation.Animator;
@@ -56,7 +58,6 @@ import android.util.Property;
 import android.util.TypedValue;
 import android.view.ActionMode;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MotionEvent;
@@ -2671,6 +2672,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         buttonsRecyclerViewWrapper.addView(buttonsRecyclerView, LayoutHelper.createFrameMatchParent());
         containerView.addView(buttonsRecyclerViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 70, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         buttonsRecyclerView.setOnItemClickListener((view, position) -> {
+            HapticEngine.play(HapticTier.SOFT_TAP);
             BaseFragment lastFragment = baseFragment;
             if (lastFragment == null) {
                 lastFragment = LaunchActivity.getLastFragment();
@@ -3507,7 +3509,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         writeButton.setOnClickListener(v -> {
             onWriteButtonPressed();
         });
-        writeButton.setOnLongClickListener(view -> {
+        HapticEngine.setOnLongClickListener(writeButton, view -> {
             if ((dialogId == 0 && !(baseFragment instanceof ChatActivity)) || currentLimit - codepointCount < 0 || animatorEphemeralMessageVisibility.getValue()) {
                 return false;
             }
@@ -3547,9 +3549,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 if (currentLimit - codepointCount < 0) {
                     AndroidUtilities.shakeView(captionLimitView);
                     AndroidUtilities.shakeView(topCaptionLimitView);
-                    try {
-                        writeButton.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                    } catch (Exception ignored) {}
+                    HapticEngine.play(HapticTier.SOFT_REJECT);
                     if (!MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && MessagesController.getInstance(currentAccount).captionLengthLimitPremium > codepointCount) {
                         showCaptionLimitBulletin(parentFragment);
                     }
@@ -3970,9 +3970,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
             messageSendPreview.show();
 
-            try {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignored) {}
+            HapticEngine.play(HapticTier.SOFT_TAP);
 
             return true;
         });
@@ -4182,9 +4180,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         if (currentLimit - codepointCount < 0) {
             AndroidUtilities.shakeView(captionLimitView);
             AndroidUtilities.shakeView(topCaptionLimitView);
-            try {
-                writeButton.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-            } catch (Exception ignored) {}
+            HapticEngine.play(HapticTier.SOFT_REJECT);
 
             if (!MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && MessagesController.getInstance(currentAccount).captionLengthLimitPremium > codepointCount) {
                 showCaptionLimitBulletin(baseFragment);

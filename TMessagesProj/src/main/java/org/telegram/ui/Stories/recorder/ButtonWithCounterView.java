@@ -24,6 +24,8 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -670,5 +672,11 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable {
             getParent().requestDisallowInterceptTouchEvent(true);
         }
         return super.onInterceptTouchEvent(ev);
+    }
+
+    @Override
+    public boolean performClick() {
+        HapticEngine.play(HapticTier.SOFT_TAP);
+        return super.performClick();
     }
 }

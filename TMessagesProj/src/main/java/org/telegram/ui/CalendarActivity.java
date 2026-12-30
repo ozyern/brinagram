@@ -18,7 +18,6 @@ import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,6 +31,8 @@ import androidx.core.view.GestureDetectorCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DownloadController;
 import org.telegram.messenger.FileLoader;
@@ -733,7 +734,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
             setWillNotDraw(false);
             titleView = new SimpleTextView(context);
             if (calendarType == TYPE_CHAT_ACTIVITY && canClearHistory) {
-                titleView.setOnLongClickListener(view -> {
+                HapticEngine.setOnLongClickListener(titleView, view -> {
                     if (messagesByDays == null) {
                         return false;
                     }
@@ -907,9 +908,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
                     PeriodDay periodDay = getDayAtCoord(e.getX(), e.getY());
 
                     if (periodDay != null) {
-                        try {
-                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                        } catch (Exception ignored) {}
+                        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
 
                         Bundle bundle = new Bundle();
                         if (dialogId > 0) {

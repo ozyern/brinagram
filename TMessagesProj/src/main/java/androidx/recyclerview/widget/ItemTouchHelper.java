@@ -24,7 +24,6 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.util.Log;
 import android.view.GestureDetector;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
@@ -693,7 +692,7 @@ public class ItemTouchHelper extends RecyclerView.ItemDecoration
 
             if (actionState == ACTION_STATE_DRAG) {
                 try {
-                    mSelected.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                    org.telegram.messenger.HapticEngine.play(org.telegram.messenger.HapticTier.THRESHOLD_SNAP);
                 } catch (Exception ignore) {}
             }
         }

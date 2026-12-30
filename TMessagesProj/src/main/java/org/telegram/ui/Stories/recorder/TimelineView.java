@@ -29,13 +29,14 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
@@ -360,9 +361,7 @@ public class TimelineView extends View {
                     .show();
                 itemOptions.setBlurBackground(blurManager, -previewContainer.getX(), -previewContainer.getY());
 
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception e) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             } else if (pressType == 1 && hasRound) {
                 SliderView slider =
                     new SliderView(getContext(), SliderView.TYPE_VOLUME)
@@ -390,9 +389,7 @@ public class TimelineView extends View {
                     .show();
                 itemOptions.setBlurBackground(blurManager, -previewContainer.getX(), -previewContainer.getY());
 
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception e) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             } else if (pressType == 0 && videoTrack != null) {
                 SliderView slider =
                     new SliderView(getContext(), SliderView.TYPE_VOLUME)
@@ -411,9 +408,7 @@ public class TimelineView extends View {
                     .translate(dp(18), videoBounds.top)
                     .show();
                 itemOptions.setBlurBackground(blurManager, -previewContainer.getX(), -previewContainer.getY());
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception e) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             } else if (pressType == 3 && pressCollageIndex >= 0 && pressCollageIndex < collageTracks.size()) {
                 final Track track = collageTracks.get(pressCollageIndex);
                 SliderView slider =
@@ -433,9 +428,7 @@ public class TimelineView extends View {
                         .translate(dp(18), track.bounds.top)
                         .show();
                 itemOptions.setBlurBackground(blurManager, -previewContainer.getX(), -previewContainer.getY());
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception e) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             }
         };
     }

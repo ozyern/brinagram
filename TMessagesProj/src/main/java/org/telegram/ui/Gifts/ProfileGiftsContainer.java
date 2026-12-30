@@ -29,7 +29,6 @@ import android.text.TextWatcher;
 import android.util.Pair;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -50,6 +49,8 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BirthdayController;
 import org.telegram.messenger.ChatObject;
@@ -1251,9 +1252,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                                 } else {
                                     bulletinFactory.createSimpleBulletin(R.raw.forward, AndroidUtilities.replaceTags(LocaleController.formatPluralString("GiftCollectionSharedToManyChats", dids.size(), dids.size()))).hideAfterBottomSheet(false).show();
                                 }
-                                try {
-                                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                                } catch (Exception ignored) {}
+                                HapticEngine.play(HapticTier.SOFT_TAP);
                             }
                         }
                     }
@@ -2047,9 +2046,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     ignoreTextChange = true;
                     s.delete(MAX_LENGTH, s.length());
                     AndroidUtilities.shakeView(editText);
-                    try {
-                        editText.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                    } catch (Exception ignore) {}
+                    HapticEngine.play(HapticTier.SOFT_REJECT);
                     ignoreTextChange = false;
                 }
             }
@@ -2153,7 +2150,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
             list.toggleTypeIncludeFlag(flag);
             update.run();
         });
-        view.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(view, v -> {
             list.forceTypeIncludeFlag(flag, true);
             update.run();
             return true;

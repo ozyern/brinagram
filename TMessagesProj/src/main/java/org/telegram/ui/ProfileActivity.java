@@ -21,6 +21,8 @@ import static org.telegram.ui.Stars.StarGiftSheet.replaceUnderstood;
 import static org.telegram.ui.Stars.StarsIntroActivity.formatStarsAmountShort;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.BrinaConfig;
 import android.Manifest;
 import android.animation.Animator;
@@ -84,7 +86,6 @@ import android.util.SparseIntArray;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
@@ -2592,7 +2593,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             actionBar.setBackButtonDrawable(new BackDrawable(false));
             actionBar.getBackButton().setTranslationX(dp(2));
             ImageView backButton = actionBar.getBackButton();
-            backButton.setOnLongClickListener(e -> {
+            HapticEngine.setOnLongClickListener(backButton, e -> {
                 ActionBarPopupWindow menu = BackButtonMenu.show(this, backButton, getDialogId(), getTopicId(), resourcesProvider);
                 if (menu != null) {
                     menu.setOnDismissListener(() -> dimBehindView(false));
@@ -5518,7 +5519,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             openAvatar();
         });
         avatarImage.setHasStories(needInsetForStories());
-        avatarImage.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(avatarImage, v -> {
             if (avatarBig != null || isTopic) {
                 return false;
             }
@@ -8707,10 +8708,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         avatarsViewPager.setAlpha(0f);
                         avatarsViewPager.setVisibility(View.VISIBLE);
 
-                        try {
-                            avatarContainer.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                        } catch (Exception ignore) {
-                        }
+                        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                     }
                     ViewGroup.LayoutParams params = avatarsViewPager.getLayoutParams();
                     int oldHeight = params.height;
@@ -8791,10 +8789,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         avatarsViewPager.setAlpha(0f);
                         expandAnimator.start();
                         ignoreScrollOnFullExpand = false;
-                        try {
-                            avatarContainer.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                        } catch (Exception ignore) {
-                        }
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                     }
 
                     avatarContainer.setScaleX(avatarScale);

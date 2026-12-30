@@ -62,7 +62,6 @@ import android.text.style.ImageSpan;
 import android.text.style.URLSpan;
 import android.util.Pair;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
@@ -87,6 +86,8 @@ import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ApplicationLoader;
@@ -2768,7 +2769,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             setCurrentFlashMode(next);
             setCameraFlashModeIcon(next, true);
         });
-        flashButton.setOnLongClickListener(e -> {
+        HapticEngine.setOnLongClickListener(flashButton, e -> {
             if (cameraView == null || !cameraView.isFrontface()) {
                 return false;
             }
@@ -3886,9 +3887,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                 }
                 takingPhoto = CameraController.getInstance().takePicture(outputFile, true, cameraView.getCameraSessionObject(), (orientation) -> {
                     if (useDisplayFlashlight()) {
-                        try {
-                            windowView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                        } catch (Exception ignore) {}
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                     }
                     takingPhoto = false;
                     if (qrScanner != null) {

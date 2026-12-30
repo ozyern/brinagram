@@ -15,6 +15,8 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.MemoryTrimmer;
 import org.telegram.ui.Components.blur3.capture.IBlur3Hash;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
@@ -24,7 +26,6 @@ import org.telegram.messenger.BrinaConfig;
 import org.telegram.ui.Components.chat.ReturnPillView;
 import org.telegram.ui.Components.chat.FormattingStripView;
 import org.telegram.ui.Components.SelectionMenu;
-import org.telegram.ui.Components.Haptics;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -70,7 +71,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.os.Vibrator;
 import android.provider.ContactsContract;
 import android.provider.MediaStore;
 import android.telephony.TelephonyManager;
@@ -93,7 +93,6 @@ import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MotionEvent;
@@ -5120,7 +5119,7 @@ public class ChatActivity extends BaseFragment implements
                     } else if (startedTrackingSlidingView) {
                         if (Math.abs(dx) >= AndroidUtilities.dp(50)) {
                             if (!wasTrackingVibrate) {
-                                Haptics.snap(this);
+                                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                                 wasTrackingVibrate = true;
                             }
                         } else {
@@ -7222,7 +7221,7 @@ public class ChatActivity extends BaseFragment implements
             if (floatingDateView.getAlpha() == 0 || actionBar.isActionModeShowed() || isReport() || getParentActivity() == null) {
                 return;
             }
-            Haptics.tick(view);
+            HapticEngine.play(HapticTier.SOFT_TAP);
             showDialog(AlertsCreator.createCalendarPickerDialog(getParentActivity(), 1375315200000L, floatingDateView.getCustomDate(), this::jumpToDate, themeDelegate).create());
         });
 
@@ -8336,7 +8335,7 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
         });
-        replyLayout.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(replyLayout, v -> {
             if (fieldPanelShown == 1 && editingMessageObject != null) {
                 scrollToMessageId(editingMessageObject.getId(), 0, true, 0, true, 0);
                 return true;
@@ -11674,7 +11673,7 @@ public class ChatActivity extends BaseFragment implements
             float startY;
 
             {
-                setOnLongClickListener(v -> {
+                HapticEngine.setOnLongClickListener(this, v -> {
                     if (AndroidUtilities.isTablet() || (isThreadChat() && !UserObject.isBot(currentUser))) {
                         return false;
                     }
@@ -13552,7 +13551,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         try {
-            fragmentView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+            HapticEngine.play(HapticTier.SOFT_TAP);
         } catch (Exception e) {
             FileLog.e(e);
         }
@@ -19704,10 +19703,7 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 if (selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= 100) {
                     AndroidUtilities.shakeView(selectedMessagesCountTextView);
-                    Vibrator vibrator = (Vibrator) ApplicationLoader.applicationContext.getSystemService(Context.VIBRATOR_SERVICE);
-                    if (vibrator != null) {
-                        vibrator.vibrate(200);
-                    }
+                    HapticEngine.play(HapticTier.SOFT_REJECT);
                     return;
                 }
                 selectedMessagesIds[index].put(messageObject.getId(), messageObject);
@@ -23715,10 +23711,7 @@ public class ChatActivity extends BaseFragment implements
                             }
                         }
                         if (hasChosen) {
-                            try {
-                                pollView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                            } catch (Exception ignored) {
-                            }
+                            HapticEngine.play(HapticTier.SOFT_TAP);
                             if (isQuizWin) {
                                 fireworksOverlay.start();
                             } else {
@@ -29051,7 +29044,7 @@ public class ChatActivity extends BaseFragment implements
                         }
                         chatActivityEnterView.didPressedBotButton(botButton, buttonMessage, buttonMessage);
                     });
-                    buttonTextView.setOnLongClickListener(e -> {
+                    HapticEngine.setOnLongClickListener(buttonTextView, e -> {
                         final TL_keyboard.TL_inlineButtonTypeUrl buttonTypeUrl = TLKeyboardHelper.getType(botButton, TL_keyboard.TL_inlineButtonTypeUrl.class);
                         if (getParentActivity() == null || bottomChannelButtonsLayout.getVisibility() == View.VISIBLE &&
                                 buttonTypeUrl == null &&
@@ -29065,9 +29058,7 @@ public class ChatActivity extends BaseFragment implements
                         }
                         if (buttonTypeUrl != null) {
                             openClickableLink(null, buttonTypeUrl.url, true, null, buttonMessage, false);
-                            try {
-                                buttonTextView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                            } catch (Exception ignore) {}
+                            HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                             return true;
                         }
                         return false;
@@ -29836,7 +29827,7 @@ public class ChatActivity extends BaseFragment implements
                                     logSponsoredClicked(botSponsoredMessage, false, true);
                                     Browser.openUrl(getContext(), Uri.parse(botSponsoredMessage.sponsoredUrl), true, false, false, null, null, false, MessagesController.getInstance(currentAccount).sponsoredLinksInappAllow, false);
                                 });
-                                textView.setOnLongClickListener(e -> {
+                                HapticEngine.setOnLongClickListener(textView, e -> {
                                     if (botSponsoredMessage == null) return false;
                                     if (AndroidUtilities.addToClipboard(botSponsoredMessage.sponsoredUrl)) {
                                         BulletinFactory.of(Bulletin.BulletinWindow.make(getContext()), resourceProvider).createCopyLinkBulletin().show();
@@ -32338,7 +32329,7 @@ public class ChatActivity extends BaseFragment implements
                                 logSponsoredClicked(selectedObject, false, false);
                                 Browser.openUrl(getContext(), Uri.parse(selectedObject.sponsoredUrl), true, false, false, null, null, false, getMessagesController().sponsoredLinksInappAllow, false);
                             });
-                            textView.setOnLongClickListener(e -> {
+                            HapticEngine.setOnLongClickListener(textView, e -> {
                                 if (selectedObject == null) {
                                     return false;
                                 }
@@ -33459,7 +33450,7 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         if (fragmentView != null) {
-            Haptics.tick(fragmentView);
+            HapticEngine.play(HapticTier.SOFT_TAP);
         }
         if (visibleReaction != null && visibleReaction.isStar) {
             closeMenu();
@@ -33468,9 +33459,7 @@ public class ChatActivity extends BaseFragment implements
             }
             if (bigEmoji) {
                 if (cell != null) {
-                    try {
-                        cell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    } catch (Exception ignored) {}
+                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 }
                 ArrayList<TLRPC.MessageReactor> reactors = null;
                 if (primaryMessage != null && primaryMessage.messageOwner != null && primaryMessage.messageOwner.reactions != null) {
@@ -33489,7 +33478,7 @@ public class ChatActivity extends BaseFragment implements
                 sheet.show();
                 return;
             }
-            Haptics.snap(fragmentView);
+            HapticEngine.play(HapticTier.SOFT_TAP);
             final long chatId = -StarsController.MessageId.from(primaryMessage).did;
             final TLRPC.ChatFull chatFull = getMessagesController().getChatFull(chatId);
             if (chatFull != null && !chatFull.paid_reactions_available) {
@@ -34554,9 +34543,7 @@ public class ChatActivity extends BaseFragment implements
                     bulletin.show();
                     View view = bulletin.getLayout();
                     view.postDelayed(() -> {
-                        try {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                        } catch (Exception ignored) {}
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                     }, 550);
                 });
                 builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
@@ -40830,18 +40817,14 @@ public class ChatActivity extends BaseFragment implements
                     new PremiumFeatureBottomSheet(ChatActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_VOICE_TO_TEXT, true).show();
                     getMessagesController().pressTranscribeButton();
                 });
-                try {
-                    topUndoView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.SOFT_TAP);
             } else if (type == 1) {
                 String until = LocaleController.formatDateTime(getMessagesController().transcribeAudioTrialCooldownUntil, true);
                 CharSequence text = getMessagesController().transcribeAudioTrialCooldownUntil > 0 ?
                     AndroidUtilities.replaceTags(LocaleController.formatPluralString("TranscriptionTrialLeftUntil", TranscribeButton.getTranscribeTrialCount(currentAccount), until)) :
                     AndroidUtilities.replaceTags(LocaleController.formatPluralString("TranscriptionTrialLeft", TranscribeButton.getTranscribeTrialCount(currentAccount)));
                 BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.transcribe, text, 6).show(true);
-                try {
-                    fragmentView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignored) {}
+                HapticEngine.play(HapticTier.SOFT_TAP);
             } else if (type == 2 || type == 3) {
                 String until = LocaleController.formatDateTime(getMessagesController().transcribeAudioTrialCooldownUntil, true);
                 BulletinFactory.of(ChatActivity.this).createSimpleBulletin(
@@ -40891,9 +40874,7 @@ public class ChatActivity extends BaseFragment implements
             }
             if (buttonTypeUrl != null) {
                 openClickableLink(null, buttonTypeUrl.url, true, cell, cell.getMessageObject(), false);
-                try {
-                    cell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception ignore) {}
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             }
         }
 
@@ -46009,7 +45990,7 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         if (longpress && reaction.reaction instanceof TLRPC.TL_reactionPaid) {
-            cell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             ArrayList<TLRPC.MessageReactor> reactors = null;
             if (messageObject.messageOwner != null && messageObject.messageOwner.reactions != null) {
                 reactors = messageObject.messageOwner.reactions.top_reactors;
@@ -46022,7 +46003,7 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         if (longpress || messageObject.areTags() && (isInsideContainer || searchingReaction != null && searchingReaction.isSame(reaction.reaction))) {
-            cell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            HapticEngine.play(HapticTier.THRESHOLD_SNAP);
             FrameLayout scrimPopupContainerLayout = new FrameLayout(getParentActivity()) {
                 @Override
                 public boolean dispatchKeyEvent(KeyEvent event) {
@@ -47730,9 +47711,7 @@ public class ChatActivity extends BaseFragment implements
                 chatActivityEnterView.getEditField().setAllowDrawCursor(true);
             }
         });
-        try {
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignored) {}
+        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
         return true;
     }
 
@@ -47920,9 +47899,7 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         fireworksOverlay.start();
-        try {
-            fireworksOverlay.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignored) {};
+        HapticEngine.play(HapticTier.SOFT_TAP);
     }
 
     private float getTopicTabsSideSize(TopicsTabsView.Position position) {

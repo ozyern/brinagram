@@ -14,11 +14,12 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.EditTextCaption;
-import org.telegram.ui.Components.Haptics;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.TextStyleSpan;
@@ -80,7 +81,7 @@ public class FormattingStripView extends FrameLayout {
         button.setOnClickListener(v -> {
             final EditTextCaption edit = field.run();
             if (edit != null && selectWord(edit)) {
-                Haptics.tick(v);
+                HapticEngine.play(HapticTier.MICRO_TICK);
                 action.run(edit);
             }
         });

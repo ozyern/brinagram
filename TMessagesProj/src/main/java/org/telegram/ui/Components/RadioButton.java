@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.ObjectAnimator;
 import android.content.Context;
@@ -145,6 +147,9 @@ public class RadioButton extends View {
         isChecked = checked;
 
         if (attachedToWindow && animated) {
+            if (checked) {
+                HapticEngine.play(HapticTier.TOGGLE_FLIP);
+            }
             animateToCheckedState(checked);
         } else {
             cancelCheckAnimator();

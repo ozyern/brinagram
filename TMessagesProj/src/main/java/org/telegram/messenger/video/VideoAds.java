@@ -33,6 +33,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.aspectj.lang.annotation.AdviceName;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
@@ -452,7 +453,7 @@ public static VideoAds make(
                         logSponsoredClicked(ad);
                         Browser.openUrl(context, Uri.parse(ad.url), true, false, false, null, null, false, MessagesController.getInstance(currentAccount).sponsoredLinksInappAllow, false);
                     });
-                    textView.setOnLongClickListener(e -> {
+                    HapticEngine.setOnLongClickListener(textView, e -> {
                         AndroidUtilities.addToClipboard(ad.url);
                         return true;
                     });

@@ -37,7 +37,6 @@ import android.text.method.PasswordTransformationMethod;
 import android.util.TypedValue;
 import android.view.ActionMode;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -61,6 +60,8 @@ import androidx.dynamicanimation.animation.FloatValueHolder;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -195,7 +196,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 return;
             }
             try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                HapticEngine.play(HapticTier.SOFT_TAP);
             } catch (Exception e) {
                 FileLog.e(e);
             }
@@ -318,7 +319,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 return false;
             }
             try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                HapticEngine.play(HapticTier.SOFT_TAP);
             } catch (Exception e) {
                 FileLog.e(e);
             }
@@ -839,7 +840,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 frameLayout.setForeground(Theme.createSimpleSelectorRoundRectDrawable(dp(30), 0, 0x26ffffff));
                 frameLayout.setImage(R.drawable.brina_pin_delete);
                 frameLayout.setAlpha(0f);
-                frameLayout.setOnLongClickListener(v -> {
+                HapticEngine.setOnLongClickListener(frameLayout, v -> {
                     passwordEditText.setText("");
                     passwordEditText2.eraseAllCharacters(true);
                     if (backgroundDrawable instanceof MotionBackgroundDrawable) {
@@ -1598,9 +1599,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                     imageView.playAnimation();
                     showPin(true);
                     AndroidUtilities.runOnUIThread(() -> {
-                        try {
-                            imageView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                        } catch (Exception ignore) {}
+                        HapticEngine.play(HapticTier.SOFT_TAP);
                     }, 350);
                     AnimatorSet animatorSet = showAnimator = new AnimatorSet();
                     ArrayList<Animator> animators = new ArrayList<>();

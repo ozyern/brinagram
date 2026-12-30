@@ -15,6 +15,8 @@ import androidx.dynamicanimation.animation.FloatPropertyCompat;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.ui.ActionBar.Theme;
 
 public class GlassButtonView extends ImageView {
@@ -127,5 +129,11 @@ public class GlassButtonView extends ImageView {
         }
         super.onDraw(canvas);
         canvas.restore();
+    }
+
+    @Override
+    public boolean performClick() {
+        HapticEngine.play(HapticTier.SOFT_TAP);
+        return super.performClick();
     }
 }

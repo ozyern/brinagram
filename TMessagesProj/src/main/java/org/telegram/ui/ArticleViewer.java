@@ -17,6 +17,8 @@ import static org.telegram.messenger.MessageObject.POSITION_FLAG_LEFT;
 import static org.telegram.messenger.MessageObject.POSITION_FLAG_RIGHT;
 import static org.telegram.messenger.MessageObject.POSITION_FLAG_TOP;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -68,7 +70,6 @@ import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.DisplayCutout;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.SoundEffectConstants;
@@ -1433,9 +1434,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             if (checkingForLongPress && windowView != null) {
                 checkingForLongPress = false;
                 if (pressedLink != null) {
-                    try {
-                        windowView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                    } catch (Exception ignored) {}
+                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                     showCopyPopup(pressedLink.getSpan().getUrl());
                     pressedLink = null;
                     pressedLinkOwnerLayout = null;
@@ -1449,14 +1448,10 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                         textSelectionHelper.trySelect(pressedLinkOwnerView);
                     }
                     if (textSelectionHelper.isInSelectionMode()) {
-                        try {
-                            windowView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                        } catch (Exception ignored) {}
+                        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                     }
                 } else if (pressedLinkOwnerLayout != null && pressedLinkOwnerView != null) {
-                    try {
-                        windowView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                    } catch (Exception ignored) {}
+                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
 
                     int[] location = new int[2];
                     pressedLinkOwnerView.getLocationInWindow(location);
@@ -4527,7 +4522,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 close(true, true);
             }
         });
-        actionBar.backButton.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(actionBar.backButton, v -> {
             if (pages[0] == null) return false;
 
             final float wasRotation = actionBar.backButtonDrawable.getRotation();
@@ -9550,9 +9545,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                         p.requestDisallowInterceptTouchEvent(true);
                         p = p.getParent();
                     }
-                    try {
-                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                    } catch (Exception ignored) {}
+                    HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 }
             }
         };

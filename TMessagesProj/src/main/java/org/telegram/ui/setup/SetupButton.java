@@ -15,6 +15,8 @@ import android.widget.Button;
 
 import androidx.annotation.NonNull;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.ui.Components.glass.TouchGlow;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -166,5 +168,11 @@ public class SetupButton extends View {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         touch.release();
+    }
+
+    @Override
+    public boolean performClick() {
+        HapticEngine.play(HapticTier.SOFT_TAP);
+        return super.performClick();
     }
 }

@@ -42,6 +42,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.ChatObject;
@@ -484,7 +485,7 @@ public class ItemOptions {
             if (dismissWithButtons) dismiss();
         });
         if (onLongClickRunnable != null) {
-            subItem.setOnLongClickListener(view1 -> {
+            HapticEngine.setOnLongClickListener(subItem, view1 -> {
                 if (onLongClickRunnable != null) {
                     onLongClickRunnable.run();
                 }
@@ -569,7 +570,7 @@ public class ItemOptions {
             }
             if (dismissWithButtons) dismiss();
         });
-        subItem.setOnLongClickListener(view1 -> {
+        HapticEngine.setOnLongClickListener(subItem, view1 -> {
             if (onLongClickRunnable != null) {
                 onLongClickRunnable.run();
             }

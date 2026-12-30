@@ -39,6 +39,7 @@ import android.widget.Toast;
 
 import androidx.core.widget.NestedScrollView;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ContactsController;
@@ -548,7 +549,7 @@ public class PhonebookShareAlert extends BottomSheet {
                         cell.setChecked(item.checked);
                     }
                 });
-                view.setOnLongClickListener(v -> {
+                HapticEngine.setOnLongClickListener(view, v -> {
                     final AndroidUtilities.VcardItem item;
                     if (position >= phoneStartRow && position < phoneEndRow) {
                         item = phones.get(position - phoneStartRow);

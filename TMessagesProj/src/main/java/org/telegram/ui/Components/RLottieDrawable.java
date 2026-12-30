@@ -10,7 +10,6 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.readRes;
 
-import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -25,7 +24,6 @@ import android.graphics.drawable.Animatable;
 import android.graphics.drawable.BitmapDrawable;
 import android.text.TextUtils;
 import android.util.JsonReader;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 
 import androidx.annotation.AnyThread;
@@ -34,6 +32,8 @@ import androidx.annotation.RawRes;
 import androidx.annotation.UiThread;
 import androidx.annotation.WorkerThread;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.DispatchQueue;
@@ -44,8 +44,6 @@ import org.telegram.messenger.ResLottieMeta;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.utils.BitmapsCache;
 import org.telegram.messenger.utils.Choreographer60FpsContent;
-import org.telegram.ui.BubbleActivity;
-import org.telegram.ui.LaunchActivity;
 
 import java.io.File;
 import java.io.FileReader;
@@ -1202,11 +1200,7 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
         if (vibrationPattern != null && allowVibration) {
             Integer force = vibrationPattern.get(currentFrame - 1);
             if (force != null) {
-                try {
-                    Activity activity = LaunchActivity.instance;
-                    if (activity == null) activity = BubbleActivity.instance;
-                    activity.getWindow().getDecorView().performHapticFeedback(force == 1 ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignored) {}
+                HapticEngine.play(force == 1 ? HapticTier.THRESHOLD_SNAP : HapticTier.SOFT_TAP);
             }
         }
     }

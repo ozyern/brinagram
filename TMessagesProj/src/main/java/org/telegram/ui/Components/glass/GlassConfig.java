@@ -1,5 +1,8 @@
 package org.telegram.ui.Components.glass;
 
+import java.util.Map;
+import java.util.LinkedHashMap;
+import org.telegram.messenger.SettingsBackup;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
@@ -129,6 +132,42 @@ public final class GlassConfig {
             .putBoolean("refraction", refraction)
             .putBoolean("glare", glare)
             .apply();
+    }
+
+    public static Map<String, Object> snapshot() {
+        final Map<String, Object> values = new LinkedHashMap<>();
+        values.put("intensity", intensity);
+        values.put("vibrancy", vibrancy);
+        values.put("blurRadius", blurRadius);
+        values.put("menuResolution", menuResolution);
+        values.put("lensHeight", lensHeight);
+        values.put("lensAmount", lensAmount);
+        values.put("chromaticAberration", chromaticAberration);
+        values.put("depthEffect", depthEffect);
+        values.put("style", style);
+        values.put("surfaceTint", surfaceTint);
+        values.put("surfaceOpacity", surfaceOpacity);
+        values.put("puckColor", puckColor);
+        values.put("puckOpacity", puckOpacity);
+        values.put("highlightColor", highlightColor);
+        values.put("highlightOpacity", highlightOpacity);
+        values.put("adaptiveContrast", adaptiveContrast);
+        values.put("textColor", textColor);
+        values.put("dockEnabled", dockEnabled);
+        values.put("menusEnabled", menusEnabled);
+        values.put("dialogsEnabled", dialogsEnabled);
+        values.put("barsEnabled", barsEnabled);
+        values.put("reducedTransparency", reducedTransparency);
+        values.put("highContrast", highContrast);
+        values.put("refraction", refraction);
+        values.put("glare", glare);
+        return values;
+    }
+
+    public static void restore(Map<String, ?> source) {
+        SettingsBackup.restore(source, snapshot(), prefs().edit());
+        load();
+        version++;
     }
 
     public static boolean enabled() {

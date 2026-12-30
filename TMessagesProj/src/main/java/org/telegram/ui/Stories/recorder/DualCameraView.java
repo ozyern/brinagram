@@ -11,13 +11,14 @@ import android.hardware.camera2.CameraAccessException;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.Log;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 
 import com.google.common.primitives.Floats;
 import com.google.zxing.common.detector.MathUtils;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
@@ -239,9 +240,7 @@ public class DualCameraView extends CameraView {
                 AndroidUtilities.runOnUIThread(longpressRunnable = () -> {
                     if (tapTime > 0) {
                         this.dualToggleShape();
-                        try {
-                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                        } catch (Exception ignored) {}
+                        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                     }
                 }, ViewConfiguration.getLongPressTimeout());
                 return true;

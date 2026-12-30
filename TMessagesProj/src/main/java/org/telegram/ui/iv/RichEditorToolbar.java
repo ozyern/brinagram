@@ -17,6 +17,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.Theme;
@@ -414,7 +415,7 @@ public class RichEditorToolbar extends FrameLayout {
         bottomPanel.addView(sendButton, LayoutHelper.createLinear(44, 44, 0, Gravity.RIGHT, 8, 0, 0, 0));
         sendButton.setContentDescription("Send");
         sendButton.setOnClickListener(v -> delegate.onSend());
-        sendButton.setOnLongClickListener(v -> delegate.onSendLongClick(v));
+        HapticEngine.setOnLongClickListener(sendButton, v -> delegate.onSendLongClick(v));
 
         updatePanel(PANEL_TOOLBAR, false);
     }

@@ -23,7 +23,6 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Layout;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
@@ -39,6 +38,8 @@ import androidx.annotation.StringRes;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.R;
@@ -577,7 +578,7 @@ public class ProfileActionsView extends View {
                     downTime = System.currentTimeMillis();
                     hit.bounce.setPressed(true);
 //                    try {
-//                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+//                        HapticEngine.play(HapticTier.SOFT_TAP);
 //                    } catch (Exception ignore) {}
                     break;
                 }
@@ -594,10 +595,7 @@ public class ProfileActionsView extends View {
                 hit.bounce.setPressed(false);
                 if (eventAction == MotionEvent.ACTION_UP && hit.rect.contains(x, y)) {
                     if (System.currentTimeMillis() - downTime > 250) {
-                        try {
-                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                        } catch (Exception ignore) {
-                        }
+                        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                     }
                     if (hit.supportsLoading && !hit.isLoading) {
                         hit.isLoading = true;

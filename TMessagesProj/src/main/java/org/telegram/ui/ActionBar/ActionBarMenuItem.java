@@ -10,7 +10,8 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
-import android.view.HapticFeedbackConstants;
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.glass.GlassCircleDrawable;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -366,7 +367,7 @@ public class ActionBarMenuItem extends FrameLayout {
                 if (selectedMenuView != previousRow) {
                     popupLayout.invalidate();
                     if (selectedMenuView != null) {
-                        performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE);
+                        HapticEngine.play(HapticTier.MICRO_TICK);
                     }
                 }
             }

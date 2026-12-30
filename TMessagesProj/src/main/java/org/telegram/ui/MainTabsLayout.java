@@ -4,12 +4,13 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.glass.ActiveTabFill;
 import org.telegram.ui.Components.glass.GlassFrame;
 import org.telegram.ui.Components.glass.SoftShadow;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import org.telegram.messenger.Utilities;
-import org.telegram.ui.Components.Haptics;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
@@ -520,6 +521,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 } else if (!cancelled && (int) ((x - getPaddingLeft()) / tabWidth) == downIndex) {
                     final GlassTabView tab = shown.get(downIndex);
                     tab.bounce();
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                     if (isSecondTap(downIndex, e.getEventTime())) {
                         return true;
                     }
@@ -536,7 +538,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     }
 
     private void tick() {
-        Haptics.tick(this);
+        HapticEngine.play(HapticTier.MICRO_TICK);
     }
 
     @Override

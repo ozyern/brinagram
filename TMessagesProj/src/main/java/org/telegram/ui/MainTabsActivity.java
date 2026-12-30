@@ -5,11 +5,12 @@ import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_ACCOUNTS;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.glass.BlackGroupedResources;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import org.telegram.ui.Brinagram.motion.ElasticTouchController;
 import org.telegram.ui.Components.FragmentFloatingButton;
-import org.telegram.ui.Components.Haptics;
 import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
 import android.content.Context;
@@ -467,7 +468,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         composeButton.setImageResource(R.drawable.brina_compose_plus);
         composeButton.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
         composeButton.setOnClickListener(v -> openCompose(false));
-        composeButton.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(composeButton, v -> {
             openCompose(true);
             return true;
         });
@@ -689,7 +690,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private void setLongPress(int index, View.OnLongClickListener standard) {
-        tabs[index].setOnLongClickListener(v -> runDockGesture(index, false) || standard != null && standard.onLongClick(v));
+        HapticEngine.setOnLongClickListener(tabs[index], v -> runDockGesture(index, false) || standard != null && standard.onLongClick(v));
     }
 
     private boolean runDockGesture(int index, boolean doubleTap) {
@@ -700,7 +701,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (dialogsActivity == null) {
             prepareDialogsActivity(null);
         }
-        Haptics.lift(tabs[index]);
+        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
         DockGestures.run(action, this, dialogsActivity);
         return true;
     }

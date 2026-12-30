@@ -70,6 +70,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.media3.common.C;
 import com.google.android.gms.cast.framework.CastContext;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
@@ -745,7 +746,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
             checkSpeedHint();
         });
-        playbackSpeedButton.setOnLongClickListener(view -> {
+        HapticEngine.setOnLongClickListener(playbackSpeedButton, view -> {
             final float speed = MediaController.getInstance().getPlaybackSpeed(true);
             speedSlider.setSpeed(speed, false);
             speedSlider.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider));

@@ -1,6 +1,5 @@
 package org.telegram.ui.Components;
 
-import static androidx.core.view.ViewCompat.performHapticFeedback;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
@@ -31,7 +30,6 @@ import android.text.TextWatcher;
 import android.text.style.ReplacementSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.FrameLayout;
@@ -49,6 +47,8 @@ import androidx.core.math.MathUtils;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AiTonesController;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.utils.code.highlight.CodeHighlighting;
@@ -240,9 +240,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                                     } else {
                                         bulletinFactory.createSimpleBulletin(R.raw.forward, AndroidUtilities.replaceTags(LocaleController.formatPluralString("AIEditorStyleSharedToManyChats", dids.size(), dids.size()))).hideAfterBottomSheet(false).show();
                                     }
-                                    try {
-                                        bulletinContainer.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                                    } catch (Exception ignored) {}
+                                    HapticEngine.play(HapticTier.SOFT_TAP);
                                 }
                             }
                         }.show();
@@ -307,7 +305,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             runSend(0, 0, true);
             dismiss();
         });
-        sendButton.setOnLongClickListener(v -> {
+        HapticEngine.setOnLongClickListener(sendButton, v -> {
             if (editing) return false;
             if (!hasSendResult()) return false;
             final boolean self = dialogId == UserConfig.getInstance(currentAccount).getClientUserId();
@@ -1670,7 +1668,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                 tab.set(null, tone.title, tone.emoji_id);
             }
             tab.setOnClickListener(v -> onClick.run(tone));
-            tab.setOnLongClickListener(v -> {
+            HapticEngine.setOnLongClickListener(tab, v -> {
                 if (onLongClick != null)
                     return onLongClick.run(tab);
                 return false;

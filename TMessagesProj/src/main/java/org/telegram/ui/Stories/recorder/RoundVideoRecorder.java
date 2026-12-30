@@ -10,11 +10,12 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ViewAnimator;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
@@ -96,9 +97,7 @@ public class RoundVideoRecorder extends FrameLayout {
                 recordingStarted = System.currentTimeMillis();
                 invalidate();
 
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                } catch (Exception ignore) {}
+                HapticEngine.play(HapticTier.SOFT_TAP);
 
                 AndroidUtilities.runOnUIThread(stopRunnable, MAX_DURATION);
             }, cameraView, true);

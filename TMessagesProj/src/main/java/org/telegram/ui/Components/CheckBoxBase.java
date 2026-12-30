@@ -3,6 +3,8 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -387,6 +389,7 @@ public class CheckBoxBase {
         isChecked = checked;
 
         if (attachedToWindow && animated) {
+            HapticEngine.play(HapticTier.TOGGLE_FLIP);
             animateToCheckedState(checked);
         } else {
             cancelCheckAnimator();

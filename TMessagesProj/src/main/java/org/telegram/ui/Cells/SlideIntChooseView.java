@@ -17,7 +17,6 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
 

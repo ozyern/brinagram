@@ -31,7 +31,6 @@ import android.text.Spanned;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -48,6 +47,8 @@ import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
 import androidx.core.view.WindowInsetsCompat;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
@@ -1000,7 +1001,7 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
         bottomPanel.addView(sendButton, LayoutHelper.createLinear(44, 44, 0, Gravity.RIGHT, 8, 0, 0, 0));
         sendButton.setContentDescription(getString(R.string.Send));
         sendButton.setOnClickListener(v -> sendMessage());
-        sendButton.setOnLongClickListener(this::onSendLongClick);
+        HapticEngine.setOnLongClickListener(sendButton, this::onSendLongClick);
         updateSendButtonLock();
 
         container.setPadding(0, AndroidUtilities.statusBarHeight, 0, 0);
@@ -2157,9 +2158,7 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
 
         messageSendPreview.show();
 
-        try {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignore) {}
+        HapticEngine.play(HapticTier.SOFT_TAP);
 
         return true;
     }

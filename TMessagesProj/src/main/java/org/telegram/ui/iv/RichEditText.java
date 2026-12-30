@@ -21,6 +21,8 @@ import android.view.ViewConfiguration;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.tgnet.tl.TL_iv;
@@ -166,7 +168,7 @@ public class RichEditText extends EditTextCaption {
             setCustomInsertionActionModeCallback(insertionCallback);
         }
 
-        setOnLongClickListener(v -> length() != 0);
+        HapticEngine.setOnLongClickListener(this, v -> length() != 0);
         updateLongClickForEmpty();
 
         setOnEditorActionListener((v, actionId, event) -> {
@@ -396,9 +398,7 @@ public class RichEditText extends EditTextCaption {
         if (pressedInlineButton == null || inlineButtonClickListener == null) return;
         inlineButtonLongPressed = true;
         pressedInlineButton.setPressed(false);
-        try {
-            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-        } catch (Exception ignore) {}
+        HapticEngine.play(HapticTier.THRESHOLD_SNAP);
         inlineButtonClickListener.onInlineButtonClick(this, pressedInlineButton, true);
     };
 

@@ -29,6 +29,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.utils.code.highlight.CodeHighlighting;
 import org.telegram.messenger.Emoji;
@@ -472,7 +473,7 @@ public class RichTextCell extends FrameLayout implements Theme.Colorable, TextSe
                     delegate.onLanguageClick(currentRow, v);
                 }
             });
-            languageButton.setOnLongClickListener(v -> {
+            HapticEngine.setOnLongClickListener(languageButton, v -> {
                 return true;
             });
         }

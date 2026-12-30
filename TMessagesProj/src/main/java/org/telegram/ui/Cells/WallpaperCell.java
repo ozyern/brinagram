@@ -28,6 +28,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.ImageLocation;
@@ -322,7 +323,7 @@ public class WallpaperCell extends FrameLayout {
             int num = a;
             addView(wallpaperView);
             wallpaperView.setOnClickListener(v -> onWallpaperClick(wallpaperView.currentWallpaper, num));
-            wallpaperView.setOnLongClickListener(v -> onWallpaperLongClick(wallpaperView.currentWallpaper, num));
+            HapticEngine.setOnLongClickListener(wallpaperView, v -> onWallpaperLongClick(wallpaperView.currentWallpaper, num));
         }
 
         framePaint = new Paint();

@@ -85,6 +85,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -3961,7 +3962,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
             this.bot = bot;
             d("created new webview " + this);
 
-            setOnLongClickListener(new View.OnLongClickListener() {
+            HapticEngine.setOnLongClickListener(this, new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View v) {
                     WebView.HitTestResult result = getHitTestResult();

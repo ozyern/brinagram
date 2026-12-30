@@ -18,6 +18,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RawRes;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.ui.ActionBar.Theme;
@@ -299,5 +301,11 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         v.setScaleX(lerp(0.4f, 1f, f));
         v.setScaleY(lerp(0.4f, 1f, f));
         v.setVisibility(f > 0 ? VISIBLE : GONE);
+    }
+
+    @Override
+    public boolean performClick() {
+        HapticEngine.play(HapticTier.SOFT_TAP);
+        return super.performClick();
     }
 }

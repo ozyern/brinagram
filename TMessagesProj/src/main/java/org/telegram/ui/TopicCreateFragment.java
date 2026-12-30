@@ -12,7 +12,6 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.os.Vibrator;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -24,6 +23,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.LocaleController;
@@ -133,10 +134,7 @@ public class TopicCreateFragment extends BaseFragment {
                 if (id == CREATE_ID) {
                     String topicName = editTextBoldCursor.getText() == null ? null : editTextBoldCursor.getText().toString();
                     if (TextUtils.isEmpty(topicName)) {
-                        Vibrator v = (Vibrator) getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-                        if (v != null) {
-                            v.vibrate(200);
-                        }
+                        HapticEngine.play(HapticTier.SOFT_REJECT);
                         AndroidUtilities.shakeView(editTextBoldCursor);
                         return;
                     }
@@ -241,10 +239,7 @@ public class TopicCreateFragment extends BaseFragment {
 
                     String topicName = editTextBoldCursor.getText() == null ? null : editTextBoldCursor.getText().toString();
                     if (TextUtils.isEmpty(topicName)) {
-                        Vibrator v = (Vibrator) getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-                        if (v != null) {
-                            v.vibrate(200);
-                        }
+                        HapticEngine.play(HapticTier.SOFT_REJECT);
                         AndroidUtilities.shakeView(editTextBoldCursor);
                         return;
                     }

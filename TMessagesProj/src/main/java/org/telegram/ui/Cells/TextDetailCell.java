@@ -18,7 +18,6 @@ import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -26,6 +25,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.Theme;
@@ -70,9 +71,7 @@ public class TextDetailCell extends FrameLayout {
         textView = new SpoilersTextView(context, resourcesProvider);
         textView.setOnLinkLongPressListener(span -> {
             if (span != null) {
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception ignore) {};
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 span.onClick(textView);
             }
         });
@@ -102,9 +101,7 @@ public class TextDetailCell extends FrameLayout {
         };
         valueTextView.setOnLinkLongPressListener(span -> {
             if (span != null) {
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception ignore) {};
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 span.onClick(valueTextView);
             }
         });
@@ -137,9 +134,7 @@ public class TextDetailCell extends FrameLayout {
         };
         rightValueTextView.setOnLinkLongPressListener(span -> {
             if (span != null) {
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
-                } catch (Exception ignore) {};
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 span.onClick(valueTextView);
             }
         });

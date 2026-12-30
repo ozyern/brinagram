@@ -18,6 +18,7 @@ import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.widget.EditText;
 
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.R;
@@ -44,6 +45,11 @@ public class EditTextEffects extends EditText {
     private float lastRippleX, lastRippleY;
     private boolean postedSpoilerTimeout;
     public int quoteColor;
+
+    @Override
+    public boolean performHapticFeedback(int feedbackConstant, int flags) {
+        return HapticEngine.perform(feedbackConstant);
+    }
 
     private AnimatedEmojiSpan.EmojiGroupedSpans animatedEmojiDrawables;
     private ColorFilter animatedEmojiColorFilter;

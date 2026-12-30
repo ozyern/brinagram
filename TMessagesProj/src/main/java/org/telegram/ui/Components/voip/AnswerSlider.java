@@ -1,5 +1,7 @@
 package org.telegram.ui.Components.voip;
 
+import org.telegram.messenger.HapticEngine;
+import org.telegram.messenger.HapticTier;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
@@ -15,7 +17,6 @@ import android.view.View;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
-import org.telegram.ui.Components.Haptics;
 
 /** One button for an incoming call: pull it up to answer, down to decline, let go in between to change your mind. */
 final class AnswerSlider {
@@ -64,7 +65,7 @@ final class AnswerSlider {
                 dragging = true;
                 startY = event.getY() - offset;
                 host.getParent().requestDisallowInterceptTouchEvent(true);
-                Haptics.lift(host);
+                HapticEngine.play(HapticTier.THRESHOLD_SNAP);
                 host.invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
@@ -73,7 +74,7 @@ final class AnswerSlider {
                     final boolean nowArmed = Math.abs(offset) >= travel() * COMMIT;
                     if (nowArmed != armed) {
                         armed = nowArmed;
-                        Haptics.tick(host);
+                        HapticEngine.play(HapticTier.MICRO_TICK);
                     }
                     host.invalidate();
                 }
