@@ -9,6 +9,8 @@ import static org.telegram.ui.PremiumPreviewFragment.applyNewSpan;
 import static org.telegram.ui.PremiumPreviewFragment.applyNewSpanTimed;
 import static org.telegram.ui.Stars.StarGiftSheet.replaceUnderstood;
 
+import org.telegram.ui.Components.glass.SmokedGlass;
+import org.telegram.ui.Components.glass.GlassFieldDrawable;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -623,12 +625,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private Drawable searchFieldBackground() {
-        final boolean dark = Theme.isCurrentThemeDark();
+        if (Theme.isCurrentThemeDark()) {
+            return new GlassFieldDrawable(dp(SEARCH_HEIGHT_DP / 2f), SharedConfig.chatBlurEnabled() ? SmokedGlass.PINNED_FIELD : SmokedGlass.PINNED_FIELD | 0xFF000000, true, SmokedGlass.FIELD_SHEEN);
+        }
         final GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(SEARCH_HEIGHT_DP / 2f));
-        final int color = dark ? 0xE61E1E1E : 0x8CFFFFFF;
+        final int color = 0x8CFFFFFF;
         d.setColor(SharedConfig.chatBlurEnabled() ? color : Theme.blendOver(getThemedColor(Theme.key_windowBackgroundGray), color));
-        d.setStroke(Math.max(1, dp(dark ? 0.66f : 1f)), dark ? 0x24FFFFFF : 0xE6FFFFFF);
+        d.setStroke(Math.max(1, dp(1f)), 0xE6FFFFFF);
         return d;
     }
 

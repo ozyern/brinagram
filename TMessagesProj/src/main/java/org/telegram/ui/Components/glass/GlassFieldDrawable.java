@@ -1,5 +1,9 @@
 package org.telegram.ui.Components.glass;
 
+import androidx.core.graphics.ColorUtils;
+import android.graphics.Shader;
+import android.graphics.Rect;
+import android.graphics.LinearGradient;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -22,6 +26,8 @@ public class GlassFieldDrawable extends Drawable {
     private final int color;
     private final boolean dark;
     private int alpha = 255;
+    private boolean domed;
+    private int domedTop, domedBottom;
 
     public GlassFieldDrawable(float radius, int color, boolean dark, float frameAlpha) {
         this.radius = radius;
@@ -31,7 +37,23 @@ public class GlassFieldDrawable extends Drawable {
     }
 
     public static GlassFieldDrawable field(float radius, boolean dark) {
-        return new GlassFieldDrawable(radius, dark ? 0x24EBEBF5 : 0x0F20283A, dark, 0.6f);
+        return dark ? new GlassFieldDrawable(radius, SmokedGlass.FIELD, true, SmokedGlass.FIELD_SHEEN) : new GlassFieldDrawable(radius, 0x0F20283A, false, 0.6f);
+    }
+
+    /** Shades the fill from a brighter top to a deeper bottom. */
+    public GlassFieldDrawable setDomed() {
+        domed = true;
+        return this;
+    }
+
+    @Override
+    protected void onBoundsChange(@NonNull Rect bounds) {
+        if (domed && (fill.getShader() == null || bounds.top != domedTop || bounds.bottom != domedBottom)) {
+            domedTop = bounds.top;
+            domedBottom = bounds.bottom;
+            fill.setShader(new LinearGradient(0, bounds.top, 0, bounds.bottom,
+                ColorUtils.blendARGB(color, 0xFFFFFFFF, 0.10f), ColorUtils.blendARGB(color, 0xFF000000, 0.08f), Shader.TileMode.CLAMP));
+        }
     }
 
     @Override

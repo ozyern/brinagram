@@ -899,6 +899,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public static class AvatarImageView extends BackupImageView implements SizeNotifierFrameLayout.IViewWithInvalidateCallback {
 
         private final Paint glassRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int glassRimHeight;
 
         @Override
         public void draw(Canvas canvas) {
@@ -908,7 +909,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 glassRimPaint.setStyle(Paint.Style.STROKE);
                 glassRimPaint.setStrokeWidth(stroke);
                 glassRimPaint.setAlpha((int) (0xFF * (1f - progressToExpand)));
-                glassRimPaint.setShader(new LinearGradient(0, 0, 0, getHeight(), 0x8CFFFFFF, 0x26FFFFFF, Shader.TileMode.CLAMP));
+                if (glassRimHeight != getHeight()) {
+                    glassRimHeight = getHeight();
+                    glassRimPaint.setShader(new LinearGradient(0, 0, 0, glassRimHeight, 0x38FFFFFF, 0x0DFFFFFF, Shader.TileMode.CLAMP));
+                }
                 canvas.drawCircle(getWidth() / 2f, getHeight() / 2f, Math.min(getWidth(), getHeight()) / 2f - stroke / 2f, glassRimPaint);
             }
         }

@@ -5947,7 +5947,8 @@
     <string name="BrinaDisableNumberRounding">Show exact numbers (4,128, not 4.1K)</string>
     <string name="BrinaShowMessageTime">Show time in text bubbles</string>
     <string name="BrinaHintGift">Gift</string>
-    <string name="BrinaHintBirthday">Let contacts celebrate you</string>
+    <string name="BrinaHintBirthdayTitle">Add your birthday</string>
+    <string name="BrinaHintBirthday">Let friends know when to celebrate</string>
     <string name="BrinaBirthdayVisibleTo">Visible to</string>
     <string name="BrinaStoryHint">Hold this button to post a story for your contacts.</string>
     <string name="BrinaSettingsLabs">Labs</string>

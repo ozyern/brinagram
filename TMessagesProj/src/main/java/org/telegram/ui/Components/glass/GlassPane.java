@@ -105,7 +105,7 @@ final class GlassPane {
 
         node.setPosition(0, 0, width, height);
         final RecordingCanvas c = node.beginRecording(width, height);
-        c.drawColor(dark ? 0xFF1C1C1C : 0xFFF5F5F7);
+        c.drawColor(dark ? SmokedGlass.FILM : 0xFFF5F5F7);
         c.drawBitmap(front, null, target, bitmapPaint);
         node.endRecording();
         node.setRenderEffect(effect(s, dark, width, height));

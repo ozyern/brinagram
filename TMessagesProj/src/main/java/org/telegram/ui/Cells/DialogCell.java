@@ -5247,9 +5247,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     private static final int THUMB_RADIUS = 5;
-    private static final int MUTED_CAPSULE_LIGHT = 0xFFE7E9ED, MUTED_CAPSULE_DARK = 0xFF2E2E31;
-    private static final int MUTED_COUNT_LIGHT = 0xFF5B6068, MUTED_COUNT_DARK = 0xFFBDBDC4;
-    private static final int DIVIDER_LIGHT = 0x14000000, DIVIDER_DARK = 0x17FFFFFF;
+    private static final int MUTED_CAPSULE_LIGHT = 0xFFE7E9ED, MUTED_CAPSULE_DARK = 0xFF242429;
+    private static final int MUTED_COUNT_LIGHT = 0xFF5B6068, MUTED_COUNT_DARK = 0xFFAEAEB2;
+    private static final int DIVIDER_LIGHT = 0x14000000, DIVIDER_DARK = 0x0FFFFFFF;
 
     private static final Paint glyphPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint mutedCapsulePaint = new Paint(Paint.ANTI_ALIAS_FLAG);

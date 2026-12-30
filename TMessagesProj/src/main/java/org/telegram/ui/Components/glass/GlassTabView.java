@@ -311,9 +311,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         bubbleRimPaint.setShader(new android.graphics.LinearGradient(
             rect.left, rect.top, rect.right, rect.bottom,
             new int[] {
-                Theme.multAlpha(0xFFFFFFFF, (dark ? 0.45f : 0.9f) * alpha),
+                Theme.multAlpha(0xFFFFFFFF, (dark ? 0.2f : 0.9f) * alpha),
                 Theme.multAlpha(0xFFFFFFFF, (dark ? 0.04f : 0.15f) * alpha),
-                Theme.multAlpha(0xFFFFFFFF, (dark ? 0.18f : 0.5f) * alpha)
+                Theme.multAlpha(0xFFFFFFFF, (dark ? 0.06f : 0.5f) * alpha)
             },
             new float[] {0f, 0.55f, 1f},
             android.graphics.Shader.TileMode.CLAMP));
@@ -358,8 +358,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         drawCounter(canvas, viewWidth);
     }
 
-    private static final int BADGE_LIGHT = 0xFFF0453A, BADGE_DARK = 0xFFFF5147;
-    private static final float BADGE_GAP_DP = 2f;
+    private static final int BADGE_LIGHT = 0xFFF0453A, BADGE_DARK = 0xFFFF453A;
+    private static final float BADGE_GAP_DP = 2f, BADGE_GAP_DARK_DP = 1.5f;
 
     private final Path counterCutout = new Path();
 
@@ -370,8 +370,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             return;
         }
         final float cx = viewWidth / 2f + dpf2(11), cy = dpf2(10);
-        final float halfHeight = dpf2(8f + BADGE_GAP_DP) * shown;
-        final float halfWidth = Math.max(halfHeight, ((counter.getCurrentWidth() + dp(8)) / 2f + dpf2(BADGE_GAP_DP)) * shown);
+        final float gap = isGlassDark(resourcesProvider) ? BADGE_GAP_DARK_DP : BADGE_GAP_DP;
+        final float halfHeight = dpf2(8f + gap) * shown;
+        final float halfWidth = Math.max(halfHeight, ((counter.getCurrentWidth() + dp(8)) / 2f + dpf2(gap)) * shown);
         counterCutout.rewind();
         counterCutout.addRoundRect(cx - halfWidth, cy - halfHeight, cx + halfWidth, cy + halfHeight, halfHeight, halfHeight, Path.Direction.CW);
         GlassMetrics.clipOut(canvas, counterCutout);
@@ -457,7 +458,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private void updateColors() {
         final float selected = isSelectedAnimator.getFloatValue() * (liquidDock ? emphasis : 1f);
-        final int idle = liquidDock ? Theme.multAlpha(GlassConfig.content(colorDefault, isGlassDark(resourcesProvider)), 0.82f) : colorDefault;
+        final int idle = liquidDock ? Theme.multAlpha(GlassConfig.content(colorDefault, isGlassDark(resourcesProvider)), isGlassDark(resourcesProvider) ? SmokedGlass.IDLE_TAB_ALPHA : 0.82f) : colorDefault;
         final int color = ColorUtils.blendARGB(idle, colorSelected, selected);
         final int colorText = ColorUtils.blendARGB(idle, liquidDock ? colorSelected : colorSelectedText, selected);
 

@@ -41,7 +41,7 @@ float luma(half3 c) { return dot(float3(c), float3(0.2126, 0.7152, 0.0722)); }
 half3 page(float2 at) {
     if (closed < 0.5) return content.eval(at).rgb;
     half4 s = content.eval(clamp(at, float2(0.5), extent - float2(0.5)));
-    half3 tone = dark > 0.5 ? half3(0.11) : half3(0.96);
+    half3 tone = dark > 0.5 ? half3(0.102, 0.102, 0.118) : half3(0.96);
     return mix(tone, min(s.rgb / max(s.a, half(0.004)), half3(1.0)), smoothstep(half(0.0), half(0.25), s.a));
 }
 
@@ -58,7 +58,8 @@ half3 settle(half3 c) {
     if (dark > 0.5) {
         l = max(l, own);
         float pull = legibility.x * smoothstep(0.2, 0.95, l);
-        return c * half(gain * (1.0 - clamp(legibility.y + pull, 0.0, 0.92)));
+        half3 dimmed = c * half(gain * (1.0 - clamp(pull, 0.0, 0.92)));
+        return mix(dimmed, half3(0.102, 0.102, 0.118), half(legibility.y));
     }
     l = min(l, own);
     float lift = clamp(legibility.y + legibility.x * (1.0 - smoothstep(0.0, 0.9, l)), 0.0, 0.92);
@@ -105,6 +106,7 @@ half4 main(float2 coord) {
     float facing = dot(normal, float2(-0.7071, -0.7071));
     // Straight edges sit at 0.71, so the power has to be steep or the light closes into an outline.
     float lit = pow(abs(facing), 7.0) * (facing > 0.0 ? 1.0 : 0.45);
+    if (dark > 0.5) lit = smoothstep(0.1, 1.0, -normal.y - 0.12 * normal.x) + 0.12 * max(normal.y, 0.0);
     float glint = (0.6 * exp(-depth / rim.x) + 0.4 * exp(-depth / (rim.x * 4.0))) * mix(rim.z, 1.0, lit);
     c *= half(1.0 - body.x * exp(-depth / (rim.x * 8.0)) * (1.0 - lit));
     c = min(c + half3(half(rim.y * glint)), half3(1.0));

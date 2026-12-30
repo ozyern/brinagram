@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.ui.Components.glass.ActiveTabFill;
 import org.telegram.ui.Components.glass.GlassFrame;
 import org.telegram.ui.Components.glass.SoftShadow;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
@@ -627,6 +628,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private final RectF lens = new RectF();
     private final Path lensPath = new Path();
     private final GlassFrame lensFrame = new GlassFrame();
+    private final ActiveTabFill activeTabFill = new ActiveTabFill();
     private final Path foldPath = new Path();
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -713,9 +715,13 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         canvas.translate(tug, 0);
         if (held <= 0.001f) {
             lens.set(cx - tabWidth / 2f, cy - slotHeight / 2f, cx + tabWidth / 2f, cy + slotHeight / 2f);
-            fillPaint.setColor(GlassConfig.lensFill(dark));
-            canvas.drawRoundRect(lens, slotHeight / 2f, slotHeight / 2f, fillPaint);
-            lensFrame.draw(canvas, lens, slotHeight / 2f, dark, 0.7f);
+            if (dark && !GlassConfig.highContrast) {
+                canvas.drawRoundRect(lens, slotHeight / 2f, slotHeight / 2f, activeTabFill.paint(lens));
+            } else {
+                fillPaint.setColor(GlassConfig.lensFill(dark));
+                canvas.drawRoundRect(lens, slotHeight / 2f, slotHeight / 2f, fillPaint);
+                lensFrame.draw(canvas, lens, slotHeight / 2f, dark, 0.7f);
+            }
             super.dispatchDraw(canvas);
             canvas.restore();
             return;

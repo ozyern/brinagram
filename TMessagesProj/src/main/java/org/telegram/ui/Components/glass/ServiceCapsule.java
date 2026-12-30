@@ -74,7 +74,7 @@ public final class ServiceCapsule {
         canvas.drawPath(path, edge);
         light.setShader(null);
         light.setStrokeWidth(width * 2f);
-        light.setColor(Theme.multAlpha(dark ? 0x1FFFFFFF : 0x99FFFFFF, alpha));
+        light.setColor(Theme.multAlpha(dark ? 0x14FFFFFF : 0x99FFFFFF, alpha));
         canvas.save();
         canvas.clipPath(path);
         canvas.drawPath(path, light);
@@ -106,7 +106,7 @@ public final class ServiceCapsule {
             if (cache.size() >= MAX_CACHED_HEIGHTS) {
                 cache.clear();
             }
-            final int top = dark ? 0x47FFFFFF : 0xFFFFFFFF, middle = dark ? 0x0FFFFFFF : 0x40FFFFFF, bottom = dark ? 0x1FFFFFFF : 0xB3FFFFFF;
+            final int top = dark ? 0x33FFFFFF : 0xFFFFFFFF, middle = dark ? 0x0BFFFFFF : 0x40FFFFFF, bottom = dark ? 0x0FFFFFFF : 0xB3FFFFFF;
             shader = new LinearGradient(0, 0, 0, height, new int[] {top, middle, bottom}, null, Shader.TileMode.CLAMP);
             cache.put(height, shader);
         }

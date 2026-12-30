@@ -217,7 +217,29 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final int DOCK_GUTTER = 16;
     private static final int COMPOSE_SIZE = 74, COMPOSE_INSET = 5, COMPOSE_GAP = 10, COMPOSE_FOLD_SHIFT = 10;
     private static final int SCROLL_EDGE_RISE = 40, SCROLL_EDGE_FADE = 88;
+    private static final int DARK_SCROLL_EDGE_RISE = 74, DARK_SCROLL_EDGE_FADE = 98;
     private FragmentFloatingButton composeButton;
+    private BlurredBackgroundWithFadeDrawable fadeDrawable;
+
+    private int scrollEdgeHeight() {
+        final int updateLayoutHeight = updateLayoutWrapper != null && updateLayoutWrapper.isUpdateLayoutVisible() ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
+        return navigationBarHeight + updateLayoutHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS + (Theme.isCurrentThemeDark() ? DARK_SCROLL_EDGE_RISE : SCROLL_EDGE_RISE));
+    }
+
+    private void updateScrollEdge() {
+        if (fadeDrawable != null) {
+            fadeDrawable.setFadeHeight(dp(Theme.isCurrentThemeDark() ? DARK_SCROLL_EDGE_FADE : SCROLL_EDGE_FADE), false);
+            final ViewGroup.LayoutParams lp = fadeView.getLayoutParams();
+            if (lp != null) {
+                final int height = scrollEdgeHeight();
+                if (lp.height != height) {
+                    lp.height = height;
+                    fadeView.requestLayout();
+                }
+            }
+        }
+    }
+
 
     class DockHostLayout extends FrameLayout implements NestedScrollingParent3 {
         DockHostLayout(Context context) {
@@ -431,8 +453,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
 
         fadeView = new View(context);
-        BlurredBackgroundWithFadeDrawable fadeDrawable = new BlurredBackgroundWithFadeDrawable(iBlur3FactoryFade.create(fadeView, null));
-        fadeDrawable.setFadeHeight(dp(SCROLL_EDGE_FADE), false);
+        fadeDrawable = new BlurredBackgroundWithFadeDrawable(iBlur3FactoryFade.create(fadeView, null));
+        updateScrollEdge();
         fadeView.setBackground(fadeDrawable);
 
         contentView.addView(fadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM));
@@ -1041,7 +1063,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         ViewGroup.MarginLayoutParams lp;
         {
-            final int height = navigationBarHeight + updateLayoutHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS + SCROLL_EDGE_RISE);
+            final int height = scrollEdgeHeight();
             lp = (ViewGroup.MarginLayoutParams) fadeView.getLayoutParams();
             if (lp.height != height) {
                 lp.height = height;
@@ -1337,6 +1359,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void blur3_updateColors() {
         blur3_updateFadeColors();
+        updateScrollEdge();
         if (tabsViewBackground != null) {
             tabsViewBackground.updateColors();
         }

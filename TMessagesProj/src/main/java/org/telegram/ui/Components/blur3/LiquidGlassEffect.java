@@ -39,7 +39,7 @@ public class LiquidGlassEffect {
             o.film = GlassConfig.barTint(dark);
             o.rim = GlassConfig.barRim(dark);
             o.rimWidth = AndroidUtilities.dpf2(0.8f);
-            o.rimFalloff = GlassConfig.highContrast ? 0f : 3f;
+            o.rimFalloff = GlassConfig.highContrast ? 0f : dark ? -1f : 3f;
             return o;
         }
     }

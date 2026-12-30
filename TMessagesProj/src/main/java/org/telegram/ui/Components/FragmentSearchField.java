@@ -2,6 +2,7 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.ui.Components.glass.SmokedGlass;
 import org.telegram.ui.Components.glass.GlassFieldDrawable;
 import android.animation.Animator;
 import android.animation.AnimatorSet;
@@ -320,7 +321,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
             Theme.createRoundRectDrawableShadowed(dp(20), getThemedColor(Theme.key_windowBackgroundWhite)) :
             isWhiteBackground ? Theme.createRoundRectDrawable(dp(20), getThemedColor(Theme.key_windowBackgroundWhite)) :
             GlassFieldDrawable.field(dp(20), isDark);
-        final int secondaryLabel = isDark ? SECONDARY_LABEL_DARK : SECONDARY_LABEL_LIGHT;
+        final int secondaryLabel = isDark && !isSectionBackground ? SmokedGlass.FIELD_CONTENT : (isDark ? SECONDARY_LABEL_DARK : SECONDARY_LABEL_LIGHT);
         searchIcon.setColorFilter(secondaryLabel, PorterDuff.Mode.SRC_IN);
         closeIcon.setColorFilter(secondaryLabel, PorterDuff.Mode.SRC_IN);
         closeIcon.setBackground(null);

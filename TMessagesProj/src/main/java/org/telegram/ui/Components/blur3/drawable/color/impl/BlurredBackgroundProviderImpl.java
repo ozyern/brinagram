@@ -34,8 +34,8 @@ public class BlurredBackgroundProviderImpl {
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0x14000000, 0x38FFFFFF)
-            .setStrokeColorBottom(0x1C000000, 0x14FFFFFF)
+            .setStrokeColorTop(0x14000000, 0x2BFFFFFF)
+            .setStrokeColorBottom(0x1C000000, 0x0DFFFFFF)
             .setShadowColor(GlassConfig.dock() ? 0 : 0x24000000, GlassConfig.dock() ? 0 : 0x55000000)
             .setShadowLayer(dpf2(10f), 0, dpf2(3f))
             .setStrokeWidth(dpf2(0.67f), dpf2(0.67f))
@@ -50,8 +50,8 @@ public class BlurredBackgroundProviderImpl {
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTopPanel, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0x14000000, 0x38FFFFFF)
-            .setStrokeColorBottom(0x1C000000, 0x14FFFFFF)
+            .setStrokeColorTop(0x14000000, 0x2BFFFFFF)
+            .setStrokeColorBottom(0x1C000000, 0x0DFFFFFF)
             .setShadowColor(0x20000000, 0x04FFFFFF)
             .setShadowLayer(dpf2(2.667f), 0, dpf2(0.85f))
             .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
@@ -75,8 +75,8 @@ public class BlurredBackgroundProviderImpl {
                     final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x28FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop(0xFFFFFFFF, 0x2BFFFFFF)
+                .setStrokeColorBottom(0xFFFFFFFF, 0x0DFFFFFF)
                 .setShadowColor(0x40000000, 0)
                 .setShadowLayer(dpf2(11 / 3f), 0, dpf2(2 / 3f))
                 .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
@@ -90,7 +90,7 @@ public class BlurredBackgroundProviderImpl {
                     final int colorBg = Color.BLACK;
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0x60FFFFFF, 0x50FFFFFF)
+                .setStrokeColorTop(0x60FFFFFF, 0x2BFFFFFF)
                 .setStrokeColorBottom(0x24000000, 0x24000000)
                 .setShadowColor(0, 0)
                 .setShadowLayer(0, 0, 0)
@@ -137,8 +137,8 @@ public class BlurredBackgroundProviderImpl {
                     final int colorBg = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0x17000000, 0x17FFFFFF)
-                .setStrokeColorBottom(0x17000000, 0x17FFFFFF)
+                .setStrokeColorTop(0x17000000, 0x26FFFFFF)
+                .setStrokeColorBottom(0x17000000, 0x0DFFFFFF)
                 .setShadowColor(0x11000000, 0x04FFFFFF)
                 .setShadowLayer(dpf2(2), 0, dpf2(1 / 3f))
                 .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
@@ -148,8 +148,8 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider searchFloatingDate(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
                 .setBackgroundColor((r, isDark) -> 0x33000000)
-                .setStrokeColorTop(0x17000000, 0x17FFFFFF)
-                .setStrokeColorBottom(0x17000000, 0x17FFFFFF)
+                .setStrokeColorTop(0x17000000, 0x26FFFFFF)
+                .setStrokeColorBottom(0x17000000, 0x0DFFFFFF)
                 .setShadowColor(0, 0)
                 .setStrokeWidth(1, 1)
                 .build();
@@ -166,8 +166,8 @@ public class BlurredBackgroundProviderImpl {
                     final int colorBg = Theme.getColor(Theme.key_chat_messagePanelBackground, r);
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x38FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop(0xFFFFFFFF, 0x2BFFFFFF)
+                .setStrokeColorBottom(0xFFFFFFFF, 0x0DFFFFFF)
                 .setShadowColor(0x20000000, 0)
                 //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
                 .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
@@ -186,8 +186,8 @@ public class BlurredBackgroundProviderImpl {
                     final int colorBg = Theme.getColor(Theme.key_chat_topPanelBackground, r);
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x38FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop(0xFFFFFFFF, 0x2BFFFFFF)
+                .setStrokeColorBottom(0xFFFFFFFF, 0x0DFFFFFF)
                 .setShadowColor(0x20000000, 0)
                 //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
                 .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
@@ -236,8 +236,8 @@ public class BlurredBackgroundProviderImpl {
                 final int colorBg = Theme.getColor(Theme.key_undo_background, r);
                 return Theme.multAlpha(colorBg, alpha);
             })
-            //.setStrokeColorTop(0xFFFFFFFF, 0x28FFFFFF)
-            //.setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
+            //.setStrokeColorTop(0xFFFFFFFF, 0x2BFFFFFF)
+            //.setStrokeColorBottom(0xFFFFFFFF, 0x0DFFFFFF)
             //.setShadowColor(0x20000000, 0)
             //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
             .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
@@ -256,8 +256,8 @@ public class BlurredBackgroundProviderImpl {
                     final int colorTarget = Theme.getColor(Theme.key_chat_messagePanelBackground, r);
                     return solveSrcColor(colorBg, colorTarget, alpha);
                 })
-                .setStrokeColorTop(0x28FFFFFF, 0x28FFFFFF)
-                .setStrokeColorBottom(0x14FFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop(0x28FFFFFF, 0x2BFFFFFF)
+                .setStrokeColorBottom(0x14FFFFFF, 0x0DFFFFFF)
                 .setShadowColor(0x20000000, 0)
                 .setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
                 .setStrokeWidth(dpf2(1), dpf2(2 / 3f))
@@ -272,8 +272,8 @@ public class BlurredBackgroundProviderImpl {
                     final int colorTarget = 0xFF1A1A1A;
                     return 0; // solveSrcColor(colorBg, colorTarget, alpha);
                 })
-                .setStrokeColorTop(0x28FFFFFF, 0x28FFFFFF)
-                .setStrokeColorBottom(0x14FFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop(0x28FFFFFF, 0x2BFFFFFF)
+                .setStrokeColorBottom(0x14FFFFFF, 0x0DFFFFFF)
                 .setStrokeWidth(dpf2(2 / 3f), dpf2(2 / 3f))
                 .build();
     }
@@ -281,8 +281,8 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider photoViewerMenu(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
                 .setBackgroundColor((r, isDark) -> 0x40000000)
-                .setStrokeColorTop(0x28FFFFFF, 0x28FFFFFF)
-                .setStrokeColorBottom(0x14FFFFFF, 0x14FFFFFF)
+                .setStrokeColorTop(0x28FFFFFF, 0x2BFFFFFF)
+                .setStrokeColorBottom(0x14FFFFFF, 0x0DFFFFFF)
                 .setStrokeWidth(dpf2(2 / 3f), dpf2(2 / 3f))
                 .build();
     }
@@ -291,8 +291,8 @@ public class BlurredBackgroundProviderImpl {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) ->
                 Theme.multAlpha(Theme.getColor(Theme.key_dialogBackground, r), 0.78f))
-            .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)
-            .setStrokeColorBottom(0, 0x20FFFFFF)
+            .setStrokeColorTop(0xFFFFFFFF, 0x2BFFFFFF)
+            .setStrokeColorBottom(0, 0x0DFFFFFF)
             .setShadowColor(0x48000000, 0x04FFFFFF)
             .setShadowLayer(dpf2(2 / 3f), 0, 0)
             .setStrokeWidth(dpf2(0.67f), dpf2(0.67f))
@@ -301,8 +301,8 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider shadow(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
-            .setStrokeColorTop(0, 0x28FFFFFF)
-            .setStrokeColorBottom(0, 0x14FFFFFF)
+            .setStrokeColorTop(0, 0x2BFFFFFF)
+            .setStrokeColorBottom(0, 0x0DFFFFFF)
             .setShadowColor(0x30000000, 0x04FFFFFF)
             .setShadowLayer(dpf2(12 / 3f), 0, dpf2(1 / 3f))
             .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))

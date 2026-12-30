@@ -2,6 +2,9 @@ package org.telegram.ui.Cells;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import androidx.core.graphics.ColorUtils;
+import android.graphics.drawable.GradientDrawable;
+import org.telegram.ui.Components.glass.SmokedGlass;
 import org.telegram.ui.Components.glass.GlassFieldDrawable;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -44,7 +47,7 @@ import java.util.ArrayList;
 
 public class DialogsHintCell extends FrameLayout {
 
-    private static final int BADGE_DP = 36;
+    private static final int BADGE_DP = 34;
     private static final int MIN_HEIGHT_DP = 56;
 
     private final LinearLayout parentView;
@@ -70,7 +73,7 @@ public class DialogsHintCell extends FrameLayout {
     public DialogsHintCell(@NonNull Context context) {
         super(context);
         setWillNotDraw(false);
-        setPadding(dp(12), dp(8), dp(10), dp(8));
+        setPadding(dp(11), dp(8), dp(9), dp(8));
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         glow = new TouchGlow(this, 0xFFFFFFFF, false);
 
@@ -99,7 +102,8 @@ public class DialogsHintCell extends FrameLayout {
         contentView.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         messageView = new LinkSpanDrawable.LinksTextView(context);
-        messageView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        messageView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        messageView.setLetterSpacing(-0.01f);
         messageView.setEllipsize(TextUtils.TruncateAt.END);
         messageView.setMaxLines(3);
         messageView.setGravity(side);
@@ -113,7 +117,7 @@ public class DialogsHintCell extends FrameLayout {
         actionView.setTypeface(AndroidUtilities.semibold());
         actionView.setGravity(Gravity.CENTER);
         actionView.setSingleLine(true);
-        actionView.setPadding(dp(14), 0, dp(14), 0);
+        actionView.setPadding(dp(12), 0, dp(12), 0);
         actionView.setVisibility(View.GONE);
         ScaleStateListAnimator.apply(actionView, 0.04f, 1.4f);
 
@@ -125,7 +129,7 @@ public class DialogsHintCell extends FrameLayout {
         closeView = new ImageView(context);
         closeView.setImageResource(R.drawable.ic_close_white);
         closeView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        closeView.setPadding(dp(7), dp(7), dp(7), dp(7));
+        closeView.setPadding(dp(6), dp(6), dp(6), dp(6));
         closeView.setContentDescription(LocaleController.getString(R.string.Close));
         closeView.setVisibility(GONE);
         ScaleStateListAnimator.apply(closeView, 0.08f, 1.4f);
@@ -134,14 +138,14 @@ public class DialogsHintCell extends FrameLayout {
         parentView.setOrientation(LinearLayout.HORIZONTAL);
         parentView.setGravity(Gravity.CENTER_VERTICAL);
         parentView.setClipChildren(false);
-        addItem(iconView, BADGE_DP, BADGE_DP, 0, 12);
-        addItem(imageView, BADGE_DP, BADGE_DP, 0, 12);
-        addItem(avatarsImageView, 0, BADGE_DP, 0, 12);
+        addItem(iconView, BADGE_DP, BADGE_DP, 0, 10);
+        addItem(imageView, BADGE_DP, BADGE_DP, 0, 10);
+        addItem(avatarsImageView, 0, BADGE_DP, 0, 10);
         final LinearLayout.LayoutParams contentParams = LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 0, 0);
         parentView.addView(contentView, LocaleController.isRTL ? 0 : -1, contentParams);
-        addItem(actionView, LayoutHelper.WRAP_CONTENT, 30, 10, 0);
+        addItem(actionView, LayoutHelper.WRAP_CONTENT, 30, 6, 0);
         addItem(chevronView, 24, 24, 6, 0);
-        addItem(closeView, 28, 28, 8, 2);
+        addItem(closeView, 26, 26, 5, 0);
         addView(parentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
 
         setClipToPadding(false);
@@ -160,16 +164,25 @@ public class DialogsHintCell extends FrameLayout {
         messageView.setTextColor(gray);
         messageView.setLinkTextColor(Theme.getColor(Theme.key_chat_messageLinkIn));
         chevronView.setColorFilter(gray, PorterDuff.Mode.SRC_IN);
-        closeView.setColorFilter(gray, PorterDuff.Mode.SRC_IN);
-        closeView.setBackground(GlassFieldDrawable.field(dp(14), Theme.isCurrentThemeDark()));
+        final boolean dark = Theme.isCurrentThemeDark();
+        closeView.setColorFilter(dark ? SmokedGlass.CLOSE_GLYPH : gray, PorterDuff.Mode.SRC_IN);
+        closeView.setBackground(dark ? new GlassFieldDrawable(dp(13), SmokedGlass.CLOSE_FILL, true, 0f) : GlassFieldDrawable.field(dp(13), false));
         actionView.setTextColor(0xFFFFFFFF);
-        actionView.setBackground(new GlassFieldDrawable(dp(15), Theme.getColor(Theme.key_featuredStickers_addButton), true, 1f));
+        final GlassFieldDrawable action = new GlassFieldDrawable(dp(15), Theme.getColor(Theme.key_featuredStickers_addButton), true, 1f);
+        actionView.setBackground(dark ? action.setDomed() : action);
     }
 
     public void setIcon(int resId, int color) {
         iconView.setImageResource(resId);
-        iconView.setColorFilter(color, PorterDuff.Mode.SRC_IN);
-        iconView.setBackground(Theme.createRoundRectDrawable(dp(BADGE_DP / 2f), Theme.multAlpha(color, 0.14f)));
+        if (Theme.isCurrentThemeDark()) {
+            iconView.setColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN);
+            final GradientDrawable medallion = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {ColorUtils.blendARGB(color, 0xFFFFFFFF, 0.24f), ColorUtils.blendARGB(color, 0xFF000000, 0.08f)});
+            medallion.setShape(GradientDrawable.OVAL);
+            iconView.setBackground(medallion);
+        } else {
+            iconView.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+            iconView.setBackground(Theme.createRoundRectDrawable(dp(BADGE_DP / 2f), Theme.multAlpha(color, 0.14f)));
+        }
         iconView.setVisibility(View.VISIBLE);
     }
 

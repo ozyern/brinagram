@@ -193,7 +193,7 @@ public class GlassMenuDrawable extends Drawable {
         }
         final boolean plain = GlassConfig.style == GlassConfig.STYLE_TRANSPARENT;
         fillPaint.setShader(null);
-        fillPaint.setColor(dark ? 0xFF222222 : 0xFFF5F5F7);
+        fillPaint.setColor(dark ? SmokedGlass.FILM : 0xFFF5F5F7);
         fillPaint.setAlpha(Math.round(alpha * (plain ? 0.88f : 1f) * shape.presence));
         canvas.drawRoundRect(panel, shape.corner, shape.corner, fillPaint);
         if (shape.dropRadius > 0f) {
@@ -273,11 +273,11 @@ public class GlassMenuDrawable extends Drawable {
             shaderTop = inner.top;
             shaderBottom = inner.bottom;
             fillPaint.setShader(new LinearGradient(0, inner.top, 0, inner.bottom,
-                dark ? 0xEE222222 : 0xF7FFFFFF,
-                dark ? 0xEE141414 : 0xF7F4F4F6,
+                dark ? 0xEE1F1F23 : 0xF7FFFFFF,
+                dark ? 0xEE17171B : 0xF7F4F4F6,
                 Shader.TileMode.CLAMP));
             rimPaint.setShader(new LinearGradient(0, inner.top, 0, inner.bottom,
-                dark ? 0x38FFFFFF : 0xFFFFFFFF,
+                dark ? 0x33FFFFFF : 0xFFFFFFFF,
                 dark ? 0x0DFFFFFF : 0x0D000000,
                 Shader.TileMode.CLAMP));
         }

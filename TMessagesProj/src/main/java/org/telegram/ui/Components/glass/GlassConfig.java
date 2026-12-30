@@ -243,10 +243,13 @@ public final class GlassConfig {
     }
 
     public static int defaultSurfaceTint(boolean dark) {
-        return dark ? 0xFF171717 : 0xFFFBFBFB;
+        return dark ? SmokedGlass.FILM : 0xFFFBFBFB;
     }
 
     public static int barTint(boolean dark) {
+        if (dark && surfaceTint == 0) {
+            return smoke(SmokedGlass.BAR_ALPHA);
+        }
         final Curve c = curve();
         int color = surfaceTint != 0 ? surfaceTint : defaultSurfaceTint(dark);
         final float share = surfaceTint != 0 ? 1f : DEFAULT_TINT_SHARE;
@@ -258,6 +261,16 @@ public final class GlassConfig {
         return ColorUtils.setAlphaComponent(color, Math.round(alpha * 255f));
     }
 
+    private static float smokeAlpha(float share) {
+        final float strength = 0.55f + 0.45f * curve().tintScale;
+        return Math.max(leastTintAlpha(), clamp(share * strength * surfaceOpacity / DEFAULT_SURFACE_OPACITY, 0f, 0.94f));
+    }
+
+    private static int smoke(float share) {
+        final int color = ColorUtils.blendARGB(SmokedGlass.FILM, 0xFF000000, TINTED_DARKEN * curve().tintDepth);
+        return ColorUtils.setAlphaComponent(color, Math.round(smokeAlpha(share) * 255f));
+    }
+
     private static final float CALM_FROST = 16f;
 
     /** Extra blur for the bars that float over the chat list, in dp. */
@@ -266,7 +279,10 @@ public final class GlassConfig {
     }
 
     public static int calmTint(boolean dark) {
-        final int color = surfaceTint != 0 ? surfaceTint : dark ? 0xFF1C1C1E : 0xFFF6F6F8;
+        if (dark && surfaceTint == 0) {
+            return smoke(SmokedGlass.CALM_ALPHA);
+        }
+        final int color = surfaceTint != 0 ? surfaceTint : 0xFFF6F6F8;
         final float strength = 0.55f + 0.45f * curve().tintScale;
         final float alpha = Math.max(leastTintAlpha(), clamp((dark ? 0.68f : 0.66f) * strength * surfaceOpacity / DEFAULT_SURFACE_OPACITY, 0f, 0.94f));
         return ColorUtils.setAlphaComponent(color, Math.round(alpha * 255f));
@@ -292,7 +308,7 @@ public final class GlassConfig {
         if (highContrast) {
             return dark ? 0xCCFFFFFF : 0x99000000;
         }
-        final float alpha = clamp((dark ? 0.30f : 0.40f) * highlightOpacity / EDGE_HIGHLIGHT_ALPHA * curve().rimScale * RIM_GAIN * (glare ? 1f : SOFT_GLARE), 0f, 1f);
+        final float alpha = clamp((dark ? 0.15f : 0.40f) * highlightOpacity / EDGE_HIGHLIGHT_ALPHA * curve().rimScale * RIM_GAIN * (glare ? 1f : SOFT_GLARE), 0f, 1f);
         return ColorUtils.setAlphaComponent(rimColor(), Math.round(alpha * 255f));
     }
 
@@ -332,10 +348,16 @@ public final class GlassConfig {
         }
         o.dispersion = chromaticAberration ? 0.18f : 0.06f;
         o.rimAlpha = clamp(0.42f * rimRatio(), 0f, 1f);
-        o.rimFloor = dark ? 0.16f : 0.05f;
+        if (dark) {
+            o.rimAlpha *= 0.52f;
+        }
+        o.rimFloor = dark ? 0.2f : 0.05f;
         o.innerShade = dark ? 0.06f : 0.02f;
         o.legibility = Math.max(0f, c.legibility - 0.14f);
         o.shade = Math.min(0.16f * surfaceOpacity / DEFAULT_SURFACE_OPACITY * c.tintScale, MAX_TINT_ALPHA);
+        if (dark) {
+            o.shade = smokeAlpha(SmokedGlass.MENU_ALPHA);
+        }
         o.shadowAlpha = 0.28f;
         o.glow = dark && glare ? 0.7f : 0f;
         o.depth = depthEffect;
