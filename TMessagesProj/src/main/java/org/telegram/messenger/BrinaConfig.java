@@ -52,6 +52,12 @@ public final class BrinaConfig {
     public static boolean closeBrowserOnDrag;
     public static boolean expandQuotes;
     public static boolean swipeToAnswer;
+    public static boolean callRecording;
+    public static boolean callRecordStereo;
+    public static boolean callRecordHigh;
+    public static boolean callRecordToDevice;
+    public static int callAutoRecord, callRecordKeepDays, callRecordCapMb;
+    public static String callRecordPeople = "";
     public static int motionSpeed = 1;
     public static int emojiStyle;
 
@@ -71,6 +77,22 @@ public final class BrinaConfig {
         prefs().edit().putInt("hapticStrength", hapticStrength).apply();
     }
 
+    public static void setCallAutoRecord(int mode) {
+        callAutoRecord = mode;
+        prefs().edit().putInt("callAutoRecord", mode).apply();
+    }
+
+    public static void setCallRecordLimits(int days, int megabytes) {
+        callRecordKeepDays = days;
+        callRecordCapMb = megabytes;
+        prefs().edit().putInt("callRecordKeepDays", days).putInt("callRecordCapMb", megabytes).apply();
+    }
+
+    public static void setCallRecordPeople(String ids) {
+        callRecordPeople = ids;
+        prefs().edit().putString("callRecordPeople", ids).apply();
+    }
+
     public static final int DOCK_TABS = 4;
     private static final int[] dockGestures = new int[DOCK_TABS * 2];
 
@@ -79,7 +101,8 @@ public final class BrinaConfig {
         "disableVoiceMessageAutoPlay", "disableProximityEvents", "showMessageTime", "askBeforeCall", "hideStories", "dockFolds",
         "disableNumberRounding", "uploadBoost", "prioritizeManualDownloads", "keepTransfersAlive", "fastIpv4Fallback", "preferIPv6",
         "directWithoutProxy", "swipeToAnswer", "keepPlaceOnReply", "formattingStrip", "deleteForEveryone", "unreadOnTop", "showJoinDate",
-        "showForwardTime", "hideChannelBar", "hideGiftButton", "hideBotOpen", "closeBrowserOnDrag", "expandQuotes", "cleanLinks", "keepFileNames"
+        "showForwardTime", "hideChannelBar", "hideGiftButton", "hideBotOpen", "closeBrowserOnDrag", "expandQuotes", "cleanLinks", "keepFileNames",
+        "callRecording", "callRecordStereo", "callRecordHigh", "callRecordToDevice"
     };
 
     static Map<String, Object> snapshot() {
@@ -94,6 +117,10 @@ public final class BrinaConfig {
         values.put("downloadProfile", downloadProfile);
         values.put("avatarCorners", avatarCorners);
         values.put("selectionMenu", selectionMenu());
+        values.put("callAutoRecord", callAutoRecord);
+        values.put("callRecordKeepDays", callRecordKeepDays);
+        values.put("callRecordCapMb", callRecordCapMb);
+        values.put("callRecordPeople", callRecordPeople);
         for (int i = 0; i < dockGestures.length; i++) {
             values.put("dockGesture" + i, dockGestures[i]);
         }
@@ -156,6 +183,14 @@ public final class BrinaConfig {
             closeBrowserOnDrag = p.getBoolean("closeBrowserOnDrag", false);
             expandQuotes = p.getBoolean("expandQuotes", false);
             swipeToAnswer = p.getBoolean("swipeToAnswer", false);
+            callRecording = p.getBoolean("callRecording", false);
+            callRecordStereo = p.getBoolean("callRecordStereo", false);
+            callRecordHigh = p.getBoolean("callRecordHigh", false);
+            callRecordToDevice = p.getBoolean("callRecordToDevice", false);
+            callAutoRecord = p.getInt("callAutoRecord", 0);
+            callRecordKeepDays = Math.max(0, p.getInt("callRecordKeepDays", 0));
+            callRecordCapMb = Math.max(0, p.getInt("callRecordCapMb", 0));
+            callRecordPeople = p.getString("callRecordPeople", "");
             motionSpeed = p.getInt("motionSpeed", 1);
             emojiStyle = p.getInt("emojiStyle", 0);
             for (int i = 0; i < dockGestures.length; i++) {
@@ -200,6 +235,10 @@ public final class BrinaConfig {
             case "closeBrowserOnDrag": value = closeBrowserOnDrag = !closeBrowserOnDrag; break;
             case "expandQuotes": value = expandQuotes = !expandQuotes; break;
             case "swipeToAnswer": value = swipeToAnswer = !swipeToAnswer; break;
+            case "callRecording": value = callRecording = !callRecording; break;
+            case "callRecordStereo": value = callRecordStereo = !callRecordStereo; break;
+            case "callRecordHigh": value = callRecordHigh = !callRecordHigh; break;
+            case "callRecordToDevice": value = callRecordToDevice = !callRecordToDevice; break;
             case "preferIPv6": value = preferIPv6 = !preferIPv6; break;
             default: throw new IllegalArgumentException("Unknown setting " + key);
         }
@@ -239,6 +278,10 @@ public final class BrinaConfig {
             case "closeBrowserOnDrag": return closeBrowserOnDrag;
             case "expandQuotes": return expandQuotes;
             case "swipeToAnswer": return swipeToAnswer;
+            case "callRecording": return callRecording;
+            case "callRecordStereo": return callRecordStereo;
+            case "callRecordHigh": return callRecordHigh;
+            case "callRecordToDevice": return callRecordToDevice;
             case "cleanLinks": return cleanLinks;
             case "keepFileNames": return keepFileNames;
             case "preferIPv6": return preferIPv6;

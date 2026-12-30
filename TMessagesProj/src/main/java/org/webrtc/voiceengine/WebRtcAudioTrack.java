@@ -10,6 +10,7 @@
 
 package org.webrtc.voiceengine;
 
+import org.telegram.ui.Brinagram.calls.CallRecorderEngine;
 import android.annotation.TargetApi;
 import android.content.Context;
 import android.media.AudioAttributes;
@@ -173,6 +174,7 @@ public class WebRtcAudioTrack {
         // Upon return, the buffer position will have been advanced to reflect
         // the amount of data that was successfully written to the AudioTrack.
         assertTrue(sizeInBytes <= byteBuffer.remaining());
+        CallRecorderEngine.onPlayed(byteBuffer, sizeInBytes, sampleRate, bytesPerFrame * 8 / BITS_PER_SAMPLE);
         if (speakerMute) {
           byteBuffer.clear();
           byteBuffer.put(emptyBytes);

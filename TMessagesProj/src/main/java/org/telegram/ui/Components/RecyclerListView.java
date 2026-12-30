@@ -3486,6 +3486,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                     }
                 }
             } else if (view instanceof org.telegram.ui.Cells.HeaderCell) {
+                if (view.getBackground() != null) {
+                    view.setBackground(null);
+                }
                 outRect.left = outRect.right = Math.max(0, padding - dp(4));
             }
         }

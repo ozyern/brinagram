@@ -1,5 +1,6 @@
 package org.telegram.ui.Components.voip;
 
+import org.telegram.messenger.voip.VoIPServiceState;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -59,7 +60,7 @@ public class VoIPTimerView extends View {
 
     public void updateTimer() {
         removeCallbacks(updater);
-        VoIPService service = VoIPService.getSharedInstance();
+        VoIPServiceState service = VoIPService.getSharedState();
         if (service == null) {
             return;
         }

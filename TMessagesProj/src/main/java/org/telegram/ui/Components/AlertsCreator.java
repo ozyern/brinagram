@@ -7416,6 +7416,7 @@ public class AlertsCreator {
         builder.setMessage(replaceTags(LocaleController.getString(R.string.ContactsPermissionAlert)));
         builder.setPositiveButton(LocaleController.getString(R.string.ContactsPermissionAlertContinue), (dialog, which) -> callback.run(1));
         builder.setNegativeButton(LocaleController.getString(R.string.ContactsPermissionAlertNotNow), (dialog, which) -> callback.run(0));
+        builder.setOnCancelListener(dialog -> callback.run(0));
         return builder;
     }
 

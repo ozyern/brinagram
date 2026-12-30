@@ -26,6 +26,7 @@ public class BrinaWordmarkDrawable extends Drawable {
     private static final float X = 2f * R + STROKE;
     private static final float GAP = 8.5f;
     private static final float DESCENT = 28f;
+    private static final float CAP_OF_TEXT_SIZE = 0.72f;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -138,6 +139,34 @@ public class BrinaWordmarkDrawable extends Drawable {
                 canvas.save();
                 canvas.translate(x, y);
                 canvas.scale(mark.unit, mark.unit);
+                mark.drawLetters(canvas);
+                canvas.restore();
+            }
+        }, 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
+    }
+
+    /** The wordmark as a page title: it takes its height from the text around it, so it shrinks with a collapsing header. */
+    public static CharSequence asTitle() {
+        final BrinaWordmarkDrawable mark = new BrinaWordmarkDrawable(1f);
+        final SpannableStringBuilder text = new SpannableStringBuilder(BrinaBrand.APP_NAME);
+        text.setSpan(new ReplacementSpan() {
+            private float unitOf(Paint paint) {
+                return paint.getTextSize() * CAP_OF_TEXT_SIZE / CAP;
+            }
+
+            @Override
+            public int getSize(@NonNull Paint paint, CharSequence text, int start, int end, @Nullable Paint.FontMetricsInt fm) {
+                return (int) Math.ceil(mark.width * unitOf(paint));
+            }
+
+            @Override
+            public void draw(@NonNull Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, @NonNull Paint paint) {
+                mark.paint.setColor(paint.getColor());
+                mark.dotPaint.setColor(paint.getColor());
+                canvas.save();
+                canvas.translate(x, y);
+                canvas.scale(unitOf(paint), unitOf(paint));
                 mark.drawLetters(canvas);
                 canvas.restore();
             }

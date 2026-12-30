@@ -4,6 +4,9 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.isTablet;
 import static org.telegram.ui.GroupCallActivity.TRANSITION_DURATION;
 
+import org.telegram.ui.Brinagram.calls.RecordCallButton;
+import org.telegram.ui.Brinagram.calls.CallRecorder;
+import org.telegram.ui.Brinagram.calls.CallPreview;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -172,6 +175,7 @@ public class VoIPFragment implements
     private VoIpSwitchLayout bottomMuteBtn;
     private CallActionButton bottomEndCallBtn;
     private CallActionButton addBtn, hideBtn, messageBtn;
+    private RecordCallButton recordBtn;
     private CallPhotoView photoView;
     private TextView callingUserSubtitle;
     private static final int STATUS_TOP_DP = 70;
@@ -238,6 +242,8 @@ public class VoIPFragment implements
     private boolean wasEstablished;
 
     float touchSlop;
+
+    private static final String RECORDING_SAVED = "recording-saved";
 
     private static VoIPFragment instance;
     private VoIPWindowView windowView;
@@ -541,6 +547,8 @@ public class VoIPFragment implements
         NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.emojiLoaded);
         NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.closeInCallActivity);
         NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.nearEarEvent);
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.callRecordingChanged);
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.callRecordingSaved);
     }
 
     private void destroy() {
@@ -552,6 +560,9 @@ public class VoIPFragment implements
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.closeInCallActivity);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.nearEarEvent);
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.callRecordingChanged);
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.callRecordingSaved);
+        CallPreview.close();
         if (pipSource != null) {
             pipSource.destroy();
             pipSource = null;
@@ -582,6 +593,15 @@ public class VoIPFragment implements
                 callingUserMiniTextureRenderer.release();
                 initRenderers();
                 VoIPService.getSharedInstance().registerStateListener(this);
+            }
+        } else if (id == NotificationCenter.callRecordingChanged) {
+            if (recordBtn != null) {
+                recordBtn.update(true);
+            }
+        } else if (id == NotificationCenter.callRecordingSaved) {
+            if (notificationsLayout != null) {
+                notificationsLayout.addNotification(R.drawable.brina_input_waveform, LocaleController.getString(R.string.BrinaRecordSaved), RECORDING_SAVED, true);
+                AndroidUtilities.runOnUIThread(() -> notificationsLayout.removeNotification(RECORDING_SAVED), 2200);
             }
         } else if (id == NotificationCenter.emojiLoaded) {
             updateKeyView(true);
@@ -1137,7 +1157,10 @@ public class VoIPFragment implements
         bottomEndCallBtn.setScaleY(0f);
         bottomEndCallBtn.animate().setStartDelay(startDelay + 48).translationY(0).scaleY(1f).scaleX(1f).setDuration(250).start();
 
-        buttonsLayout.setButtons(new View[] {bottomMuteBtn, bottomVideoBtn, addBtn, hideBtn}, bottomSpeakerBtn, bottomEndCallBtn, messageBtn);
+        recordBtn = new RecordCallButton(context);
+        recordBtn.setVisibility(View.GONE);
+        recordBtn.setOnClickListener(view -> CallRecorder.toggle(VoIPService.getSharedInstance()));
+        buttonsLayout.setButtons(new View[] {bottomMuteBtn, bottomVideoBtn, addBtn, recordBtn, hideBtn}, bottomSpeakerBtn, bottomEndCallBtn, messageBtn);
 
         acceptDeclineView = new AcceptDeclineView(context);
         acceptDeclineView.setListener(new AcceptDeclineView.Listener() {
@@ -2104,7 +2127,7 @@ public class VoIPFragment implements
             hideUiRunnableWaiting = true;
         }
 
-        final boolean showBack = showAcceptDeclineView && !lockOnScreen && uiVisible;
+        final boolean showBack = (showAcceptDeclineView || inCall() && CallRecorder.isAvailable(service)) && !lockOnScreen && uiVisible;
         backIcon.setVisibility(showBack ? View.VISIBLE : View.GONE);
         backIcon.setAlpha(showBack ? 1f : 0f);
         final int floatingPadding = showAcceptDeclineView ? AndroidUtilities.dp(100) : CallPadLayout.fullHeight() + AndroidUtilities.dp(16);
@@ -2305,13 +2328,20 @@ public class VoIPFragment implements
         return ringingIn || currentState == VoIPService.STATE_ENDED ? AndroidUtilities.dp(80) : CallPadLayout.fullHeight();
     }
 
+    private boolean inCall() {
+        return currentState != VoIPService.STATE_WAITING_INCOMING && currentState != VoIPService.STATE_BUSY && currentState != VoIPService.STATE_ENDED;
+    }
+
     private void updateExtraButtons(VoIPService service) {
-        final boolean inCall = currentState != VoIPService.STATE_WAITING_INCOMING && currentState != VoIPService.STATE_BUSY && currentState != VoIPService.STATE_ENDED;
+        final boolean inCall = inCall();
+        final boolean recordable = CallRecorder.isAvailable(service);
+        recordBtn.setVisibility(recordable && (currentState == VoIPService.STATE_ESTABLISHED || currentState == VoIPService.STATE_RECONNECTING) ? View.VISIBLE : View.GONE);
+        recordBtn.update(false);
         final boolean canAdd = inCall && currentState != VoIPService.STATE_RINGING && currentState != VoIPService.STATE_EXCHANGING_KEYS
             && currentState != VoIPService.STATE_REQUESTING && currentState != VoIPService.STATE_CREATING
             && service != null && service.privateCall != null && service.privateCall.conference_supported;
         addBtn.setVisibility(canAdd && !lockOnScreen ? View.VISIBLE : View.GONE);
-        hideBtn.setVisibility(inCall && !lockOnScreen ? View.VISIBLE : View.GONE);
+        hideBtn.setVisibility(inCall && !lockOnScreen && !recordable ? View.VISIBLE : View.GONE);
         messageBtn.setVisibility(inCall && !lockOnScreen && !deviceIsLocked && participantsView == null ? View.VISIBLE : View.GONE);
         addBtn.animationDelay = hideBtn.animationDelay = messageBtn.animationDelay = 48;
     }
@@ -2623,6 +2653,13 @@ public class VoIPFragment implements
     private void updateButtons(boolean animated) {
         VoIPService service = VoIPService.getSharedInstance();
         if (service == null) {
+            if (CallPreview.state() != null) {
+                bottomSpeakerBtn.setType(VoIpSwitchLayout.Type.SPEAKER, false);
+                bottomVideoBtn.setType(VoIpSwitchLayout.Type.VIDEO, false);
+                bottomMuteBtn.setType(VoIpSwitchLayout.Type.MICRO, false);
+                bottomEndCallBtn.setOnClickListener(view -> windowView.finish());
+                updateExtraButtons(null);
+            }
             return;
         }
         if (animated) {

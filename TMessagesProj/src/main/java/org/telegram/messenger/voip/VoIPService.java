@@ -11,6 +11,8 @@ package org.telegram.messenger.voip;
 import static org.telegram.messenger.MessagesController.findUpdates;
 import static org.telegram.messenger.MessagesController.findUpdatesAndRemove;
 
+import org.telegram.ui.Brinagram.calls.CallPreview;
+import org.telegram.ui.Brinagram.calls.CallRecorder;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
@@ -973,6 +975,9 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
     public static VoIPServiceState getSharedState() {
         if (sharedInstance != null) {
             return sharedInstance;
+        }
+        if (CallPreview.state() != null) {
+            return CallPreview.state();
         }
 		if (VoIPGroupNotification.currentState != null) {
 			return VoIPGroupNotification.currentState;
@@ -4129,6 +4134,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (BuildVars.LOGS_ENABLED) {
 			FileLog.d("=============== VoIPService STOPPING ===============");
 		}
+		CallRecorder.stop();
 		stopForeground(true);
 		stopRinging();
 		if (currentAccount >= 0) {
@@ -4799,6 +4805,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			FileLog.d("== Call " + getCallID() + " state changed to " + state + " ==");
 		}
 		currentState = state;
+		CallRecorder.onCallState(this, state);
 		if (currentState == STATE_ESTABLISHED) {
 			destroyConverting();
 		}

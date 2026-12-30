@@ -5,6 +5,10 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.messenger.MessagesController.findUpdatesAndRemove;
 
+import java.util.List;
+import org.telegram.ui.Brinagram.calls.CallRecordingStore;
+import org.telegram.ui.Brinagram.calls.CallRecordingPlayerView;
+import org.telegram.ui.Brinagram.calls.CallRecording;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -280,7 +284,11 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
     @Override
 	@SuppressWarnings("unchecked")
 	public void didReceivedNotification(int id, int account, Object... args) {
-		if (id == NotificationCenter.didReceiveNewMessages) {
+		if (id == NotificationCenter.callRecordingsChanged) {
+			if (listView != null) {
+				listView.adapter.update(true);
+			}
+		} else if (id == NotificationCenter.didReceiveNewMessages) {
 			if (!firstLoaded) {
 				return;
 			}
@@ -462,6 +470,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		private final ImageView imageView;
 		private final ProfileSearchCell profileSearchCell;
 		private final CheckBox2 checkBox;
+		private final ImageView recordingView;
 
 		public CallCell(Context context, int currentAccount) {
 			super(context);
@@ -488,12 +497,28 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 			imageView.setContentDescription(getString(R.string.Call));
 			addView(imageView, LayoutHelper.createFrame(48, 48, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 8, 0, 8, 0));
 
+			recordingView = new ImageView(context);
+			recordingView.setImageResource(R.drawable.brina_input_waveform);
+			recordingView.setColorFilter(Theme.getColor(Theme.key_telegram_color_text), PorterDuff.Mode.SRC_IN);
+			recordingView.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), 1));
+			recordingView.setScaleType(ImageView.ScaleType.CENTER);
+			recordingView.setContentDescription(getString(R.string.BrinaRecordingPlay));
+			addView(recordingView, LayoutHelper.createFrame(48, 48, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 52, 0, 52, 0));
+
 			checkBox = new CheckBox2(context, 21);
 			checkBox.getCheckBoxBase().setBackgroundColor(Theme.getColor(Theme.key_telegram_color));
 			checkBox.setColor(-1, Theme.key_windowBackgroundWhite, Theme.key_checkboxCheck);
 			checkBox.setDrawUnchecked(false);
 			checkBox.setDrawBackgroundAsArc(3);
 			addView(checkBox, LayoutHelper.createFrame(24, 24, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 42, 32, 42, 0));
+		}
+
+		void setRecording(CallRecording recording, View.OnClickListener listener) {
+			recordingView.setTag(recording);
+			recordingView.setOnClickListener(listener);
+			recordingView.setVisibility(recording != null ? View.VISIBLE : View.GONE);
+			final int taken = dp(recording != null ? 80 : 32);
+			profileSearchCell.setPadding(LocaleController.isRTL ? taken : 0, 0, LocaleController.isRTL ? 0 : taken, 0);
 		}
 
 		public void setChecked(boolean checked, boolean animated) {
@@ -603,6 +628,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 			public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
 				final CallLogRow row = (CallLogRow) item.object;
 				final CallCell cell = (CallCell) view;
+				cell.setRecording((CallRecording) item.object2, item.clickCallback);
 				cell.set(row, item.clickCallback);
 				cell.setChecked(item.checked, false);
 			}
@@ -700,9 +726,11 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		getNotificationCenter().addObserver(this, NotificationCenter.activeGroupCallsUpdated);
 		getNotificationCenter().addObserver(this, NotificationCenter.chatInfoDidLoad);
 		getNotificationCenter().addObserver(this, NotificationCenter.groupCallUpdated);
+		NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.callRecordingsChanged);
 
 		if (arguments != null) {
 			needFinishFragment = arguments.getBoolean("needFinishFragment", true);
+			previewRecording = arguments.getBoolean("preview_recording");
 			hasMainTabs = arguments.getBoolean("hasMainTabs", false);
 		}
 
@@ -720,6 +748,10 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		getNotificationCenter().removeObserver(this, NotificationCenter.activeGroupCallsUpdated);
 		getNotificationCenter().removeObserver(this, NotificationCenter.chatInfoDidLoad);
 		getNotificationCenter().removeObserver(this, NotificationCenter.groupCallUpdated);
+		NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.callRecordingsChanged);
+		if (player != null) {
+			player.release();
+		}
 	}
 
 	@SuppressLint("UseCompatLoadingForDrawables")
@@ -750,6 +782,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
 		otherItem.setOnClickListener(v -> showItemOptions());
 
+		player = new CallRecordingPlayerView(this, context);
 		listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
 		listView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray, resourceProvider));
 		listView.setSections();
@@ -972,7 +1005,13 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		}
 		if (hasCalls) {
 			for (CallLogRow row : calls) {
-				items.add(CallCell.Factory.of(row, onCallClick(row)).setChecked(isSelected(row.calls)));
+				final CallRecording recording = recordingOf(row);
+				final UItem item = CallCell.Factory.of(row, onCallClick(row)).setChecked(isSelected(row.calls));
+				item.object2 = recording;
+				items.add(item);
+				if (recording != null && player != null && player.getRecording() == recording) {
+					items.add(UItem.asCustom(player, CallRecordingPlayerView.HEIGHT_DP));
+				}
 			}
 			if (!endReached) {
 				items.add(UItem.asFlicker(-1, FlickerLoadingView.CALL_LOG_TYPE));
@@ -982,9 +1021,29 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		}
 	}
 
+	private CallRecording recordingOf(CallLogRow row) {
+		if (previewRecording && row == calls.get(0)) {
+			final List<CallRecording> saved = CallRecordingStore.getInstance().list(currentAccount, 0);
+			return saved.isEmpty() ? null : saved.get(0);
+		}
+		for (TLRPC.Message message : row.calls) {
+			if (message.action != null) {
+				final CallRecording recording = CallRecordingStore.getInstance().ofCall(currentAccount, message.action.call_id);
+				if (recording != null) {
+					return recording;
+				}
+			}
+		}
+		return null;
+	}
+
 	private View.OnClickListener onCallClick(CallLogRow row) {
 		return view -> {
-			if (row.users.size() == 1) {
+			if (view.getTag() instanceof CallRecording) {
+				final CallRecording recording = (CallRecording) view.getTag();
+				player.open(player.getRecording() == recording ? null : recording);
+				listView.adapter.update(true);
+			} else if (row.users.size() == 1) {
 				final TLRPC.User user = row.users.get(0);
 				final TLRPC.UserFull userFull = getMessagesController().getUserFull(user.id);
 				VoIPHelper.startCall(lastCallUser = user, row.video, row.video || userFull != null && userFull.video_calls_available, getParentActivity(), null, getAccountInstance());
@@ -1483,6 +1542,9 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 			}
 		}
 	}
+
+	private CallRecordingPlayerView player;
+	private boolean previewRecording;
 
 	private static class CallLogRow {
 		public long call_id;
@@ -2028,6 +2090,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 				}).setDuration(Bulletin.DURATION_PROLONG).show();
 			});
 		}
+		io.add(R.drawable.brina_input_waveform, getString(R.string.BrinaRecordings), () -> presentFragment(new CallRecordingsActivity()));
 		io.add(R.drawable.msg_delete, getString(R.string.DeleteAllCalls), true, () -> showDeleteAlert(true));
 
 		io.show();

@@ -15,7 +15,6 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.Manifest;
 import android.annotation.TargetApi;
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -171,7 +170,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     private HeaderShadowView headerShadowView;
     private FragmentSearchField searchField;
 
-    private AlertDialog permissionDialog;
     private boolean askAboutContacts = true;
 
     private boolean disableSections;
@@ -1228,7 +1226,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                             }
                             askForPermissons(false);
                         });
-                        showDialog(permissionDialog = builder.create());
+                        showDialog(builder.create());
                     } else {
                         askForPermissons(true);
                     }
@@ -1239,14 +1237,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     protected RecyclerListView getListView() {
         return listView;
-    }
-
-    @Override
-    protected void onDialogDismiss(Dialog dialog) {
-        super.onDialogDismiss(dialog);
-        if (permissionDialog != null && dialog == permissionDialog && getParentActivity() != null && askAboutContacts) {
-            askForPermissons(false);
-        }
     }
 
     @TargetApi(Build.VERSION_CODES.M)

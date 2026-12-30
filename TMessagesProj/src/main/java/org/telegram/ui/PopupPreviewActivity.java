@@ -3,6 +3,8 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Brinagram.calls.CallRecorderCheck;
+import org.telegram.ui.Brinagram.calls.CallPreview;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -36,10 +38,11 @@ public class PopupPreviewActivity extends UniversalFragment {
 
     public static final String EXTRA_TYPE = "brinagram_preview_popup";
 
-    private static final String[] TYPES = {"add_birthday", "friend_birthday", "birthday_picker", "bulletin", "bulletin_undo", "context_menu", "alert_dialog", "alert_destructive", "typing_bubble"};
+    private static final String[] TYPES = {"add_birthday", "friend_birthday", "birthday_picker", "bulletin", "bulletin_undo", "context_menu", "alert_dialog", "alert_destructive", "typing_bubble", "call_recording", "call_recorder_test", "call_log_recording"};
     private static final int[] TITLES = {
         R.string.BrinaPreviewAddBirthday, R.string.BrinaPreviewFriendBirthday, R.string.BrinaPreviewBirthdayPicker, R.string.BrinaPreviewBulletin,
-        R.string.BrinaPreviewUndo, R.string.BrinaPreviewMenu, R.string.BrinaPreviewDialog, R.string.BrinaPreviewDestructive, R.string.BrinaPreviewTyping
+        R.string.BrinaPreviewUndo, R.string.BrinaPreviewMenu, R.string.BrinaPreviewDialog, R.string.BrinaPreviewDestructive, R.string.BrinaPreviewTyping,
+        R.string.BrinaPreviewCall, R.string.BrinaPreviewRecorder, R.string.BrinaPreviewCallLog
     };
 
     private String pendingType;
@@ -156,6 +159,24 @@ public class PopupPreviewActivity extends UniversalFragment {
                 chat.putLong("user_id", getUserConfig().getClientUserId());
                 chat.putBoolean("preview_typing", true);
                 presentFragment(new ChatActivity(chat));
+                break;
+            case "call_recording":
+                CallPreview.open(getParentActivity(), currentAccount, sampleUser(1, "Maya"));
+                break;
+            case "call_log_recording":
+                final Bundle log = new Bundle();
+                log.putBoolean("preview_recording", true);
+                presentFragment(new CallLogActivity(log));
+                break;
+            case "call_recorder_test":
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.BrinaPreviewRecorderBusy)).show();
+                final String name = getString(R.string.BrinaPreviewRecorderName);
+                CallRecorderCheck.run(currentAccount, name, false, mono -> CallRecorderCheck.run(currentAccount, name, true, stereo -> {
+                    if (getContext() != null) {
+                        showDialog(new AlertDialog.Builder(getContext(), getResourceProvider())
+                            .setTitle(getString(R.string.BrinaPreviewRecorder)).setMessage(mono + "\n\n" + stereo).setPositiveButton(getString(R.string.OK), null).create());
+                    }
+                }));
                 break;
             case "bulletin":
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.copy, getString(R.string.LinkCopied)).show();

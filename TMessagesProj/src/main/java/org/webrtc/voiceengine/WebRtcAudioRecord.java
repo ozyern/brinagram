@@ -10,6 +10,7 @@
 
 package org.webrtc.voiceengine;
 
+import org.telegram.ui.Brinagram.calls.CallRecorderEngine;
 import android.annotation.TargetApi;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
@@ -166,6 +167,7 @@ public class WebRtcAudioRecord {
       Logging.d(TAG, "AudioRecordThread" + WebRtcAudioUtils.getThreadInfo());
 
       long lastTime = System.nanoTime();
+      final int sampleRate = audioRecord.getSampleRate(), channelCount = audioRecord.getChannelCount();
       while (keepAlive) {
         int bytesRead = audioRecord.read(byteBuffer, byteBuffer.capacity());
         int deviceBytesRead;
@@ -198,6 +200,7 @@ public class WebRtcAudioRecord {
           // in case they've been unregistered after stopRecording() returned.
           if (keepAlive) {
             try {
+              CallRecorderEngine.onCaptured(byteBuffer, bytesRead, sampleRate, channelCount);
               nativeDataIsRecorded(bytesRead, nativeAudioRecord);
             } catch (UnsatisfiedLinkError unsatisfiedLinkError) {
               FileLog.e(unsatisfiedLinkError);

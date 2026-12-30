@@ -3,6 +3,7 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.glass.BrinaWordmarkDrawable;
 import android.net.Uri;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
@@ -64,6 +65,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
     static final int ID_DECLUTTER = 23;
     static final int ID_SWIPE_TO_ANSWER = 24;
     static final int ID_MOTION = 25;
+    static final int ID_CALL_RECORDING = 27;
 
     private LookPreviewView preview;
     private View avatarCorners;
@@ -91,7 +93,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
 
     @Override
     protected CharSequence getTitle() {
-        return getString(R.string.BrinaSettings);
+        return BrinaWordmarkDrawable.asTitle();
     }
 
     @Override
@@ -130,6 +132,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsCalls)));
         items.add(UItem.asCheck(ID_ASK_BEFORE_CALL, getString(R.string.BrinaAskBeforeCall)).setChecked(BrinaConfig.askBeforeCall));
         items.add(UItem.asCheck(ID_SWIPE_TO_ANSWER, getString(R.string.BrinaSwipeToAnswer)).setChecked(BrinaConfig.swipeToAnswer));
+        items.add(UItem.asButton(ID_CALL_RECORDING, getString(R.string.BrinaRecordTitle)));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsConnection)));
@@ -165,6 +168,9 @@ public class BrinaSettingsActivity extends UniversalFragment {
                 return;
             case ID_BACKUP_RESTORE:
                 pickBackup(new Intent(Intent.ACTION_OPEN_DOCUMENT), REQUEST_BACKUP_RESTORE);
+                return;
+            case ID_CALL_RECORDING:
+                presentFragment(new CallRecordingSettingsActivity());
                 return;
             case ID_MOTION:
                 presentFragment(new MotionSettingsActivity());

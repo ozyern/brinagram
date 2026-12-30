@@ -75,6 +75,18 @@ final class BrinaSettingsIndex {
         {GlassSettingsActivity.ID_DOCK, R.string.BrinaGlassDock},
     };
 
+    private static final int[][] CALL_RECORDING = {
+        {CallRecordingSettingsActivity.ID_ENABLED, R.string.BrinaRecordEnabled},
+        {CallRecordingSettingsActivity.ID_RECORDINGS, R.string.BrinaRecordings},
+        {CallRecordingSettingsActivity.ID_FIRST_AUTO, R.string.BrinaRecordAuto},
+        {CallRecordingSettingsActivity.ID_PEOPLE, R.string.BrinaRecordPeople},
+        {CallRecordingSettingsActivity.ID_STEREO, R.string.BrinaRecordChannels},
+        {CallRecordingSettingsActivity.ID_HIGH, R.string.BrinaRecordQuality},
+        {CallRecordingSettingsActivity.ID_DEVICE, R.string.BrinaRecordPlace},
+        {CallRecordingSettingsActivity.ID_KEEP, R.string.BrinaRecordKeep},
+        {CallRecordingSettingsActivity.ID_CAP, R.string.BrinaRecordCap},
+    };
+
     private final BaseFragment from;
     private final ArrayList<ProfileActivity.SearchAdapter.SearchResult> results = new ArrayList<>();
 
@@ -90,6 +102,7 @@ final class BrinaSettingsIndex {
         index.addPage(3, R.string.BrinaGlassAdvancedTitle, R.drawable.brina_set_glass, GLASS_ADVANCED, () -> new GlassSettingsActivity(true));
         index.addPage(4, R.string.BrinaDeclutterTitle, R.drawable.brina_set_chats, declutterRows(), ChatDeclutterActivity::new);
         index.addPage(5, R.string.BrinaMotionTitle, R.drawable.brina_set_sliders, new int[][] {{MotionSettingsActivity.ID_FIRST_SPEED, R.string.BrinaMotionSpeed}, {MotionSettingsActivity.ID_FIRST_HAPTIC, R.string.BrinaHapticStrength}}, MotionSettingsActivity::new);
+        index.addPage(6, R.string.BrinaRecordTitle, R.drawable.brina_set_sliders, CALL_RECORDING, CallRecordingSettingsActivity::new);
         return index.results;
     }
 

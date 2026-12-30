@@ -13,6 +13,9 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.text.style.RelativeSizeSpan;
+import android.text.style.ForegroundColorSpan;
+import org.telegram.ui.Brinagram.calls.CallRecorder;
 import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
@@ -1380,6 +1383,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        AndroidUtilities.cancelRunOnUIThread(callTick);
         if (animatorSet != null) {
             animatorSet.cancel();
             animatorSet = null;
@@ -2698,6 +2702,8 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         updateCallTitle();
     }
 
+    private final Runnable callTick = this::updateCallTitle;
+
     private void updateCallTitle() {
         checkCreateView();
         VoIPService service = VoIPService.getSharedInstance();
@@ -2744,13 +2750,26 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
                 }
             } else if (service.getUser() != null) {
                 TLRPC.User user = service.getUser();
-                if (chatActivity != null && chatActivity.getCurrentUser() != null && chatActivity.getCurrentUser().id == user.id) {
-                    titleTextView.setText(getString(R.string.ReturnToCall));
-                } else {
-                    titleTextView.setText(ContactsController.formatName(user.first_name, user.last_name));
-                }
+                final boolean here = chatActivity != null && chatActivity.getCurrentUser() != null && chatActivity.getCurrentUser().id == user.id;
+                titleTextView.setText(withCallTime(service, here ? getString(R.string.ReturnToCall) : ContactsController.formatName(user.first_name, user.last_name)), false);
             }
         }
+    }
+
+    private CharSequence withCallTime(VoIPService service, String title) {
+        AndroidUtilities.cancelRunOnUIThread(callTick);
+        if (service.getCallState() != VoIPService.STATE_ESTABLISHED || !isAttachedToWindow()) {
+            return title;
+        }
+        AndroidUtilities.runOnUIThread(callTick, 1000 - service.getCallDuration() % 1000);
+        final SpannableStringBuilder text = new SpannableStringBuilder(title).append("   ");
+        if (CallRecorder.isRecording()) {
+            final int from = text.length();
+            text.append("\u25CF ");
+            text.setSpan(new ForegroundColorSpan(0xFFFF453A), from, from + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new RelativeSizeSpan(0.7f), from, from + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return text.append(AndroidUtilities.formatLongDuration((int) (service.getCallDuration() / 1000)));
     }
 
     private int getTitleTextColor() {

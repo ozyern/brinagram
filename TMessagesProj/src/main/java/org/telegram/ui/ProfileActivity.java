@@ -21,6 +21,7 @@ import static org.telegram.ui.Stars.StarGiftSheet.replaceUnderstood;
 import static org.telegram.ui.Stars.StarsIntroActivity.formatStarsAmountShort;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
+import org.telegram.ui.Brinagram.calls.CallRecordingStore;
 import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.BrinaConfig;
@@ -609,6 +610,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int enable_no_forwards = 46;
     private final static int disable_no_forwards = 47;
     private final static int send_money = 48;
+    private final static int call_recordings = 49;
 
     private Rect rect = new Rect();
 
@@ -2824,6 +2826,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     presentFragment(fragment);
                 } else if (id == share) {
                     onShareClicked();
+                } else if (id == call_recordings) {
+                    presentFragment(new CallRecordingsActivity(userId));
                 } else if (id == add_shortcut) {
                     try {
                         long did;
@@ -12404,6 +12408,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         otherItem.setSubItemShown(enable_no_forwards, forwardsAllowed);
                         otherItem.setSubItemShown(disable_no_forwards, !forwardsAllowed);
                     }
+                }
+                if (!isBot && !CallRecordingStore.getInstance().list(currentAccount, userId).isEmpty()) {
+                    otherItem.addSubItem(call_recordings, R.drawable.brina_input_waveform, LocaleController.getString(R.string.BrinaRecordings));
                 }
                 if (!isBot && getContactsController().contactsDict.get(userId) != null) {
                     otherItem.addSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
