@@ -3,6 +3,7 @@ package org.telegram.ui.Components.glass;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import org.telegram.messenger.RenderCores;
 import android.view.ViewParent;
 import android.view.ViewGroup;
 import android.graphics.Canvas;
@@ -198,6 +199,7 @@ public final class RefractiveThumbRenderer {
             standOut();
         }
         if (isMoving()) {
+            RenderCores.holdFast();
             host.invalidate();
         }
     }

@@ -20,8 +20,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.RecordingCanvas;
 import android.graphics.RenderEffect;
@@ -574,6 +572,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private final Paint accentPaint = new Paint();
+    private boolean accentDark;
     private int accentColor;
     private int glassVersion = GlassConfig.version;
 
@@ -675,9 +674,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         lensPath.addRoundRect(lens, r, r, Path.Direction.CW);
 
         final int accent = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        if (accentColor != accent) {
+        if (accentColor != accent || accentDark != dark) {
             accentColor = accent;
-            accentPaint.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
+            accentDark = dark;
+            accentPaint.setColorFilter(GlassTabView.litFilter(accent, dark));
         }
 
         final boolean refracts = GlassConfig.shaders() && glass != null && GlassConfig.dock()

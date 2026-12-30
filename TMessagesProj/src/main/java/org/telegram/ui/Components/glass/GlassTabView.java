@@ -4,6 +4,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.ColorFilter;
 import android.graphics.drawable.GradientDrawable;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -168,6 +170,17 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                 updateColors();
             }
         }
+    }
+
+    /** Idle tabs are translucent, so a plain tint would leave the lit copy as faint as they are. */
+    public static ColorFilter litFilter(int accent, boolean dark) {
+        final float strength = 1f / (dark ? SmokedGlass.IDLE_TAB_ALPHA : LIGHT_IDLE_ALPHA);
+        return new ColorMatrixColorFilter(new float[]{
+            0, 0, 0, 0, Color.red(accent),
+            0, 0, 0, 0, Color.green(accent),
+            0, 0, 0, 0, Color.blue(accent),
+            0, 0, 0, strength, 0
+        });
     }
 
     public void drawLit(Canvas canvas, Paint accent) {
@@ -474,13 +487,15 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         invalidate();
     }
 
+    private static final float LIGHT_IDLE_ALPHA = 0.82f;
+
     private boolean attachRail;
     private boolean needUpdateBackupViewColor;
     private GradientDrawable avatarRing;
 
     private void updateColors() {
         final float selected = isSelectedAnimator.getFloatValue() * (liquidDock ? emphasis : 1f);
-        final int idle = liquidDock || attachRail ? Theme.multAlpha(GlassConfig.content(colorDefault, isGlassDark(resourcesProvider)), isGlassDark(resourcesProvider) ? SmokedGlass.IDLE_TAB_ALPHA : 0.82f) : colorDefault;
+        final int idle = liquidDock || attachRail ? Theme.multAlpha(GlassConfig.content(colorDefault, isGlassDark(resourcesProvider)), isGlassDark(resourcesProvider) ? SmokedGlass.IDLE_TAB_ALPHA : LIGHT_IDLE_ALPHA) : colorDefault;
         final int color = ColorUtils.blendARGB(idle, colorSelected, selected);
         final int colorText = ColorUtils.blendARGB(idle, liquidDock || attachRail ? colorSelected : colorSelectedText, selected);
 
@@ -507,6 +522,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private boolean lastIsSelected;
     private int lastIconAnimationRaw;
+    private int stencilIcon;
     private long lastBotIconId;
 
     private void checkPlayAnimation(boolean animated) {
@@ -543,7 +559,10 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         }
 
         if (tabAnimation.iconStatic != -1) {
-            imageView.setImageResource(tabAnimation.iconStatic);
+            if (stencilIcon != tabAnimation.iconStatic || imageView.getDrawable() == null) {
+                stencilIcon = tabAnimation.iconStatic;
+                imageView.setImageDrawable(StencilDrawable.of(getContext(), stencilIcon));
+            }
             updateColors();
             return;
         }

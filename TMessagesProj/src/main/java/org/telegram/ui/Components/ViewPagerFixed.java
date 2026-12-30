@@ -3,6 +3,7 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.Utilities.swapItems;
 
+import org.telegram.messenger.RenderCores;
 import android.graphics.Path;
 import org.telegram.ui.Brinagram.motion.ThumbScrubber;
 import org.telegram.ui.Brinagram.motion.PagerScrub;
@@ -429,6 +430,7 @@ public class ViewPagerFixed extends FrameLayout {
     }
 
     protected void setTranslationX(View view, float tx) {
+        RenderCores.holdFast();
         view.setTranslationX(tx);
     }
 
