@@ -20,8 +20,6 @@ final class BrinaSettingsIndex {
         {BrinaSettingsActivity.ID_LIQUID_GLASS, R.string.BrinaLiquidGlass},
         {BrinaSettingsActivity.ID_DOCK_FOLDS, R.string.BrinaDockFolds},
         {BrinaSettingsActivity.ID_HAPTICS, R.string.BrinaHaptics},
-        {BrinaSettingsActivity.ID_HIDE_STORIES, R.string.BrinaHideStories},
-        {BrinaSettingsActivity.ID_NUMBER_ROUNDING, R.string.BrinaDisableNumberRounding},
         {BrinaSettingsActivity.ID_PLAIN_CHAT_BACKGROUND, R.string.BrinaPlainChatBackground},
         {BrinaSettingsActivity.ID_SHOW_MESSAGE_TIME, R.string.BrinaShowMessageTime},
         {BrinaSettingsActivity.ID_HIDE_KEYBOARD, R.string.BrinaHideKeyboardOnScroll},
@@ -87,7 +85,20 @@ final class BrinaSettingsIndex {
         index.addPage(1, R.string.BrinaNetworkTitle, R.drawable.brina_set_sliders, NETWORK, NetworkSettingsActivity::new);
         index.addPage(2, R.string.BrinaGlassTitle, R.drawable.brina_set_glass, GLASS, GlassSettingsActivity::new);
         index.addPage(3, R.string.BrinaGlassAdvancedTitle, R.drawable.brina_set_glass, GLASS_ADVANCED, () -> new GlassSettingsActivity(true));
+        index.addPage(4, R.string.BrinaDeclutterTitle, R.drawable.brina_set_chats, declutterRows(), ChatDeclutterActivity::new);
         return index.results;
+    }
+
+    private static int[][] declutterRows() {
+        final int switches = ChatDeclutterActivity.TITLES.length;
+        final int[][] rows = new int[switches + 3][];
+        for (int i = 0; i < switches; i++) {
+            rows[i] = new int[] {ChatDeclutterActivity.ID_FIRST_SWITCH + i, ChatDeclutterActivity.TITLES[i]};
+        }
+        rows[switches] = new int[] {ChatDeclutterActivity.ID_SELECTION_MENU, R.string.BrinaSelectionMenu};
+        rows[switches + 1] = new int[] {ChatDeclutterActivity.ID_LONG_PRESS, R.string.BrinaDockLongPress};
+        rows[switches + 2] = new int[] {ChatDeclutterActivity.ID_DOUBLE_TAP, R.string.BrinaDockDoubleTap};
+        return rows;
     }
 
     private void addPage(int page, int title, int icon, int[][] rows, Utilities.Callback0Return<UniversalFragment> create) {

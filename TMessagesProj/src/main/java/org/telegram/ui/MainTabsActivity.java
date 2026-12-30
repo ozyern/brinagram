@@ -5,6 +5,8 @@ import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_ACCOUNTS;
 
+import org.telegram.ui.Components.Haptics;
+import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -358,11 +360,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.BRINA_SETTINGS, R.string.Settings);
         tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
         tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
-        tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);
-        tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
-        tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
-        tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
-
+        setLongPress(INDEX_CHATS, this::openFoldersSelector);
+        setLongPress(INDEX_CONTACTS, this::openContactsSelector);
+        setLongPress(INDEX_SETTINGS, null);
+        setLongPress(INDEX_CALLS, this::openCallsSelector);
+        setLongPress(INDEX_PROFILE, this::openAccountSelector);
+        tabsView.setOnDoubleTap(tab -> {
+            for (int index = 0; index < tabs.length; index++) {
+                if (tabs[index] == tab) {
+                    return runDockGesture(index, true);
+                }
+            }
+            return false;
+        });
 
         for (int index = 0; index < tabs.length; index++) {
             final GlassTabView view = tabs[index];
@@ -624,6 +634,30 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             final Paint.FontMetrics fontMetrics = textPaint.getFontMetrics();
             final float baseline = centerY - (fontMetrics.ascent + fontMetrics.descent) / 2f;
             canvas.drawText(count, left + (counterWidth - textPaint.measureText(count)) / 2f, baseline, textPaint);
+        }
+    }
+
+    private void setLongPress(int index, View.OnLongClickListener standard) {
+        tabs[index].setOnLongClickListener(v -> runDockGesture(index, false) || standard != null && standard.onLongClick(v));
+    }
+
+    private boolean runDockGesture(int index, boolean doubleTap) {
+        final int action = BrinaConfig.dockGesture(indexToPosition(index), doubleTap);
+        if (action == DockGestures.STANDARD) {
+            return false;
+        }
+        if (dialogsActivity == null) {
+            prepareDialogsActivity(null);
+        }
+        Haptics.lift(tabs[index]);
+        DockGestures.run(action, this, dialogsActivity);
+        return true;
+    }
+
+    void showChats() {
+        if (viewPager.getCurrentPosition() != POSITION_CHATS) {
+            selectTab(POSITION_CHATS, true);
+            viewPager.scrollToPosition(POSITION_CHATS);
         }
     }
 

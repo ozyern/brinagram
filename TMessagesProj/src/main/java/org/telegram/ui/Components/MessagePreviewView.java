@@ -1035,6 +1035,13 @@ public class MessagePreviewView extends FrameLayout {
                     captionButton = null;
                 }
 
+                if (messagePreviewParams.canEditText() && canHideSenderName) {
+                    final ActionBarMenuSubItem editText = new ActionBarMenuSubItem(context, true, false, resourcesProvider);
+                    editText.setOnClickListener(view -> editForwardedText());
+                    editText.setTextAndIcon(LocaleController.getString(R.string.BrinaEditText), R.drawable.msg_edit);
+                    menu.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+                }
+
                 ActionBarMenuSubItem changeRecipientView = new ActionBarMenuSubItem(context, true, false, resourcesProvider);
                 changeRecipientView.setOnClickListener(view -> selectAnotherChat(true));
                 changeRecipientView.setTextAndIcon(LocaleController.getString(R.string.ChangeRecipient), R.drawable.msg_forward_replace);
@@ -2030,6 +2037,9 @@ public class MessagePreviewView extends FrameLayout {
 
     protected void removeQuote() {
 
+    }
+
+    protected void editForwardedText() {
     }
 
     protected void removeForward() {

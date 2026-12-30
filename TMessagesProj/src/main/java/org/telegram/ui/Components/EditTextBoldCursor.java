@@ -150,6 +150,12 @@ public class EditTextBoldCursor extends EditTextEffects {
     private ViewTreeObserver.OnPreDrawListener listenerFixer;
 
     private FloatingToolbar floatingToolbar;
+    private int floatingToolbarGap;
+
+    public void setFloatingToolbarGap(int gap) {
+        floatingToolbarGap = gap;
+    }
+
     public FloatingActionMode floatingActionMode;
     private ViewTreeObserver.OnPreDrawListener floatingToolbarPreDrawListener;
     private View windowView;
@@ -1197,6 +1203,7 @@ public class EditTextBoldCursor extends EditTextEffects {
             floatingToolbar.setOnPremiumLockClick(onPremiumMenuLockClickListener);
             floatingToolbar.setQuoteShowVisible(this::shouldShowQuoteButton);
             floatingActionMode = new FloatingActionMode(getContext(), new ActionModeCallback2Wrapper(callback), this, floatingToolbar);
+            floatingActionMode.setTopGap(floatingToolbarGap);
             floatingToolbarPreDrawListener = () -> {
                 if (floatingActionMode != null) {
                     floatingActionMode.updateViewLocationInWindow();

@@ -38,6 +38,21 @@ public final class BrinaConfig {
     public static boolean keepFileNames = true;
     public static float avatarCorners = 1f;
 
+    public static boolean keepPlaceOnReply;
+    public static boolean formattingStrip;
+    public static boolean deleteForEveryone;
+    public static boolean unreadOnTop;
+    public static boolean showJoinDate;
+    public static boolean showForwardTime;
+    public static boolean hideChannelBar;
+    public static boolean hideGiftButton;
+    public static boolean hideBotOpen;
+    public static boolean closeBrowserOnDrag;
+    public static boolean expandQuotes;
+
+    public static final int DOCK_TABS = 4;
+    private static final int[] dockGestures = new int[DOCK_TABS * 2];
+
     private BrinaConfig() {}
 
     private static SharedPreferences prefs() {
@@ -76,6 +91,20 @@ public final class BrinaConfig {
             cleanLinks = p.getBoolean("cleanLinks", true);
             keepFileNames = p.getBoolean("keepFileNames", true);
             avatarCorners = Math.max(0f, Math.min(1f, p.getFloat("avatarCorners", 1f)));
+            keepPlaceOnReply = p.getBoolean("keepPlaceOnReply", false);
+            formattingStrip = p.getBoolean("formattingStrip", false);
+            deleteForEveryone = p.getBoolean("deleteForEveryone", false);
+            unreadOnTop = p.getBoolean("unreadOnTop", false);
+            showJoinDate = p.getBoolean("showJoinDate", false);
+            showForwardTime = p.getBoolean("showForwardTime", false);
+            hideChannelBar = p.getBoolean("hideChannelBar", false);
+            hideGiftButton = p.getBoolean("hideGiftButton", false);
+            hideBotOpen = p.getBoolean("hideBotOpen", false);
+            closeBrowserOnDrag = p.getBoolean("closeBrowserOnDrag", false);
+            expandQuotes = p.getBoolean("expandQuotes", false);
+            for (int i = 0; i < dockGestures.length; i++) {
+                dockGestures[i] = p.getInt("dockGesture" + i, 0);
+            }
             loaded = true;
         }
     }
@@ -104,6 +133,17 @@ public final class BrinaConfig {
             case "haptics": value = haptics = !haptics; break;
             case "cleanLinks": value = cleanLinks = !cleanLinks; break;
             case "keepFileNames": value = keepFileNames = !keepFileNames; break;
+            case "keepPlaceOnReply": value = keepPlaceOnReply = !keepPlaceOnReply; break;
+            case "formattingStrip": value = formattingStrip = !formattingStrip; break;
+            case "deleteForEveryone": value = deleteForEveryone = !deleteForEveryone; break;
+            case "unreadOnTop": value = unreadOnTop = !unreadOnTop; break;
+            case "showJoinDate": value = showJoinDate = !showJoinDate; break;
+            case "showForwardTime": value = showForwardTime = !showForwardTime; break;
+            case "hideChannelBar": value = hideChannelBar = !hideChannelBar; break;
+            case "hideGiftButton": value = hideGiftButton = !hideGiftButton; break;
+            case "hideBotOpen": value = hideBotOpen = !hideBotOpen; break;
+            case "closeBrowserOnDrag": value = closeBrowserOnDrag = !closeBrowserOnDrag; break;
+            case "expandQuotes": value = expandQuotes = !expandQuotes; break;
             case "preferIPv6": value = preferIPv6 = !preferIPv6; break;
             default: throw new IllegalArgumentException("Unknown setting " + key);
         }
@@ -131,6 +171,17 @@ public final class BrinaConfig {
             case "fastIpv4Fallback": return fastIpv4Fallback;
             case "directWithoutProxy": return directWithoutProxy;
             case "haptics": return haptics;
+            case "keepPlaceOnReply": return keepPlaceOnReply;
+            case "formattingStrip": return formattingStrip;
+            case "deleteForEveryone": return deleteForEveryone;
+            case "unreadOnTop": return unreadOnTop;
+            case "showJoinDate": return showJoinDate;
+            case "showForwardTime": return showForwardTime;
+            case "hideChannelBar": return hideChannelBar;
+            case "hideGiftButton": return hideGiftButton;
+            case "hideBotOpen": return hideBotOpen;
+            case "closeBrowserOnDrag": return closeBrowserOnDrag;
+            case "expandQuotes": return expandQuotes;
             case "cleanLinks": return cleanLinks;
             case "keepFileNames": return keepFileNames;
             case "preferIPv6": return preferIPv6;
@@ -160,5 +211,24 @@ public final class BrinaConfig {
     public static int downloadWindowMb() {
         load();
         return downloadProfile == DOWNLOAD_EXTREME ? 8 : downloadProfile == DOWNLOAD_FAST ? 4 : 0;
+    }
+
+    public static int dockGesture(int tab, boolean doubleTap) {
+        load();
+        return dockGestures[tab * 2 + (doubleTap ? 1 : 0)];
+    }
+
+    public static void setDockGesture(int tab, boolean doubleTap, int action) {
+        final int index = tab * 2 + (doubleTap ? 1 : 0);
+        dockGestures[index] = action;
+        prefs().edit().putInt("dockGesture" + index, action).apply();
+    }
+
+    public static String selectionMenu() {
+        return prefs().getString("selectionMenu", "");
+    }
+
+    public static void setSelectionMenu(String value) {
+        prefs().edit().putString("selectionMenu", value).apply();
     }
 }

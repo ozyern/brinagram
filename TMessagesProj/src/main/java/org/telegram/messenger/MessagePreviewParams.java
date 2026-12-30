@@ -179,6 +179,7 @@ public class MessagePreviewParams {
     public boolean multipleUsers;
 
     public boolean hideForwardSendersName;
+    public boolean textEdited;
     public boolean hideCaption;
     public boolean willSeeSenders;
 
@@ -552,6 +553,33 @@ public class MessagePreviewParams {
     private MessagePreviewView previewView;
     public void attach(MessagePreviewView previewView) {
         this.previewView = previewView;
+    }
+
+    public boolean canEditText() {
+        if (isSecret || forwardMessages == null || forwardMessages.messages.size() != 1) {
+            return false;
+        }
+        final MessageObject message = forwardMessages.messages.get(0);
+        final TLRPC.MessageMedia media = MessageObject.getMedia(message);
+        return message.type == MessageObject.TYPE_TEXT || message.messageOwner.rich_message == null && media != null && media.ttl_seconds == 0
+            && (media.photo instanceof TLRPC.TL_photo || media.document instanceof TLRPC.TL_document) && !message.isAnyKindOfSticker() && !message.isRoundVideo();
+    }
+
+    public void editText(String text, ArrayList<TLRPC.MessageEntity> entities) {
+        final MessageObject source = forwardMessages.messages.get(0);
+        final TLRPC.Message copy = TLObject.deepCopy(source.messageOwner, TLRPC.Message::TLdeserialize);
+        if (copy == null) {
+            return;
+        }
+        copy.message = text;
+        copy.entities = entities == null ? new ArrayList<>() : entities;
+        copy.dialog_id = source.getDialogId();
+        final MessageObject edited = new MessageObject(source.currentAccount, copy, true, true);
+        final ArrayList<MessageObject> list = new ArrayList<>();
+        list.add(edited);
+        textEdited = true;
+        hideForwardSendersName = true;
+        checkEdits(list);
     }
 
     public void checkEdits(ArrayList<MessageObject> replaceMessageObjects) {

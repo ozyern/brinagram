@@ -17,6 +17,7 @@ import static org.telegram.messenger.MessageObject.POSITION_FLAG_LEFT;
 import static org.telegram.messenger.MessageObject.POSITION_FLAG_RIGHT;
 import static org.telegram.messenger.MessageObject.POSITION_FLAG_TOP;
 
+import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -15744,6 +15745,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         public void dismiss(boolean tabs) {
             if (dismissing) return;
             dismissing = true;
+            tabs = tabs && !BrinaConfig.closeBrowserOnDrag;
             dismissingIntoTabs = tabs;
             if (tabs) {
                 LaunchActivity.instance.getBottomSheetTabsOverlay().dismissSheet(this);

@@ -16,7 +16,7 @@ public class BrinaConfigTest {
         "plainChatBackground", "hideKeyboardOnChatScroll", "disableJumpToNextChannel", "disableGreetingSticker", "disableInstantCamera",
         "disableVoiceMessageAutoPlay", "disableProximityEvents", "showMessageTime", "askBeforeCall", "hideStories", "dockFolds",
         "disableNumberRounding", "uploadBoost", "prioritizeManualDownloads", "keepTransfersAlive", "fastIpv4Fallback", "preferIPv6",
-        "directWithoutProxy", "haptics", "cleanLinks", "keepFileNames"
+        "directWithoutProxy", "haptics", "keepPlaceOnReply", "formattingStrip", "deleteForEveryone", "unreadOnTop", "showJoinDate", "showForwardTime", "hideChannelBar", "hideGiftButton", "hideBotOpen", "closeBrowserOnDrag", "expandQuotes", "cleanLinks", "keepFileNames"
     };
 
     private Map<String, Object> stored;

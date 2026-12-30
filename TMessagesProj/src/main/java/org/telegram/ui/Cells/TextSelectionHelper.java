@@ -5,6 +5,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.ui.ActionBar.FloatingToolbar.STYLE_THEME;
 import static org.telegram.ui.ActionBar.Theme.key_chat_inTextSelectionHighlight;
 
+import org.telegram.ui.Components.SelectionMenu;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -1538,7 +1539,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
         }
     }
 
-    private static final int TRANSLATE = 3;
+    private static final int TRANSLATE = SelectionMenu.TRANSLATE;
     private ActionMode.Callback createActionCallback() {
         final ActionMode.Callback callback = new ActionMode.Callback() {
             @Override
@@ -1549,6 +1550,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                 menu.add(Menu.NONE, android.R.id.cut, 3, android.R.string.cut);
                 menu.add(Menu.NONE, android.R.id.paste, 4, android.R.string.paste);
                 menu.add(Menu.NONE, android.R.id.selectAll, 5, android.R.string.selectAll);
+                SelectionMenu.arrange(menu);
                 return true;
             }
 
@@ -1597,6 +1599,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                     translateFromLanguage = null;
                     updateTranslateButton(menu);
                 }
+                SelectionMenu.hideUnwanted(menu);
                 return true;
             }
 
@@ -1608,7 +1611,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                     return;
                 }
                 translateItem.setVisible(
-                    onTranslateListener != null && (
+                    SelectionMenu.isShown(TRANSLATE) && onTranslateListener != null && (
                         (
                             translateFromLanguage != null &&
                             !RestrictedLanguagesSelectActivity.getRestrictedLanguages().contains(translateFromLanguage)

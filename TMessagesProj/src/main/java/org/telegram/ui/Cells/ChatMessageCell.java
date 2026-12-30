@@ -19908,6 +19908,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             return forwardedString;
         } else {
+            final TLRPC.MessageFwdHeader header = messageObject.messageOwner.fwd_from;
+            if (BrinaConfig.showForwardTime && header != null && header.date > 0) {
+                return getString(R.string.ForwardedFrom) + ", " + LocaleController.formatDateAudio(header.date, true);
+            }
             return getString(R.string.ForwardedFrom);
         }
     }

@@ -29,8 +29,6 @@ import java.util.ArrayList;
 public class BrinaSettingsActivity extends UniversalFragment {
 
     static final int ID_LIQUID_GLASS = 1;
-    static final int ID_HIDE_STORIES = 2;
-    static final int ID_NUMBER_ROUNDING = 3;
     static final int ID_ASK_BEFORE_CALL = 4;
     static final int ID_HIDE_KEYBOARD = 5;
     static final int ID_NEXT_CHANNEL = 6;
@@ -50,6 +48,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
     static final int ID_NOISE = 20;
     static final int ID_AVATARS = 21;
     static final int ID_DOCK_FOLDS = 22;
+    static final int ID_DECLUTTER = 23;
 
     private LookPreviewView preview;
     private View avatarCorners;
@@ -92,11 +91,10 @@ public class BrinaSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_GLASS_SETTINGS, getString(R.string.BrinaGlassCustomize)));
         items.add(UItem.asCheck(ID_DOCK_FOLDS, getString(R.string.BrinaDockFolds)).setChecked(BrinaConfig.dockFolds));
         items.add(UItem.asCheck(ID_HAPTICS, getString(R.string.BrinaHaptics)).setChecked(BrinaConfig.haptics));
-        items.add(UItem.asCheck(ID_HIDE_STORIES, getString(R.string.BrinaHideStories)).setChecked(BrinaConfig.hideStories));
-        items.add(UItem.asCheck(ID_NUMBER_ROUNDING, getString(R.string.BrinaDisableNumberRounding)).setChecked(BrinaConfig.disableNumberRounding));
         items.add(UItem.asShadow(getString(R.string.BrinaLiquidGlassInfo)));
 
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsChats)));
+        items.add(UItem.asButton(ID_DECLUTTER, getString(R.string.BrinaDeclutterTitle)));
         items.add(UItem.asCheck(ID_PLAIN_CHAT_BACKGROUND, getString(R.string.BrinaPlainChatBackground)).setChecked(BrinaConfig.plainChatBackground));
         items.add(UItem.asCheck(ID_SHOW_MESSAGE_TIME, getString(R.string.BrinaShowMessageTime)).setChecked(BrinaConfig.showMessageTime));
         items.add(UItem.asCheck(ID_HIDE_KEYBOARD, getString(R.string.BrinaHideKeyboardOnScroll)).setChecked(BrinaConfig.hideKeyboardOnChatScroll));
@@ -140,6 +138,9 @@ public class BrinaSettingsActivity extends UniversalFragment {
             case ID_PREVIEW_POPUPS:
                 presentFragment(new PopupPreviewActivity());
                 return;
+            case ID_DECLUTTER:
+                presentFragment(new ChatDeclutterActivity());
+                return;
             case ID_GLASS_SETTINGS:
                 presentFragment(new GlassSettingsActivity());
                 return;
@@ -157,13 +158,6 @@ public class BrinaSettingsActivity extends UniversalFragment {
                 break;
             case ID_NOISE:
                 setNoiseReduced(!isNoiseReduced());
-                break;
-            case ID_HIDE_STORIES:
-                BrinaConfig.toggle("hideStories");
-                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.storiesEnabledUpdate);
-                break;
-            case ID_NUMBER_ROUNDING:
-                BrinaConfig.toggle("disableNumberRounding");
                 break;
             case ID_ASK_BEFORE_CALL:
                 BrinaConfig.toggle("askBeforeCall");
@@ -222,6 +216,8 @@ public class BrinaSettingsActivity extends UniversalFragment {
         final LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(dp(21), dp(12), dp(21), dp(6));
+        layout.setClipToPadding(false);
+        layout.setClipChildren(false);
         final TextView title = new TextView(context);
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         title.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));

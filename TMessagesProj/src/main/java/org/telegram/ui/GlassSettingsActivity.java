@@ -96,7 +96,8 @@ public class GlassSettingsActivity extends UniversalFragment {
         intensityView = advanced ? null : createIntensityView(context);
         final FrameLayout content = (FrameLayout) super.createView(context);
         listView.setSections();
-        actionBar.setAdaptiveBackground(listView);
+        actionBar.setCastShadows(false);
+        actionBar.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         preview = new GlassPreviewView(context);
         content.addView(preview, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, PREVIEW_HEIGHT, Gravity.TOP, 12, 8, 12, 0));
         int top = 8 + PREVIEW_HEIGHT + 8;

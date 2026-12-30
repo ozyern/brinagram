@@ -1037,7 +1037,7 @@ public class MessageObject {
         }
 
         public boolean collapsed() {
-            return messageObject == null || messageObject.expandedQuotes == null || !messageObject.expandedQuotes.contains(index);
+            return !BrinaConfig.expandQuotes && (messageObject == null || messageObject.expandedQuotes == null || !messageObject.expandedQuotes.contains(index));
         }
 
         public float textYOffset(ArrayList<TextLayoutBlock> blocks) {

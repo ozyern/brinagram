@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.view.MotionEvent;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -96,6 +97,19 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
 
     public FrameLayout getContainer() {
         return container;
+    }
+
+    private boolean suppressed;
+
+    public void setSuppressed(boolean suppressed) {
+        this.suppressed = suppressed;
+        setImportantForAccessibility(suppressed ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        invalidate();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        return !suppressed && super.dispatchTouchEvent(event);
     }
 
     public void makeViewWrapContent(View view) {
@@ -429,6 +443,9 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        if (suppressed) {
+            return;
+        }
         final int accentAlpha = (int) (255 * totalVisibilityFactor * animatorCenterAccentBackground.getFloatValue());
         if (accentAlpha > 0) {
             tmpRect.set(

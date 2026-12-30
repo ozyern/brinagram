@@ -1809,6 +1809,23 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         }
     }
 
+    public void sendEditedCopy(MessageObject source, long did, MessageObject topMessage, boolean notify, int scheduleDate, long payStars, long monoForumPeerId, MessageSuggestionParams suggestionParams) {
+        final TLRPC.Message message = source.messageOwner;
+        final TLRPC.MessageMedia media = message.media;
+        final SendMessageParams params;
+        if (media != null && media.photo instanceof TLRPC.TL_photo) {
+            params = SendMessageParams.of((TLRPC.TL_photo) media.photo, null, did, null, topMessage, message.message, message.entities, null, null, notify, scheduleDate, 0, 0, source, false);
+        } else if (media != null && media.document instanceof TLRPC.TL_document) {
+            params = SendMessageParams.of((TLRPC.TL_document) media.document, null, message.attachPath, did, null, topMessage, message.message, message.entities, null, null, notify, scheduleDate, 0, 0, source, null, false);
+        } else {
+            params = SendMessageParams.of(message.message, did, null, topMessage, null, true, message.entities, null, null, notify, scheduleDate, 0, null, false);
+        }
+        params.payStars = payStars;
+        params.monoForumPeer = monoForumPeerId;
+        params.suggestionParams = suggestionParams;
+        sendMessage(params);
+    }
+
     public void processForwardFromMyName(MessageObject messageObject, long did, long payStars, long monoForumPeerId, MessageSuggestionParams suggestionParams) {
         if (messageObject == null) {
             return;

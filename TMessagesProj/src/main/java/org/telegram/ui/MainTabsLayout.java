@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.Haptics;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
@@ -369,6 +370,21 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     }
 
     private boolean touching;
+    private @Nullable Utilities.CallbackReturn<GlassTabView, Boolean> onDoubleTap;
+    private int lastTapIndex = -1;
+    private long lastTapTime;
+
+    public void setOnDoubleTap(Utilities.CallbackReturn<GlassTabView, Boolean> onDoubleTap) {
+        this.onDoubleTap = onDoubleTap;
+    }
+
+    private boolean isSecondTap(int index, long time) {
+        final boolean second = index == lastTapIndex && time - lastTapTime < ViewConfiguration.getDoubleTapTimeout();
+        lastTapIndex = second ? -1 : index;
+        lastTapTime = time;
+        return second && onDoubleTap != null && onDoubleTap.run(shown.get(index));
+    }
+
     private boolean onSlot, onCircle, longPressed;
     private int downIndex, tickedIndex;
     private float downX, lastTouchX;
@@ -480,7 +496,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                     final int landed = cancelled ? Math.max(0, selected) : Math.max(0, Math.min(lastIndex(), Math.round(target)));
                     if (landed == selected) {
                         glide(landed, false, null);
-                        if (!cancelled) {
+                        if (!cancelled && !isSecondTap(landed, e.getEventTime())) {
                             shown.get(landed).performClick();
                         }
                     } else {
@@ -489,6 +505,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 } else if (!cancelled && (int) ((x - getPaddingLeft()) / tabWidth) == downIndex) {
                     final GlassTabView tab = shown.get(downIndex);
                     tab.bounce();
+                    if (isSecondTap(downIndex, e.getEventTime())) {
+                        return true;
+                    }
                     if (downIndex == selected) {
                         tab.performClick();
                     } else {

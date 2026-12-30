@@ -112,6 +112,13 @@ public class LookPreviewView extends View {
         rect.set(left, top, left + w, top + h);
         paint.setColor(Theme.getColor(out ? Theme.key_chat_outBubble : Theme.key_chat_inBubble));
         canvas.drawRoundRect(rect, dp(20), dp(20), paint);
+        if (!out) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1));
+            paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), 0.08f));
+            canvas.drawRoundRect(rect, dp(20), dp(20), paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
         final int ink = Theme.getColor(out ? Theme.key_chat_messageTextOut : Theme.key_chat_messageTextIn);
         text.setColor(ink);
         canvas.drawText(message, left + dp(14), top + dp(25.5f), text);

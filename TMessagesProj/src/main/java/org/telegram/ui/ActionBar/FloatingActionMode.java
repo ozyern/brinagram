@@ -161,6 +161,13 @@ public final class FloatingActionMode extends ActionMode {
         }
     }
 
+    private int topGap;
+
+    /** Keeps the toolbar clear of a bar that sits directly above the text. */
+    public void setTopGap(int topGap) {
+        this.topGap = topGap;
+    }
+
     private void repositionToolbar() {
         mContentRectOnScreen.set(mContentRect);
         final ViewParent parent = mOriginatingView.getParent();
@@ -172,7 +179,7 @@ public final class FloatingActionMode extends ActionMode {
         }
         if (isContentRectWithinBounds()) {
             mFloatingToolbarVisibilityHelper.setOutOfBounds(false);
-            mContentRectOnScreen.set(Math.max(mContentRectOnScreen.left, mViewRectOnScreen.left), Math.max(mContentRectOnScreen.top, mViewRectOnScreen.top), Math.min(mContentRectOnScreen.right, mViewRectOnScreen.right), Math.min(mContentRectOnScreen.bottom, mViewRectOnScreen.bottom + mBottomAllowance));
+            mContentRectOnScreen.set(Math.max(mContentRectOnScreen.left, mViewRectOnScreen.left), Math.max(mContentRectOnScreen.top, mViewRectOnScreen.top) - topGap, Math.min(mContentRectOnScreen.right, mViewRectOnScreen.right), Math.min(mContentRectOnScreen.bottom, mViewRectOnScreen.bottom + mBottomAllowance));
             if (!mContentRectOnScreen.equals(mPreviousContentRectOnScreen)) {
                 mOriginatingView.removeCallbacks(mMovingOff);
                 mFloatingToolbarVisibilityHelper.setMoving(true);

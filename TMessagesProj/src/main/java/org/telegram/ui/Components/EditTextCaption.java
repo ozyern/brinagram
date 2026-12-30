@@ -174,6 +174,26 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         applyTextStyleToSelection(new TextStyleSpan(run));
     }
 
+    public void makeSelectedCodeBlock() {
+        final Editable text = getText();
+        final int start = Math.max(0, Math.min(getSelectionStart(), getSelectionEnd()));
+        final int end = Math.max(getSelectionStart(), getSelectionEnd());
+        if (text == null || start >= end) {
+            return;
+        }
+        final CodeHighlighting.Span[] old = text.getSpans(start, end, CodeHighlighting.Span.class);
+        for (CodeHighlighting.Span span : old) {
+            text.removeSpan(span);
+        }
+        if (old.length == 0) {
+            MediaDataController.addStyleToText(null, start, end, text, allowTextEntitiesIntersection);
+            text.setSpan(new CodeHighlighting.Span(true, 0, null, "", text.subSequence(start, end).toString()), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if (delegate != null) {
+            delegate.onSpansChanged();
+        }
+    }
+
     public void makeSelectedStrike() {
         TextStyleSpan.TextStyleRun run = new TextStyleSpan.TextStyleRun();
         run.flags |= TextStyleSpan.FLAG_STYLE_STRIKE;

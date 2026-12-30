@@ -1400,6 +1400,10 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
+    private boolean isWaitingForReply(TLRPC.Dialog dialog) {
+        return (dialog.unread_count > 0 || dialog.unread_mark) && !(dialog instanceof TLRPC.TL_dialogFolder) && !isDialogMuted(dialog.id, 0);
+    }
+
     private DialogFilter sortingDialogFilter;
     private final Comparator<TLRPC.Dialog> dialogDateComparator = (dialog1, dialog2) -> {
         int pinnedNum1 = sortingDialogFilter == null ? Integer.MIN_VALUE : sortingDialogFilter.pinnedDialogs.get(dialog1.id, Integer.MIN_VALUE);
@@ -1419,6 +1423,12 @@ public class MessagesController extends BaseController implements NotificationCe
                 return -1;
             } else {
                 return 0;
+            }
+        }
+        if (BrinaConfig.unreadOnTop) {
+            final boolean waiting = isWaitingForReply(dialog1);
+            if (waiting != isWaitingForReply(dialog2)) {
+                return waiting ? -1 : 1;
             }
         }
         MediaDataController mediaDataController = getMediaDataController();
@@ -1455,6 +1465,12 @@ public class MessagesController extends BaseController implements NotificationCe
                 return -1;
             } else {
                 return 0;
+            }
+        }
+        if (BrinaConfig.unreadOnTop) {
+            final boolean waiting = isWaitingForReply(dialog1);
+            if (waiting != isWaitingForReply(dialog2)) {
+                return waiting ? -1 : 1;
             }
         }
         MediaDataController mediaDataController = getMediaDataController();
@@ -13923,7 +13939,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
             }
-            if (filterDialogsChanged) {
+            if (filterDialogsChanged || BrinaConfig.unreadOnTop && dialogsToUpdate != null) {
                 sortDialogs(null);
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
             }
