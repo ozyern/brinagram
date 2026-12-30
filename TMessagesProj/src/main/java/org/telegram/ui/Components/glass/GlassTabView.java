@@ -361,15 +361,32 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private static final int BADGE_LIGHT = 0xFFF0453A, BADGE_DARK = 0xFFFF453A;
     private static final float BADGE_GAP_DP = 2f, BADGE_GAP_DARK_DP = 1.5f;
 
+    private static final int DOT_LIGHT = 0xFFFF9500, DOT_DARK = 0xFFFFB340;
+    private static final float DOT_RADIUS_DP = 3f;
+
     private final Path counterCutout = new Path();
+    private boolean attentionDot;
+
+    /** A quiet mark on tabs that still need a permission. */
+    public void setAttentionDot(boolean value) {
+        if (attentionDot != value) {
+            attentionDot = value;
+            invalidate();
+        }
+    }
 
     /** Leaves a gap in the icon around the badge without an off-screen layer. */
     private void clipOutCounter(Canvas canvas, float viewWidth) {
         final float shown = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
+        final float cx = viewWidth / 2f + dpf2(11), cy = dpf2(10);
         if (shown <= 0) {
+            if (attentionDot) {
+                counterCutout.rewind();
+                counterCutout.addCircle(cx, cy - dpf2(3), dpf2(DOT_RADIUS_DP + BADGE_GAP_DARK_DP) * attachScale, Path.Direction.CW);
+                GlassMetrics.clipOut(canvas, counterCutout);
+            }
             return;
         }
-        final float cx = viewWidth / 2f + dpf2(11), cy = dpf2(10);
         final float gap = isGlassDark(resourcesProvider) ? BADGE_GAP_DARK_DP : BADGE_GAP_DP;
         final float halfHeight = dpf2(8f + gap) * shown;
         final float halfWidth = Math.max(halfHeight, ((counter.getCurrentWidth() + dp(8)) / 2f + dpf2(gap)) * shown);
@@ -380,6 +397,10 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private void drawCounter(Canvas canvas, float viewWidth) {
         final float hasCounter = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
+        if (hasCounter <= 0 && attentionDot) {
+            paintCounterBackground.setColor(isGlassDark(resourcesProvider) ? DOT_DARK : DOT_LIGHT);
+            canvas.drawCircle(viewWidth / 2f + dpf2(11), dpf2(7), dpf2(DOT_RADIUS_DP) * attachScale, paintCounterBackground);
+        }
         if (hasCounter > 0) {
             canvas.save();
 
@@ -453,14 +474,15 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         invalidate();
     }
 
+    private boolean attachRail;
     private boolean needUpdateBackupViewColor;
     private GradientDrawable avatarRing;
 
     private void updateColors() {
         final float selected = isSelectedAnimator.getFloatValue() * (liquidDock ? emphasis : 1f);
-        final int idle = liquidDock ? Theme.multAlpha(GlassConfig.content(colorDefault, isGlassDark(resourcesProvider)), isGlassDark(resourcesProvider) ? SmokedGlass.IDLE_TAB_ALPHA : 0.82f) : colorDefault;
+        final int idle = liquidDock || attachRail ? Theme.multAlpha(GlassConfig.content(colorDefault, isGlassDark(resourcesProvider)), isGlassDark(resourcesProvider) ? SmokedGlass.IDLE_TAB_ALPHA : 0.82f) : colorDefault;
         final int color = ColorUtils.blendARGB(idle, colorSelected, selected);
-        final int colorText = ColorUtils.blendARGB(idle, liquidDock ? colorSelected : colorSelectedText, selected);
+        final int colorText = ColorUtils.blendARGB(idle, liquidDock || attachRail ? colorSelected : colorSelectedText, selected);
 
         final PorterDuffColorFilter filter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
         if (backupImageView != null && needUpdateBackupViewColor) {
@@ -671,13 +693,14 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         GlassTabView tab = new GlassTabView(context);
         tab.resourcesProvider = resourcesProvider;
         tab.selfMeasure = true;
+        tab.attachRail = true;
         tab.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         tab.textView.setPadding(dp(8), 0, dp(8), 0);
         tab.checkPlayAnimation(false);
         tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
+        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected);
+        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelected);
         tab.updateColors();
         return tab;
     }
@@ -686,6 +709,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         GlassTabView tab = new GlassTabView(context);
         tab.resourcesProvider = resourcesProvider;
         tab.selfMeasure = true;
+        tab.attachRail = true;
         tab.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
         tab.textView.setPadding(dp(8), 0, dp(8), 0);
         tab.imageView.setVisibility(GONE);
@@ -693,8 +717,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.backupImageView = new BackupImageView(context);
         tab.addView(tab.backupImageView, LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
-        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
-        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
+        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected);
+        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelected);
         tab.updateColors();
         return tab;
     }

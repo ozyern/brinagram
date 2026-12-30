@@ -30,15 +30,12 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
-import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.media.MediaMetadataRetriever;
@@ -118,7 +115,6 @@ import org.telegram.messenger.utils.EphemeralMessagesHelper;
 import org.telegram.messenger.utils.FBool;
 import org.telegram.messenger.utils.GradientProtectionDrawable;
 import org.telegram.messenger.utils.RectFMergeBounding;
-import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
@@ -1110,9 +1106,11 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
     private ChatActivityFadeView fadeView;
 
+    private static final int ATTACH_SCRIM_DP = 104, ATTACH_SCRIM_RISE_DP = 76;
+    private static final float ATTACH_BAR_FILM = 0.88f;
     private View bottomFadeView;
     protected FrameLayout buttonsRecyclerViewWrapper;
-    protected RecyclerListView buttonsRecyclerView;
+    protected AttachTabRail buttonsRecyclerView;
 
     private LinearLayoutManager buttonsLayoutManager;
     private ButtonsAdapter buttonsAdapter;
@@ -1169,10 +1167,15 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
     protected boolean captionLimitBulletinShown = false;
 
-    private abstract static class AttachButtonBase extends FrameLayout {
+    private abstract static class AttachButtonBase extends FrameLayout implements AttachTabRail.Tab {
         protected GlassTabView glassTabView;
         public AttachButtonBase(@NonNull Context context) {
             super(context);
+        }
+
+        @Override
+        public GlassTabView getTabView() {
+            return glassTabView;
         }
     }
 
@@ -2626,200 +2629,10 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 currentAttachLayout.onButtonsTranslationYUpdated();
             }
         };
-        buttonsRecyclerView = new RecyclerListView(context) {
-            private final BoolAnimator hasFadeLeft = new BoolAnimator(this, CubicBezierInterpolator.EASE_OUT_QUINT, 320L);
-            private final BoolAnimator hasFadeRight = new BoolAnimator(this, CubicBezierInterpolator.EASE_OUT_QUINT, 320L);
-            private final Shader shaderLeft = new LinearGradient(0, 0, dp(8), 0, new int[]{0, Color.BLACK}, null, Shader.TileMode.CLAMP);
-            private final Shader shaderRight = new LinearGradient(0, 0, dp(8), 0, new int[]{Color.BLACK, 0}, null, Shader.TileMode.CLAMP);
-            private final Paint paintLeft = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint paintRight = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-            {
-                paintLeft.setShader(shaderLeft);
-                paintLeft.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-                paintRight.setShader(shaderRight);
-                paintRight.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-            }
-
-            private boolean mHasFadeLeft, mHasFadeRight;
-
-            private final org.telegram.ui.Components.glass.SelectionLens lens = new org.telegram.ui.Components.glass.SelectionLens(this).setSwell(0.1f, 0.2f).setTugDp(0f);
-            private View lensChild;
-            private View lensDownChild;
-            private View lensOverChild;
-            private boolean lensDragging;
-            private float lensDownX, lensFingerX;
-
-            @Override
-            public boolean dispatchTouchEvent(MotionEvent e) {
-                final float x = e.getX();
-                switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        lensDownX = x;
-                        lensDragging = false;
-                        lensDownChild = findChildViewUnder(x, e.getY());
-                        if (lensDownChild != null && lensDownChild == lensChild) {
-                            lens.setPressed(true);
-                        }
-                        break;
-                    case MotionEvent.ACTION_MOVE:
-                        if (!lensDragging && lensDownChild != null && lensDownChild == lensChild
-                                && !canScrollHorizontally(1) && !canScrollHorizontally(-1)
-                                && Math.abs(x - lensDownX) > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
-                            lensDragging = true;
-                            lensOverChild = lensChild;
-                            final MotionEvent cancel = MotionEvent.obtain(e);
-                            cancel.setAction(MotionEvent.ACTION_CANCEL);
-                            super.dispatchTouchEvent(cancel);
-                            cancel.recycle();
-                        }
-                        if (lensDragging) {
-                            lensFingerX = x;
-                            final View over = findChildViewUnder(Math.max(0f, Math.min(getWidth() - 1f, x)), getHeight() / 2f);
-                            if (over != null && over != lensOverChild) {
-                                lensOverChild = over;
-                                try {
-                                    performHapticFeedback(android.view.HapticFeedbackConstants.TEXT_HANDLE_MOVE);
-                                } catch (Exception ignored) {
-                                }
-                            }
-                            invalidate();
-                            return true;
-                        }
-                        break;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        lens.setPressed(false);
-                        lensDownChild = null;
-                        if (lensDragging) {
-                            lensDragging = false;
-                            if (e.getActionMasked() == MotionEvent.ACTION_UP && lensOverChild != null && lensOverChild != lensChild && getOnItemClickListener() != null) {
-                                getOnItemClickListener().onItemClick(lensOverChild, getChildAdapterPosition(lensOverChild));
-                            }
-                            lensOverChild = null;
-                            invalidate();
-                            return true;
-                        }
-                        break;
-                }
-                return super.dispatchTouchEvent(e);
-            }
-
-            @Override
-            protected void dispatchDraw(@NonNull Canvas canvas) {
-                mHasFadeLeft = mHasFadeRight = false;
-
-                View selected = null;
-                for (int a = 0, N = getChildCount(); a < N; a++) {
-                    final View child = getChildAt(a);
-                    if (child instanceof AttachButtonBase && ((AttachButtonBase) child).glassTabView.isTabSelected()) {
-                        selected = child;
-                        break;
-                    }
-                }
-                final boolean dark = org.telegram.ui.Components.glass.GlassTabView.isGlassDark(resourcesProvider);
-                if (selected != null) {
-                    if (lensChild == null) {
-                        lens.setVisible(true, true);
-                    }
-                    final float halfWidth = selected.getWidth() / 2f;
-                    final float lensX = lensDragging
-                        ? Math.max(halfWidth, Math.min(getWidth() - halfWidth, lensFingerX))
-                        : selected.getX() + halfWidth;
-                    lens.setTarget(lensX - halfWidth, selected.getY(), lensX + halfWidth, selected.getY() + selected.getHeight(), !lensDragging && selected == lensChild);
-                } else if (lensChild != null) {
-                    lens.setVisible(false, true);
-                }
-                lensChild = selected;
-                lens.step();
-                lens.drawBody(canvas, dark ? 0x29FFFFFF : 0x14000000, dark);
-
-                lens.drawRefracted(canvas, c -> super.dispatchDraw(c));
-
-                lens.drawGlass(canvas, dark);
-                hasFadeLeft.setValue(mHasFadeLeft, true);
-                hasFadeRight.setValue(mHasFadeRight, true);
-            }
-
-            @Override
-            public boolean drawChild(Canvas canvas, View child, long drawingTime) {
-                final float left = child.getX();
-                final float right = left + child.getWidth();
-                final boolean isFadedLeft = left < dp(10);
-                final boolean isFadedRight = right > getMeasuredWidth() - dp(10);
-                final boolean drawFaded = isFadedLeft || isFadedRight;
-
-                mHasFadeLeft |= isFadedLeft;
-                mHasFadeRight |= isFadedRight;
-
-                canvas.save();
-                if (drawFaded) {
-                    canvas.clipRect(dp(19), 0, getMeasuredWidth() - dp(19), getMeasuredHeight());
-                }
-                final boolean result = super.drawChild(canvas, child, drawingTime);
-                canvas.restore();
-
-                if (isFadedLeft) {
-                    final int x = dp(11);
-                    canvas.saveLayer(x, getPaddingTop(), dp(19), getMeasuredHeight() - getPaddingBottom(), null);
-                    super.drawChild(canvas, child, drawingTime);
-                    canvas.save();
-                    canvas.translate(x - dp(8) * (1f - hasFadeLeft.getFloatValue()), 0);
-                    canvas.drawPaint(paintLeft);
-                    canvas.restore();
-                    canvas.restore();
-                }
-
-                if (isFadedRight) {
-                    final int x = getMeasuredWidth() - dp(19);
-                    canvas.saveLayer(x, getPaddingTop(), getMeasuredWidth() - dp(11), getMeasuredHeight() - getPaddingBottom(), null);
-                    super.drawChild(canvas, child, drawingTime);
-                    canvas.save();
-                    canvas.translate(x + dp(8) * (1f - hasFadeRight.getFloatValue()), 0);
-                    canvas.drawPaint(paintRight);
-                    canvas.restore();
-                    canvas.restore();
-                }
-
-                return result;
-            }
-
-            @Override
-            protected void onMeasure(int widthSpec, int heightSpec) {
-                final int N = getChildCount();
-                final int targetWidth = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
-
-                float totalWidth = 0;
-                for (int a = 0; a < N; a++) {
-                    final View child = getChildAt(a);
-                    if (child instanceof AttachButtonBase) {
-                        final GlassTabView glassTabView = ((AttachButtonBase) child).glassTabView;
-                        final float width = glassTabView.measureAttachTabWidth();
-                        totalWidth += width;
-                    }
-                }
-
-                final int add = targetWidth > totalWidth && N > 0 ? (int) Math.floor((targetWidth - totalWidth) / N) : 0;
-                for (int a = 0; a < N; a++) {
-                    final View child = getChildAt(a);
-                    if (child instanceof AttachButtonBase) {
-                        final GlassTabView glassTabView = ((AttachButtonBase) child).glassTabView;
-                        glassTabView.setAdditionalWidth(add);
-                    }
-                }
-                super.onMeasure(widthSpec, heightSpec);
-            }
-        };
-        buttonsRecyclerView.setClipChildren(true);
-        buttonsRecyclerView.setClipToPadding(false);
+        buttonsRecyclerView = new AttachTabRail(context, resourcesProvider);
         buttonsRecyclerView.setAdapter(buttonsAdapter = new ButtonsAdapter(context));
         buttonsRecyclerView.setLayoutManager(buttonsLayoutManager = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
-        buttonsRecyclerView.setVerticalScrollBarEnabled(false);
-        buttonsRecyclerView.setHorizontalScrollBarEnabled(false);
-        buttonsRecyclerView.setItemAnimator(null);
-        buttonsRecyclerView.setLayoutAnimation(null);
         buttonsRecyclerView.setGlowColor(getThemedColor(Theme.key_dialogScrollGlow));
-        buttonsRecyclerView.setAdaptiveOverScroll();
 
         iBlur3FactoryLiquidGlass.setSourceRootView(new ViewPositionWatcher(containerView), containerView);
         iBlur3FactoryFrostedLiquidGlass.setSourceRootView(new ViewPositionWatcher(containerView), containerView);
@@ -2832,7 +2645,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             protected void onSizeChanged(int w, int h, int oldw, int oldh) {
                 super.onSizeChanged(w, h, oldw, oldh);
 
-                bottomFadeDrawable.setBounds(0, h - AndroidUtilities.navigationBarHeight - dp(48), w, h);
+                bottomFadeDrawable.setBounds(0, h - AndroidUtilities.navigationBarHeight - dp(ATTACH_SCRIM_DP), w, h);
             }
 
             @Override
@@ -2843,19 +2656,16 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         };
         bottomFadeDrawable = new BlurredBackgroundWithFadeDrawable(
                 iBlur3FactoryFade.create(bottomFadeView, null));
-        if (!SharedConfig.chatBlurEnabled() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) || true) {
-            bottomFadeDrawable.setFadeHeight(dp(72), true);
-        }
+        bottomFadeDrawable.setFadeHeight(dp(ATTACH_SCRIM_RISE_DP), false);
 
         containerView.addView(bottomFadeView, LayoutHelper.createFrameMatchParent());
 
         BlurredBackgroundDrawable tabsViewBackground = iBlur3FactoryLiquidGlass.create(buttonsRecyclerViewWrapper, BlurredBackgroundProviderImpl.mainTabs(resourcesProvider));
         tabsViewBackground.setRadius(dp(56 / 2f));
         tabsViewBackground.setPadding(dp(7));
+        tabsViewBackground.setFramed();
+        tabsViewBackground.setLeastFilm(ATTACH_BAR_FILM);
         buttonsRecyclerViewWrapper.setBackground(tabsViewBackground);
-        buttonsRecyclerView.setPadding(dp(11), dp(11), dp(11), dp(11));
-        buttonsRecyclerView.setClipToOutline(true);
-        buttonsRecyclerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(11), dp(56 / 2f)));
 
         buttonsRecyclerView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         buttonsRecyclerViewWrapper.addView(buttonsRecyclerView, LayoutHelper.createFrameMatchParent());
@@ -2868,6 +2678,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             if (lastFragment == null || lastFragment.getParentActivity() == null) {
                 return;
             }
+            buttonsRecyclerView.reveal(view);
             if (view instanceof AttachButton) {
                 final Activity activity = lastFragment.getParentActivity();
                 int num = view.getTag() instanceof Integer ? (Integer) view.getTag() : -1;
@@ -3028,14 +2839,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 }
             }
 
-            int left = view.getLeft();
-            int right = view.getRight();
-            int extra = dp(70);
-            if (left - extra < 0) {
-                buttonsRecyclerView.smoothScrollBy(left - extra, 0);
-            } else if (right + extra > buttonsRecyclerView.getMeasuredWidth()) {
-                buttonsRecyclerView.smoothScrollBy(right + extra - buttonsRecyclerView.getMeasuredWidth(), 0);
-            }
         });
         buttonsRecyclerView.setOnItemLongClickListener((view, position) -> {
             if (view instanceof AttachBotButton) {
@@ -6772,8 +6575,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                         attachButton.setTag(LAYOUT_TYPE_RICH);
                         needPremium = !MessagesController.getInstance(currentAccount).storyEntitiesAllowed();
                     }
-                    attachButton.glassTabView.setCounter(err ? "!" : null, false);
+                    attachButton.glassTabView.setAttentionDot(err);
                     attachButton.glassTabView.setPremiumBadge(needPremium && !UserConfig.getInstance(currentAccount).isPremium());
+                    attachButton.updateCheckedState(false);
                     break;
                 case VIEW_TYPE_BOT_BUTTON:
                     AttachBotButton child = (AttachBotButton) holder.itemView;

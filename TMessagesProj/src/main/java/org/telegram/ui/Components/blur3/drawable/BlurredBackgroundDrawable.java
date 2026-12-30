@@ -74,6 +74,12 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
     }
 
     protected boolean framed;
+    protected float leastFilm;
+
+    /** Keeps vivid content from colouring the surface, whatever the glass strength is. */
+    public void setLeastFilm(float alpha) {
+        leastFilm = alpha;
+    }
 
     /** Frames the surface with a glass border in place of strokes and a shadow, and calms what is behind it. */
     public BlurredBackgroundDrawable setFramed() {

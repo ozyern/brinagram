@@ -70,6 +70,8 @@ public class DialogsHintCell extends FrameLayout {
 
     public boolean titleIsError;
 
+    private int iconLight, iconDark;
+
     public DialogsHintCell(@NonNull Context context) {
         super(context);
         setWillNotDraw(false);
@@ -170,11 +172,24 @@ public class DialogsHintCell extends FrameLayout {
         actionView.setTextColor(0xFFFFFFFF);
         final GlassFieldDrawable action = new GlassFieldDrawable(dp(15), Theme.getColor(Theme.key_featuredStickers_addButton), true, 1f);
         actionView.setBackground(dark ? action.setDomed() : action);
+        updateIcon();
     }
 
-    public void setIcon(int resId, int color) {
+    public void setIcon(int resId, int lightColor, int darkColor) {
         iconView.setImageResource(resId);
-        if (Theme.isCurrentThemeDark()) {
+        iconLight = lightColor;
+        iconDark = darkColor;
+        updateIcon();
+        iconView.setVisibility(View.VISIBLE);
+    }
+
+    private void updateIcon() {
+        if (iconLight == 0) {
+            return;
+        }
+        final boolean dark = Theme.isCurrentThemeDark();
+        final int color = dark ? iconDark : iconLight;
+        if (dark) {
             iconView.setColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN);
             final GradientDrawable medallion = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {ColorUtils.blendARGB(color, 0xFFFFFFFF, 0.24f), ColorUtils.blendARGB(color, 0xFF000000, 0.08f)});
             medallion.setShape(GradientDrawable.OVAL);
@@ -183,7 +198,6 @@ public class DialogsHintCell extends FrameLayout {
             iconView.setColorFilter(color, PorterDuff.Mode.SRC_IN);
             iconView.setBackground(Theme.createRoundRectDrawable(dp(BADGE_DP / 2f), Theme.multAlpha(color, 0.14f)));
         }
-        iconView.setVisibility(View.VISIBLE);
     }
 
     /** The card has its own icon, so an emoji that closes the title would repeat it. */

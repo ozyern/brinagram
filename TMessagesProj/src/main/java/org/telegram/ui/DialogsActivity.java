@@ -6254,7 +6254,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }, false, false, getResourceProvider()).create());
             });
             dialogsHintCell.setText(getString(R.string.BrinaHintBirthdayTitle), getString(R.string.BrinaHintBirthday));
-            dialogsHintCell.setIcon(R.drawable.brina_hint_cake, Theme.isCurrentThemeDark() ? 0xFFF5A114 : 0xFFFF7700);
+            dialogsHintCell.setIcon(R.drawable.brina_hint_cake, 0xFFFF7700, 0xFFF5A114);
             dialogsHintCell.setAction(getString(R.string.Add));
             dialogsHintCell.setOnCloseListener(v -> {
                 MessagesController.getInstance(currentAccount).removeSuggestion(0, "BIRTHDAY_SETUP");

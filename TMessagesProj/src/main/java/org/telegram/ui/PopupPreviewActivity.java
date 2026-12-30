@@ -132,7 +132,7 @@ public class PopupPreviewActivity extends UniversalFragment {
             case "add_birthday":
                 banner.clear();
                 banner.setText(getString(R.string.BirthdaySetupTitle), getString(R.string.BirthdaySetupMessage));
-                banner.setIcon(R.drawable.brina_hint_cake, 0xFFFF7700);
+                banner.setIcon(R.drawable.brina_hint_cake, 0xFFFF7700, 0xFFF5A114);
                 banner.setAction(getString(R.string.Add));
                 banner.setOnClickListener(v -> show("birthday_picker", v));
                 showBanner();

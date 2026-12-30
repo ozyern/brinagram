@@ -100,6 +100,9 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         final boolean neutral = alpha > 0 && !colored && dark == Theme.isCurrentThemeDark();
         if (on && !glassPlain && neutral) {
             glassFilm = framed ? GlassConfig.calmTint(dark) : GlassConfig.barTint(dark);
+            if (leastFilm > 0f) {
+                glassFilm = ColorUtils.setAlphaComponent(glassFilm, Math.max(Color.alpha(glassFilm), Math.round(leastFilm * 255f)));
+            }
             if (menu) {
                 glassFilm = ColorUtils.setAlphaComponent(backgroundColor, Math.max(Color.alpha(glassFilm), Math.round(alpha * 0.6f)));
             }
