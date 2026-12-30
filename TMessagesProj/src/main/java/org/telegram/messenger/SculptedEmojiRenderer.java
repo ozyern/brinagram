@@ -36,7 +36,8 @@ public final class SculptedEmojiRenderer {
     /** Null when the style has no picture of its own for this emoji. */
     @Nullable
     static synchronized Bitmap render(EmojiStylePreset style, int page, int index, String code, int size) {
-        if (style == EmojiStylePreset.SYSTEM) {
+        if (style == EmojiStylePreset.SYSTEM || style == EmojiStylePreset.IMPORTED) {
+            glyph.setTypeface(style == EmojiStylePreset.IMPORTED ? EmojiFont.face() : null);
             return renderGlyph(code, size);
         }
         return style == EmojiStylePreset.SCULPTED && open() ? decode(page << 12 | index, size) : null;

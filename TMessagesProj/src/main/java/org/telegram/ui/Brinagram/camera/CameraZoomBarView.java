@@ -223,7 +223,7 @@ final class CameraZoomBarView extends View {
         canvas.drawCircle(first + place * slot, cy, dp(DISC_DP) / 2f, film);
         for (int i = 0; i < stops.length; i++) {
             final float near = Math.max(0f, 1f - Math.abs(place - i));
-            text.setTextSize(dpf2(13f + near));
+            text.setTextSize(dpf2(13.5f));
             text.setColor(CameraStyle.STRONG);
             text.setAlpha(Math.round(255 * alpha * (0.8f + 0.2f * near)));
             text.setShadowLayer(dp(3), 0, 0, 0x59000000);
@@ -232,6 +232,7 @@ final class CameraZoomBarView extends View {
         text.clearShadowLayer();
     }
 
+    /** Numbers stay upright and of one size: glyphs are drawn anew for every angle and scale, which a moving dial has in every frame. */
     private void drawDial(Canvas canvas, float alpha) {
         final float cx = getWidth() / 2f, radius = dp(230), top = dp(30) + dp(14) * (1f - alpha), cy = top + radius;
         film.setColor(ColorUtils.setAlphaComponent(0xFF161619, Math.round(0x8C * alpha)));
@@ -254,13 +255,12 @@ final class CameraZoomBarView extends View {
         for (int i = 0; i < stops.length; i++) {
             final float angle = (float) (Math.log(stops[i]) / Math.log(2) - octave) * DOUBLING;
             if (Math.abs(angle) < 48f) {
-                canvas.save();
-                canvas.rotate(angle, cx, cy);
+                final double turn = Math.toRadians(angle);
+                final float reach = cy - top - dp(29);
                 text.setTextSize(dpf2(11.5f));
                 text.setColor(CameraStyle.STRONG);
                 text.setAlpha(Math.round(190 * alpha * (1f - Math.abs(angle) / 48f)));
-                canvas.drawText(names[i], cx, top + dp(33), text);
-                canvas.restore();
+                canvas.drawText(names[i], cx + (float) Math.sin(turn) * reach, cy - (float) Math.cos(turn) * reach - (text.ascent() + text.descent()) / 2f, text);
             }
         }
         tick.setColor(CameraStyle.STRONG);

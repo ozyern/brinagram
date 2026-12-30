@@ -64,7 +64,10 @@ public final class CameraEngine {
         public int audioBitrate;
     }
 
-    private static final long FAST_SHUTTER_NS = 4_000_000L, PRECAPTURE_MS = 1800, DRAIN_MS = 60, FOCUS_MS = 2500;
+    private static final long FAST_SHUTTER_NS = 4_000_000L, PRECAPTURE_MS = 1800, DRAIN_MS = 60, FOCUS_MS = 2500, SETTLE_MS = 1000, RETRY_MS = 250;
+    private static final int MOST_RETRIES = 3;
+
+    private static final int FINDER_SHORT = 1080;
 
     private final HandlerThread thread = new HandlerThread("camera-engine");
     private final Handler handler;
@@ -81,7 +84,11 @@ public final class CameraEngine {
     private Surface previewSurface;
     private ImageReader photos;
     private CameraRecorder recorder;
+    private CameraRelay relay;
     private boolean recording, previewSeen, closed;
+    private final ArrayList<Runnable> leftovers = new ArrayList<>();
+    private int retries, openToken;
+    private volatile Size finderBuffer;
 
     private float zoom = 1f;
     private int flash, ev;
@@ -106,6 +113,7 @@ public final class CameraEngine {
                 return;
             }
             generation = id;
+            retries = 0;
             texture = into;
             dropSession();
             final boolean sameDevice = device != null && setup != null && setup.lens.id.equals(next.lens.id);
@@ -143,6 +151,9 @@ public final class CameraEngine {
             closed = true;
             dropSession();
             dropDevice();
+            for (Runnable leftover : new ArrayList<>(leftovers)) {
+                leftover.run();
+            }
             if (then != null) {
                 AndroidUtilities.runOnUIThread(then);
             }
@@ -156,7 +167,7 @@ public final class CameraEngine {
             return;
         }
         opening = true;
-        final int id = generation;
+        final int id = generation, token = ++openToken;
         try {
             final CameraManager manager = (CameraManager) ApplicationLoader.applicationContext.getSystemService(Context.CAMERA_SERVICE);
             manager.openCamera(setup.lens.id, new CameraDevice.StateCallback() {
@@ -191,19 +202,22 @@ public final class CameraEngine {
                 }
 
                 private void lost(CameraDevice camera) {
-                    opening = false;
                     camera.close();
+                    if (token != openToken) {
+                        return;
+                    }
+                    opening = false;
                     if (device == camera || device == null) {
                         dropSession();
                         device = null;
-                        fail();
+                        retryOrFail();
                     }
                 }
             }, handler);
         } catch (Exception e) {
             opening = false;
             FileLog.e(e);
-            fail();
+            retryOrFail();
         }
     }
 
@@ -214,9 +228,48 @@ public final class CameraEngine {
 
     private void dropDevice() {
         if (device != null) {
+            ++openToken;
             device.close();
             device = null;
         }
+    }
+
+    /** A finder that changes its shape gives its buffers the size of the view, which is not one that the camera offers. */
+    public void keepFinderSize(SurfaceTexture surface) {
+        final Size size = finderBuffer;
+        if (size != null) {
+            surface.setDefaultBufferSize(size.getWidth(), size.getHeight());
+        }
+    }
+
+    private void letGoLater(Runnable release) {
+        final Runnable once = new Runnable() {
+            @Override
+            public void run() {
+                if (leftovers.remove(this)) {
+                    release.run();
+                }
+            }
+        };
+        leftovers.add(once);
+        handler.postDelayed(once, SETTLE_MS);
+    }
+
+    /** The camera service now and then drops a session or a device on a quick change, and takes it back a moment later. */
+    private void retryOrFail() {
+        if (closed || retries >= MOST_RETRIES || wanted != generation) {
+            fail();
+            return;
+        }
+        ++retries;
+        final int id = generation;
+        dropSession();
+        dropDevice();
+        handler.postDelayed(() -> {
+            if (!closed && id == wanted && device == null) {
+                open();
+            }
+        }, RETRY_MS * retries);
     }
 
     private void dropSession() {
@@ -225,6 +278,9 @@ public final class CameraEngine {
                 session.stopRepeating();
             } catch (Exception e) {
                 FileLog.e(e);
+            }
+            if (relay != null) {
+                relay.setEncoder(null);
             }
             finishVideo();
         } else if (recorder != null) {
@@ -237,8 +293,14 @@ public final class CameraEngine {
             session.close();
             session = null;
         }
+        if (relay != null) {
+            relay.release();
+            letGoLater(relay::releaseInput);
+            relay = null;
+        }
         if (photos != null) {
-            photos.close();
+            photos.setOnImageAvailableListener(null, null);
+            letGoLater(photos::close);
             photos = null;
         }
         if (previewSurface != null) {
@@ -251,26 +313,39 @@ public final class CameraEngine {
     private void configure() {
         try {
             previewSeen = false;
-            texture.setDefaultBufferSize(setup.preview.getWidth(), setup.preview.getHeight());
+            final boolean relayed = setup.video;
+            final boolean turned = relayed && setup.lens.sensorOrientation % 180 != 0;
+            final int finderWidth = turned ? FINDER_SHORT : setup.preview.getWidth(), finderHeight = turned ? FINDER_SHORT * setup.preview.getWidth() / setup.preview.getHeight() : setup.preview.getHeight();
+            finderBuffer = new Size(finderWidth, finderHeight);
+            texture.setDefaultBufferSize(finderWidth, finderHeight);
             previewSurface = new Surface(texture);
             final List<Surface> outputs = new ArrayList<>();
-            outputs.add(previewSurface);
-            if (setup.video) {
-                recorder = new CameraRecorder(setup.mode, setup.hevc, setup.audioBitrate);
-                outputs.add(recorder.surface);
+            if (relayed) {
+                final int id = generation;
+                relay = new CameraRelay(handler, previewSurface, finderWidth, finderHeight, setup.mode.capture, setup.mode.width, setup.mode.height, setup.mode.captureFps, setup.mode.fps, () -> {
+                    if (recorder != null) {
+                        recorder.onFed();
+                    }
+                });
+                recorder = new CameraRecorder(setup.mode, setup.hevc, setup.audioBitrate, surface -> handler.post(() -> {
+                    if (id == generation && relay != null && (recorder != null || surface == null)) {
+                        relay.setEncoder(surface);
+                    }
+                }));
             }
+            outputs.add(relayed ? relay.input : previewSurface);
             if (!setup.video || !setup.mode.fast) {
                 photos = ImageReader.newInstance(setup.photo.getWidth(), setup.photo.getHeight(), ImageFormat.JPEG, 2);
                 photos.setOnImageAvailableListener(this::onImage, handler);
                 outputs.add(photos.getSurface());
             }
             request = device.createCaptureRequest(setup.video ? CameraDevice.TEMPLATE_RECORD : CameraDevice.TEMPLATE_PREVIEW);
-            request.addTarget(previewSurface);
+            request.addTarget(outputs.get(0));
             fill(request);
             createSession(outputs);
         } catch (Exception e) {
             FileLog.e(e);
-            fail();
+            retryOrFail();
         }
     }
 
@@ -308,7 +383,7 @@ public final class CameraEngine {
                         FileLog.e(e);
                     }
                 }
-                fail();
+                retryOrFail();
             }
         });
         configuration.setSessionParameters(request.build());
@@ -328,7 +403,7 @@ public final class CameraEngine {
         } catch (Exception e) {
             FileLog.e(e);
             if (!previewSeen) {
-                fail();
+                retryOrFail();
             }
         }
     }
@@ -346,7 +421,7 @@ public final class CameraEngine {
         b.set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO);
         b.set(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_AUTO);
         final int fps = setup.video ? setup.mode.captureFps : 30;
-        b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, fast ? new Range<>(recording ? fps : 30, fps) : lens.fpsRange(fps, setup.video));
+        b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, fast ? new Range<>(fps, fps) : lens.fpsRange(fps, setup.video));
         b.set(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_ON);
         b.set(CaptureRequest.FLASH_MODE, lens.flash && flash == FLASH_TORCH ? CameraMetadata.FLASH_MODE_TORCH : CameraMetadata.FLASH_MODE_OFF);
         if (lens.flash && !setup.video && (flash == FLASH_AUTO || flash == FLASH_ON)) {
@@ -400,6 +475,7 @@ public final class CameraEngine {
             }
             if (!previewSeen) {
                 previewSeen = true;
+                retries = 0;
                 AndroidUtilities.runOnUIThread(() -> listener.onPreview(id));
             }
             final Integer sensitivity = result.get(CaptureResult.SENSOR_SENSITIVITY);
@@ -599,8 +675,7 @@ public final class CameraEngine {
             fill(b);
             b.addTarget(photos.getSurface());
             if (recording) {
-                b.addTarget(previewSurface);
-                b.addTarget(recorder.surface);
+                b.addTarget(relay.input);
             }
             b.set(CaptureRequest.JPEG_ORIENTATION, jpegOrientation(setup.lens, rotation));
             b.set(CaptureRequest.JPEG_QUALITY, (byte) 95);
@@ -658,8 +733,6 @@ public final class CameraEngine {
             try {
                 recorder.start(file, jpegOrientation(setup.lens, rotation), sound);
                 recording = true;
-                request.addTarget(recorder.surface);
-                refresh();
             } catch (Exception e) {
                 FileLog.e(e);
                 recording = false;
@@ -685,8 +758,7 @@ public final class CameraEngine {
             if (!recording) {
                 return;
             }
-            request.removeTarget(recorder.surface);
-            repeat();
+            relay.setEncoder(null);
             handler.postDelayed(finishVideo, DRAIN_MS);
         });
     }

@@ -1,11 +1,5 @@
 package org.telegram.ui.Brinagram.camera;
 
-import androidx.annotation.RequiresApi;
-import android.media.ImageWriter;
-import android.media.ImageReader;
-import android.media.Image;
-import android.hardware.HardwareBuffer;
-import android.graphics.ImageFormat;
 import android.annotation.SuppressLint;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
@@ -14,7 +8,6 @@ import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.media.MediaRecorder;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -28,25 +21,35 @@ import org.telegram.messenger.FileLog;
 import java.io.File;
 import java.nio.ByteBuffer;
 
-/** Writes camera frames and the microphone into one mp4. The input surface exists before the recording starts, so the session never has to be rebuilt for it. */
+/**
+ * Writes camera frames and the microphone into one mp4.
+ * Some video chips start up accepting every frame and returning nothing. So the encoder is fed as soon as the camera opens, long before
+ * a recording is asked for, and is replaced until real pictures come out of it. After that it idles, ready to start at once.
+ */
 final class CameraRecorder {
 
     interface Done {
         void run(File file, long durationMs);
     }
 
-    private static final int RATE = 48000;
+    /** Told where frames should go now, or null while none are needed. Called on the encoder's thread. */
+    interface Host {
+        void onEncoder(Surface surface);
+    }
+
+    private static final int RATE = 48000, HARDWARE_TRIES = 4, MOST_TRIES = 8;
+    private static final long PROOF_MS = 500;
 
     private final HandlerThread thread = new HandlerThread("camera-encode");
     private final Handler handler;
     private final CameraCapabilityProvider.VideoMode mode;
-    private final MediaCodec video;
+    private final boolean hevc;
     private final int audioBitrate;
-    final Surface surface;
-    private final Surface input;
-    private ImageReader fromCamera;
-    private ImageWriter toEncoder;
-    private long nextFrameNs = Long.MIN_VALUE;
+    private final Host host;
+    private MediaCodec video;
+    private Surface surface;
+    private int tries;
+    private boolean proven;
 
     private final Object lock = new Object();
     private MediaMuxer muxer;
@@ -56,106 +59,154 @@ final class CameraRecorder {
     private MediaFormat videoFormat, audioFormat;
     private long firstUs = -1, cutUs, lastVideoUs = -1, lastAudioUs = -1, clockShiftUs;
     private boolean clockKnown;
-    private volatile boolean listening, stopping;
+    private volatile boolean listening;
     private Thread audioThread;
     private Done done;
 
-    CameraRecorder(CameraCapabilityProvider.VideoMode mode, boolean wantHevc, int audioBitrate) throws Exception {
+    CameraRecorder(CameraCapabilityProvider.VideoMode mode, boolean wantHevc, int audioBitrate, Host host) {
         this.mode = mode;
         this.audioBitrate = audioBitrate;
+        this.host = host;
+        final boolean avc = CameraCapabilityProvider.encodes(MediaFormat.MIMETYPE_VIDEO_AVC, mode.width, mode.height, mode.fps);
+        hevc = (wantHevc || !avc) && CameraCapabilityProvider.encodes(MediaFormat.MIMETYPE_VIDEO_HEVC, mode.width, mode.height, mode.fps);
         thread.start();
         handler = new Handler(thread.getLooper());
-        final boolean avc = CameraCapabilityProvider.encodes(MediaFormat.MIMETYPE_VIDEO_AVC, mode.width, mode.height, mode.fps);
-        final boolean hevc = (wantHevc || !avc) && CameraCapabilityProvider.encodes(MediaFormat.MIMETYPE_VIDEO_HEVC, mode.width, mode.height, mode.fps);
-        final String type = hevc ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AVC;
+        handler.post(this::open);
+    }
+
+    private void open() {
+        if (released) {
+            return;
+        }
+        proven = false;
+        final String software = tries < HARDWARE_TRIES ? null : CameraCapabilityProvider.softwareEncoder(MediaFormat.MIMETYPE_VIDEO_AVC, mode.width, mode.height, mode.fps);
+        try {
+            final String type = hevc && software == null ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AVC;
+            video = software != null ? MediaCodec.createByCodecName(software) : MediaCodec.createEncoderByType(type);
+            video.setCallback(output, handler);
+            video.configure(format(type), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            surface = video.createInputSurface();
+            video.start();
+        } catch (Exception e) {
+            FileLog.e(e);
+            replace();
+            return;
+        }
+        host.onEncoder(surface);
+    }
+
+    private MediaFormat format(String type) {
         final MediaFormat format = MediaFormat.createVideoFormat(type, mode.width, mode.height);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-        format.setInteger(MediaFormat.KEY_BIT_RATE, mode.bitrate(hevc));
+        format.setInteger(MediaFormat.KEY_BIT_RATE, mode.bitrate(MediaFormat.MIMETYPE_VIDEO_HEVC.equals(type)));
         format.setInteger(MediaFormat.KEY_FRAME_RATE, mode.fps);
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
         format.setInteger(MediaFormat.KEY_PRIORITY, 0);
         format.setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709);
         format.setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED);
         format.setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO);
-        video = MediaCodec.createEncoderByType(type);
-        try {
-            video.setCallback(new MediaCodec.Callback() {
-                @Override
-                public void onInputBufferAvailable(@NonNull MediaCodec codec, int index) {}
+        return format;
+    }
 
-                @Override
-                public void onOutputBufferAvailable(@NonNull MediaCodec codec, int index, @NonNull MediaCodec.BufferInfo info) {
-                    onVideo(codec, index, info);
-                }
+    /** The first frame has gone into the encoder, so an answer is due. */
+    void onFed() {
+        handler.removeCallbacks(doubt);
+        handler.postDelayed(doubt, PROOF_MS);
+    }
 
-                @Override
-                public void onError(@NonNull MediaCodec codec, @NonNull MediaCodec.CodecException e) {
-                    FileLog.e(e);
-                    finish();
-                }
+    private final Runnable doubt = () -> {
+        if (!proven) {
+            replace();
+        }
+    };
 
-                @Override
-                public void onOutputFormatChanged(@NonNull MediaCodec codec, @NonNull MediaFormat format) {
-                    synchronized (lock) {
-                        videoFormat = format;
-                        startMuxer();
-                    }
-                }
-            }, handler);
-            video.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            input = video.createInputSurface();
-            surface = mode.captureFps > mode.fps && Build.VERSION.SDK_INT >= 29 ? thin() : input;
-        } catch (Exception e) {
-            video.release();
-            thread.quitSafely();
-            throw e;
+    private void replace() {
+        handler.removeCallbacks(doubt);
+        host.onEncoder(null);
+        dropEncoder();
+        synchronized (lock) {
+            videoFormat = null;
+        }
+        if (++tries < MOST_TRIES) {
+            FileLog.d("camera encoder replaced, try " + tries);
+            handler.post(this::open);
+        } else if (started) {
+            finish();
         }
     }
 
-    /** Hands every second buffer of a high speed session on to the encoder, untouched. Encoders may ignore a frame rate limit of their own. */
-    @RequiresApi(29)
-    private Surface thin() {
-        fromCamera = ImageReader.newInstance(mode.width, mode.height, ImageFormat.PRIVATE, 12, HardwareBuffer.USAGE_VIDEO_ENCODE);
-        toEncoder = ImageWriter.newInstance(input, 6, ImageFormat.PRIVATE);
-        final long step = 1_000_000_000L / mode.fps, slack = step / 4;
-        fromCamera.setOnImageAvailableListener(reader -> {
-            Image image = null;
+    private void dropEncoder() {
+        if (video != null) {
             try {
-                while ((image = reader.acquireNextImage()) != null) {
-                    final long time = image.getTimestamp();
-                    if (stopping || time < nextFrameNs - slack) {
-                        image.close();
-                        continue;
-                    }
-                    nextFrameNs = nextFrameNs == Long.MIN_VALUE || time > nextFrameNs + step ? time + step : nextFrameNs + step;
-                    toEncoder.queueInputImage(image);
-                }
-            } catch (IllegalStateException e) {
-                if (image != null) {
-                    image.close();
-                }
+                video.release();
+            } catch (Exception e) {
                 FileLog.e(e);
             }
-        }, handler);
-        return fromCamera.getSurface();
+            video = null;
+        }
+        if (surface != null) {
+            surface.release();
+            surface = null;
+        }
     }
 
-    boolean isStarted() {
-        return started;
-    }
+    private final MediaCodec.Callback output = new MediaCodec.Callback() {
+        @Override
+        public void onInputBufferAvailable(@NonNull MediaCodec codec, int index) {}
+
+        @Override
+        public void onOutputBufferAvailable(@NonNull MediaCodec codec, int index, @NonNull MediaCodec.BufferInfo info) {
+            if (codec == video) {
+                onVideo(codec, index, info);
+            }
+        }
+
+        @Override
+        public void onError(@NonNull MediaCodec codec, @NonNull MediaCodec.CodecException e) {
+            if (codec != video) {
+                return;
+            }
+            FileLog.e(e);
+            if (muxing || done != null) {
+                finish();
+            } else {
+                replace();
+            }
+        }
+
+        @Override
+        public void onOutputFormatChanged(@NonNull MediaCodec codec, @NonNull MediaFormat format) {
+            if (codec == video) {
+                synchronized (lock) {
+                    videoFormat = format;
+                }
+            }
+        }
+    };
 
     void start(File file, int orientation, boolean sound) throws Exception {
-        this.file = file;
-        this.sound = sound;
-        muxer = new MediaMuxer(file.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-        muxer.setOrientationHint(orientation);
-        video.start();
-        started = true;
+        synchronized (lock) {
+            this.file = file;
+            this.sound = sound;
+            muxer = new MediaMuxer(file.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+            muxer.setOrientationHint(orientation);
+            started = true;
+        }
         if (sound) {
             listening = true;
             audioThread = new Thread(this::recordSound, "camera-sound");
             audioThread.start();
         }
+        handler.post(() -> {
+            if (tries >= MOST_TRIES) {
+                finish();
+            } else if (proven) {
+                synchronized (lock) {
+                    startMuxer();
+                }
+                host.onEncoder(surface);
+            }
+        });
     }
 
     void pause() {
@@ -169,26 +220,33 @@ final class CameraRecorder {
             paused = false;
             awaitingKey = true;
         }
-        final Bundle sync = new Bundle();
-        sync.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
-        video.setParameters(sync);
+        handler.post(this::askForKey);
+    }
+
+    private void askForKey() {
+        if (video != null) {
+            final Bundle sync = new Bundle();
+            sync.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+            video.setParameters(sync);
+        }
     }
 
     void stop(Done done) {
-        if (released) {
-            done.run(null, 0);
-            return;
-        }
-        this.done = done;
         listening = false;
-        stopping = true;
-        try {
-            video.signalEndOfInputStream();
-        } catch (Exception e) {
-            FileLog.e(e);
-            handler.post(this::finish);
-        }
-        handler.postDelayed(this::finish, 1500);
+        handler.post(() -> {
+            this.done = done;
+            if (released) {
+                done.run(null, 0);
+                return;
+            }
+            try {
+                video.signalEndOfInputStream();
+                handler.postDelayed(this::finish, 1500);
+            } catch (Exception e) {
+                FileLog.e(e);
+                finish();
+            }
+        });
     }
 
     void release() {
@@ -200,6 +258,17 @@ final class CameraRecorder {
     private void onVideo(MediaCodec codec, int index, MediaCodec.BufferInfo info) {
         try {
             if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) {
+                if (!proven) {
+                    proven = true;
+                    handler.removeCallbacks(doubt);
+                    if (started) {
+                        synchronized (lock) {
+                            startMuxer();
+                        }
+                    } else {
+                        host.onEncoder(null);
+                    }
+                }
                 final long time = info.presentationTimeUs + clockShift(info.presentationTimeUs);
                 synchronized (lock) {
                     writeVideo(codec.getOutputBuffer(index), info, time);
@@ -257,9 +326,7 @@ final class CameraRecorder {
         muxer.start();
         muxing = true;
         if (firstUs < 0) {
-            final Bundle sync = new Bundle();
-            sync.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
-            video.setParameters(sync);
+            askForKey();
         }
     }
 
@@ -357,23 +424,17 @@ final class CameraRecorder {
                 muxer = null;
             }
         }
-        try {
-            video.release();
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
-        if (toEncoder != null) {
-            toEncoder.close();
-            fromCamera.close();
-        }
-        surface.release();
-        input.release();
+        dropEncoder();
         if (!whole && file != null) {
             file.delete();
         }
         if (done != null) {
             done.run(whole ? file : null, lastVideoUs / 1000);
+            thread.quitSafely();
+        } else if (!started) {
+            thread.quitSafely();
+        } else {
+            host.onEncoder(null);
         }
-        thread.quitSafely();
     }
 }

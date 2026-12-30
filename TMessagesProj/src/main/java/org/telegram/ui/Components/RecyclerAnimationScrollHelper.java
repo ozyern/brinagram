@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -328,23 +329,23 @@ public class RecyclerAnimationScrollHelper {
                         if (duration < 300) {
                             duration = 300;
                         }
-                        duration = Math.min(duration, 1300);
+                        duration = Math.min(duration, 900);
                         animator.setDuration(duration);
-                        animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                        animator.setInterpolator(MotionTokens.NAVIGATION.interpolator());
                     }
                 } else {
                     if (hasSameViews) {
-                        duration = 600;
+                        duration = MotionTokens.NAVIGATION.duration();
                     } else {
                         duration = (long) (((scrollLength / (float) recyclerView.getMeasuredHeight()) + 1f) * 200L);
                         if (duration < 300) {
                             duration = 300;
                         }
-                        duration = Math.min(duration, 1300);
+                        duration = Math.min(duration, 900);
                     }
 
                     animator.setDuration(duration);
-                    animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                    animator.setInterpolator(MotionTokens.NAVIGATION.interpolator());
                 }
                 animator.start();
             }

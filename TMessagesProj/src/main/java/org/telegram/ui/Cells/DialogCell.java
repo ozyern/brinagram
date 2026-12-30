@@ -2105,7 +2105,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         if (unreadCount > mentionCount) {
                             drawCount = true;
                             drawMention = false;
-                            countString = String.format("%d", unreadCount + mentionCount);
+                            countString = LocaleController.formatShortNumber(unreadCount + mentionCount, null);
                         } else {
                             drawCount = false;
                             drawMention = true;
@@ -2123,7 +2123,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         showChecks = false;
                     } else if (unreadCount != 0) {
                         drawCount = true;
-                        countString = String.format("%d", unreadCount);
+                        countString = LocaleController.formatShortNumber(unreadCount, null);
                     } else if (markUnread) {
                         drawCount = true;
                         countString = "";
@@ -2265,7 +2265,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             final TextPaint tp = getTimeTextPaint();
             timeWidth = (int) Math.ceil(tp.measureText(timeString));
             timeLayout = new StaticLayout(timeString, tp, timeWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
-            timeWidth += dp(getIsPinned() ? 24 : 0);
+            timeWidth += getIsPinned() ? pinRoom() : 0;
             if (!LocaleController.isRTL) {
                 timeLeft = getMeasuredWidth() - dp(15) - timeWidth;
             } else {
@@ -4149,29 +4149,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
                 final TextPaint timeTextPaint = getTimeTextPaint();
                 if (getIsPinned()) {
-                    canvas.translate(dp(20), 0);
+                    canvas.translate(pinRoom(), 0);
 
-                    final float y = timeLayout.getHeight() / 2f - dp(17 / 2f);
-                    final float l = -dp(20);
-                    final float r = timeLayout.getWidth() + dp(6);
-
-                    final Drawable pd = drawCount && !isCounterMuted() ?
-                        Theme.dialogs_pinnedDrawable2Accent:
-                        Theme.dialogs_pinnedDrawable2;
-
-                    final int dy = (int) (y + (dp(17) - pd.getIntrinsicHeight()) / 2f);
-                    final int dx = (int) l + dp(4);
-
-                    pd.setBounds(dx, dy,
-                        dx + pd.getIntrinsicWidth(),
-                        dy + pd.getIntrinsicHeight());
-
-
-                    int a = timeTextPaint.getAlpha();
-                    timeTextPaint.setAlpha(27);
-                    canvas.drawRoundRect(l, y, r, y + dp(17), dp(17 / 2f), dp(17 / 2f), timeTextPaint);
-                    timeTextPaint.setAlpha(a);
-
+                    final Drawable pd = Theme.dialogs_pinnedDrawable2;
+                    final int dy = (timeLayout.getHeight() - pd.getIntrinsicHeight()) / 2;
+                    final int dx = -dp(PIN_GAP) - pd.getIntrinsicWidth();
+                    pd.setBounds(dx, dy, dx + pd.getIntrinsicWidth(), dy + pd.getIntrinsicHeight());
                     pd.draw(canvas);
                 }
 
@@ -4776,7 +4759,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             int countLeftLocal = (int) (storyParams.originalAvatarRect.left + storyParams.originalAvatarRect.width() - countWidth - dp(5f));
             int countLeftOld =  (int) (storyParams.originalAvatarRect.left + storyParams.originalAvatarRect.width() - countWidthOld - dp(5f));
             int countTop = (int) (avatarImage.getImageY() + storyParams.originalAvatarRect.height() - dp(22));
-            drawCounter(canvas, drawCounterMuted, countTop, countLeftLocal, countLeftOld, rightFragmentOpenedProgress, true);
+            drawCounter(canvas, drawCounterMuted, countTop, countLeftLocal, countLeftOld, rightFragmentOpenedProgress * RAIL_BADGE_SCALE * (1f - openBesideFactor.set(openBeside)), true);
         }
 
         if (collapseOffset != 0) {
@@ -5102,8 +5085,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         left = (int) (storyParams.originalAvatarRect.right - dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 6));
                     }
 
-                    Theme.dialogs_onlineCirclePaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
-                    canvas.drawCircle(left, top, dp(7) * onlineProgress, Theme.dialogs_onlineCirclePaint);
+                    Theme.dialogs_onlineCirclePaint.setColor(rightFragmentOpenedProgress > 0 ? railColor(resourcesProvider) : Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+                    canvas.drawCircle(left, top, dpf2(6.5f) * onlineProgress, Theme.dialogs_onlineCirclePaint);
                     Theme.dialogs_onlineCirclePaint.setColor(Theme.getColor(Theme.key_chats_onlineCircle, resourcesProvider));
                     canvas.drawCircle(left, top, dp(5) * onlineProgress, Theme.dialogs_onlineCirclePaint);
                     if (isOnline) {
@@ -5285,7 +5268,29 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         canvas.restore();
     }
 
-    private void drawInsetDivider(Canvas canvas) {
+    private static final int PIN_GAP = 4;
+    private static final int RAIL_LIGHT = 0xFFF4F5F7, RAIL_DARK = 0xFF0A0A0C;
+    private static final float RAIL_BADGE_SCALE = 0.86f;
+    private final org.telegram.ui.Components.AnimatedFloat openBesideFactor = new org.telegram.ui.Components.AnimatedFloat(this, 0, org.telegram.ui.Brinagram.motion.MotionTokens.MICRO.duration(), org.telegram.ui.Brinagram.motion.MotionTokens.MICRO.interpolator());
+    private boolean openBeside;
+
+    private static int pinRoom() {
+        return Theme.dialogs_pinnedDrawable2.getIntrinsicWidth() + dp(PIN_GAP);
+    }
+
+    public static int railColor(Theme.ResourcesProvider resourcesProvider) {
+        return (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()) ? RAIL_DARK : RAIL_LIGHT;
+    }
+
+    /** The open group lists its own counts, so its badge on the rail steps aside. */
+    public void setOpenBeside(boolean value) {
+        if (openBeside != value) {
+            openBeside = value;
+            invalidate();
+        }
+    }
+
+    protected void drawInsetDivider(Canvas canvas) {
         final float shown = 1f - rightFragmentOpenedProgress;
         if (shown <= 0f) {
             return;
@@ -5310,16 +5315,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (counterPaintOutline == null) {
                     counterPaintOutline = new Paint();
                     counterPaintOutline.setStyle(Paint.Style.STROKE);
-                    counterPaintOutline.setStrokeWidth(dp(2));
+                    counterPaintOutline.setStrokeWidth(dpf2(3f / RAIL_BADGE_SCALE));
                     counterPaintOutline.setStrokeJoin(Paint.Join.ROUND);
                     counterPaintOutline.setStrokeCap(Paint.Cap.ROUND);
                 }
-                int color = Theme.getColor(Theme.key_chats_pinnedOverlay);
-                counterPaintOutline.setColor(ColorUtils.blendARGB(
-                        Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider),
-                        ColorUtils.setAlphaComponent(color, 255),
-                        Color.alpha(color) / 255f
-                ));
+                counterPaintOutline.setColor(railColor(resourcesProvider));
             }
             if (isTopic && forumTopic.read_inbox_max_id == 0) {
                 if (topicCounterPaint == null) {
@@ -5371,15 +5371,15 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         }
                         BubbleCounterPath.addBubbleRect(counterPath, counterPathRect, dp(10.33f));
                     }
-                    canvas.drawPath(counterPath, paint);
                     if (outline) {
                         canvas.drawPath(counterPath, counterPaintOutline);
                     }
+                    canvas.drawPath(counterPath, paint);
                 } else {
-                    canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), paint);
                     if (outline) {
                         canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), counterPaintOutline);
                     }
+                    canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), paint);
                 }
                 if (drawLayout != null) {
                     canvas.save();
@@ -5423,15 +5423,15 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         }
                         BubbleCounterPath.addBubbleRect(counterPath, counterPathRect, dp(10.33f));
                     }
-                    canvas.drawPath(counterPath, paint);
                     if (outline) {
                         canvas.drawPath(counterPath, counterPaintOutline);
                     }
+                    canvas.drawPath(counterPath, paint);
                 } else {
-                    canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), paint);
                     if (outline) {
                         canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), counterPaintOutline);
                     }
+                    canvas.drawRoundRect(rect, dp(11.5f), dp(11.5f), paint);
                 }
                 if (countAnimationStableLayout != null) {
                     canvas.save();

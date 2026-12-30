@@ -8,6 +8,7 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Cells.HeaderCell;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -604,6 +605,8 @@ public class ThemeDescription {
             } else {
                 ((EditTextCaption) object).setTextColor(color);
             }
+        } else if (object instanceof AnimatedTextView) {
+            ((AnimatedTextView) object).setTextColor(color);
         } else if (object instanceof SimpleTextView) {
             if ((changeFlags & FLAG_LINKCOLOR) != 0) {
                 ((SimpleTextView) object).setLinkTextColor(color);

@@ -1857,15 +1857,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             canvas.save();
             if (rightFragmentOpenedProgress > 0) {
                 canvas.clipRect(0, 0, AndroidUtilities.lerp(getMeasuredWidth(), dp(RightSlidingDialogContainer.getRightPaddingSize()), rightFragmentOpenedProgress), getMeasuredHeight());
-                paint.setColor(getThemedColor(Theme.key_chats_pinnedOverlay));
-                paint.setAlpha((int) (paint.getAlpha() * rightFragmentOpenedProgress));
+                paint.setColor(Theme.multAlpha(DialogCell.railColor(resourceProvider), rightFragmentOpenedProgress));
                 canvas.drawRect(0, 0, dp(RightSlidingDialogContainer.getRightPaddingSize()), getMeasuredHeight(), paint);
-
-
-                int alpha = Theme.dividerPaint.getAlpha();
-                Theme.dividerPaint.setAlpha((int) (rightFragmentOpenedProgress * alpha));
-                canvas.drawRect(dp(RightSlidingDialogContainer.getRightPaddingSize()), 0, dp(RightSlidingDialogContainer.getRightPaddingSize()) - 1, getMeasuredHeight(), Theme.dividerPaint);
-                Theme.dividerPaint.setAlpha(alpha);
             }
 
             int maxSupportedViewsPosition = Integer.MIN_VALUE;
@@ -1930,7 +1923,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             }
                         }
                     }
-                    if (dialogCell.getDialogId() == rightSlidingDialogContainer.getCurrentFragmetDialogId()) {
+                    final boolean open = rightSlidingDialogContainer.hasFragment() && dialogCell.getDialogId() == rightSlidingDialogContainer.getCurrentFragmetDialogId();
+                    dialogCell.setOpenBeside(open);
+                    if (open || dialogCell.getDialogId() == rightSlidingDialogContainer.getCurrentFragmetDialogId()) {
                         selectedCell = dialogCell;
                     }
                 }
@@ -5523,6 +5518,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             public void openAnimationStarted(boolean open) {
                 rightFragmentTransitionInProgress = true;
                 rightFragmentTransitionIsOpen = open;
+                setBesideTopics(open);
                 contentView.requestLayout();
                 fromScrollYProperty = scrollYOffset;
 
@@ -5595,6 +5591,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public void openAnimationFinished(boolean backward) {
+                setBesideTopics(hasFragment());
                 transitionPage.layoutManager.setNeedFixGap(true);
                 transitionPage.dialogsAdapter.setCollapsedView(hasFragment(), transitionPage.listView);
                 transitionPage.dialogsAdapter.setDialogsListFrozen(false);
@@ -8245,15 +8242,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                     if (rightSlidingDialogContainer.currentFragment != null && ((TopicsFragment) rightSlidingDialogContainer.currentFragment).getDialogId() == dialogId) {
                                         rightSlidingDialogContainer.finishPreview();
                                     } else {
-                                        viewPages[0].listView.prepareSelectorForAnimation();
-                                        TopicsFragment topicsFragment = new TopicsFragment(args) {
-                                            @Override
-                                            public boolean isRightFragment() {
-                                                return true;
-                                            }
-                                        };
-                                        topicsFragment.setParentDialogsActivity(this);
-                                        rightSlidingDialogContainer.presentFragment(getParentLayout(), topicsFragment);
+                                        openTopicsBeside(args);
                                     }
                                     if (searchViewPager != null) {
                                         searchViewPager.updateTabs();
@@ -14163,8 +14152,33 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         updateContextViewPosition();
     }
 
+    private boolean isBesideTopics;
+
+    private void setBesideTopics(boolean beside) {
+        if (isBesideTopics != beside) {
+            isBesideTopics = beside;
+            checkUi_mainTabsVisible();
+        }
+    }
+
+    BlurredBackgroundDrawableViewFactory getHeaderGlass() {
+        return iBlur3FactoryLiquidGlass;
+    }
+
+    void openTopicsBeside(Bundle args) {
+        viewPages[0].listView.prepareSelectorForAnimation();
+        TopicsFragment topicsFragment = new TopicsFragment(args) {
+            @Override
+            public boolean isRightFragment() {
+                return true;
+            }
+        };
+        topicsFragment.setParentDialogsActivity(this);
+        rightSlidingDialogContainer.presentFragment(getParentLayout(), topicsFragment);
+    }
+
     private void checkUi_mainTabsVisible() {
-        final boolean mainTabsVisible = !searching && (blurredView == null || blurredView.getBackground() == null || blurredView.getAlpha() < 0.01f || blurredView.getVisibility() == View.GONE);
+        final boolean mainTabsVisible = !searching && !isBesideTopics && (blurredView == null || blurredView.getBackground() == null || blurredView.getAlpha() < 0.01f || blurredView.getVisibility() == View.GONE);
         if (mainTabsActivityController != null) {
             mainTabsActivityController.setTabsVisible(mainTabsVisible);
         }

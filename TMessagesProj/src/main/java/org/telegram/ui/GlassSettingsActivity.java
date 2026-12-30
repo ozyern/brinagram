@@ -3,6 +3,13 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.messenger.Utilities;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.EmojiFont;
+import android.content.Intent;
+import android.content.ActivityNotFoundException;
+import android.app.Activity;
 import org.telegram.ui.Components.glass.GlassSegmentedControl;
 import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.HapticTier;
@@ -64,6 +71,8 @@ public class GlassSettingsActivity extends UniversalFragment {
     static final int ID_GLARE = 27;
     static final int ID_FIRST_EMOJI = 30;
     static final int ID_EMOJI_PREVIEW = 40;
+    static final int ID_EMOJI_FONT = 41;
+    private static final int REQUEST_EMOJI_FONT = 7311;
     private static final int PREVIEW_HEIGHT = 190;
     private static final int SLIDER_HEIGHT = 104;
     private static final float DETENT = 0.02f;
@@ -211,9 +220,14 @@ public class GlassSettingsActivity extends UniversalFragment {
                 styleNames[i] = getString(styles[i].title);
             }
             items.add(GlassSegmentedControl.asItem(ID_FIRST_EMOJI, null, styleNames, EmojiStylePreset.current().ordinal(), i -> {
-                BrinaConfig.setEmojiStyle(styles[i]);
+                if (styles[i] == EmojiStylePreset.IMPORTED && !EmojiFont.exists()) {
+                    pickEmojiFont();
+                } else {
+                    BrinaConfig.setEmojiStyle(styles[i]);
+                }
                 changed();
             }));
+            items.add(UItem.asButton(ID_EMOJI_FONT, getString(EmojiFont.exists() ? R.string.BrinaEmojiReplaceFont : R.string.BrinaEmojiImportFont)));
             items.add(UItem.asShadow(getString(R.string.BrinaEmojiInfo)));
             items.add(UItem.asHeader(getString(R.string.BrinaGlassAccessibility)));
             items.add(UItem.asCheck(ID_REDUCED, getString(R.string.BrinaGlassReduced)).setChecked(GlassConfig.reducedTransparency));
@@ -277,6 +291,9 @@ public class GlassSettingsActivity extends UniversalFragment {
     protected void onClick(UItem item, View view, int position, float x, float y) {
         final boolean dark = Theme.isCurrentThemeDark();
         switch (item.id) {
+            case ID_EMOJI_FONT:
+                pickEmojiFont();
+                break;
             case ID_ADVANCED:
                 presentFragment(new GlassSettingsActivity(true));
                 return;
@@ -353,6 +370,38 @@ public class GlassSettingsActivity extends UniversalFragment {
                 return;
         }
         changed();
+    }
+
+    private void pickEmojiFont() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_EMOJI_FONT);
+        } catch (ActivityNotFoundException e) {
+            FileLog.e(e);
+        }
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_EMOJI_FONT || resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            final boolean installed = EmojiFont.install(data.getData());
+            AndroidUtilities.runOnUIThread(() -> {
+                if (installed) {
+                    BrinaConfig.setEmojiStyle(EmojiStylePreset.IMPORTED);
+                    changed();
+                    final View control = listView == null ? null : listView.findViewByItemId(ID_FIRST_EMOJI);
+                    if (control instanceof GlassSegmentedControl) {
+                        ((GlassSegmentedControl) control).select(EmojiStylePreset.IMPORTED.ordinal(), true);
+                    }
+                }
+                if (getContext() != null) {
+                    BulletinFactory.of(this).createSimpleBulletin(installed ? R.raw.contact_check : R.raw.error,
+                        getString(installed ? R.string.BrinaEmojiFontDone : R.string.BrinaEmojiFontBad)).show();
+                }
+            });
+        });
     }
 
     private void changed() {

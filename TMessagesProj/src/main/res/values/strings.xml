@@ -5943,7 +5943,7 @@
     <string name="BrinaDockLongPress">Navigation bar: long press</string>
     <string name="BrinaDockLongPressInfo">Standard opens folders, contacts or accounts.</string>
     <string name="BrinaDockDoubleTap">Navigation bar: double tap</string>
-    <string name="BrinaSettingsMedia">Media</string>
+    <string name="BrinaSettingsMedia">Media &amp; Camera</string>
     <string name="BrinaSettingsCalls">Calls</string>
     <string name="BrinaSettingsConnection">Connection</string>
     <string name="BrinaLiquidGlass">Clear Chem</string>
@@ -5964,8 +5964,13 @@
     <string name="BrinaEmojiSculpted">Sculpted</string>
     <string name="BrinaEmojiClassic">Classic</string>
     <string name="BrinaEmojiSystem">System</string>
+    <string name="BrinaEmojiImported">Your font</string>
+    <string name="BrinaEmojiImportFont">Import emoji font</string>
+    <string name="BrinaEmojiReplaceFont">Replace emoji font</string>
+    <string name="BrinaEmojiFontDone">Emoji font added.</string>
+    <string name="BrinaEmojiFontBad">This file has no color emoji. Pick a TTF, OTF or TTC emoji font.</string>
     <string name="BrinaEmojiSample">New release is out</string>
-    <string name="BrinaEmojiInfo">Sculpted uses glossy, high-resolution emoji. Classic keeps the original set. System uses the emoji font of this device.</string>
+    <string name="BrinaEmojiInfo">Sculpted uses glossy, high-resolution emoji. Classic keeps the original set. System uses the emoji font of this device. Your font uses an emoji font file that you pick, which stays on this device.</string>
     <string name="BrinaGlassMore">More controls</string>
     <string name="BrinaGlassAdvanced">Advanced Clear Chem settings</string>
     <string name="BrinaGlassAdvancedInfo">Style, color, highlights and per-component effects</string>

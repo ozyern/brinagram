@@ -28,13 +28,21 @@ public final class CameraCapabilityProvider {
     public static final int RATIO_4_3 = 0, RATIO_16_9 = 1, RATIO_1_1 = 2, RATIO_FULL = 3;
     private static final int[][] VIDEO_SIZES = {{1280, 720}, {1920, 1080}, {3840, 2160}};
     private static final int FASTEST_CAPTURE = 120;
+    /** Smaller bursts can reach an app at a quarter of the rate they were asked for, so those are taken from this size and scaled down. */
+    private static final Size STEADY_BURST = new Size(1920, 1080);
 
     public static final class VideoMode {
         public final int width, height, fps, captureFps;
         /** Frames come through a constrained high speed session, which has no room for still photos. */
         public final boolean fast;
+        final Size capture;
 
         VideoMode(int width, int height, int fps, int captureFps, boolean fast) {
+            this(width, height, fps, captureFps, fast, new Size(width, height));
+        }
+
+        VideoMode(int width, int height, int fps, int captureFps, boolean fast, Size capture) {
+            this.capture = capture;
             this.width = width;
             this.height = height;
             this.fps = fps;
@@ -56,7 +64,7 @@ public final class CameraCapabilityProvider {
 
         public int bitrate(boolean hevc) {
             final double base = height >= 2160 ? 42e6 : height >= 1080 ? 14e6 : 7e6;
-            return (int) (base * (fps > 60 ? 2 : fps > 30 ? 1.5 : 1) * (hevc ? 0.65 : 1));
+            return (int) (base * (fps > 30 ? 1.5 : 1) * (hevc ? 0.65 : 1));
         }
     }
 
@@ -113,26 +121,30 @@ public final class CameraCapabilityProvider {
                 return;
             }
             final long frame = map.getOutputMinFrameDuration(MediaRecorder.class, size);
-            boolean burst = false;
-            try {
-                for (Range<Integer> range : map.getHighSpeedVideoFpsRangesFor(size)) {
-                    burst |= range.getLower() == FASTEST_CAPTURE && range.getUpper() == FASTEST_CAPTURE;
-                }
-            } catch (IllegalArgumentException ignore) {
-            }
             if (encodes(size, 30)) {
                 videoModes.add(new VideoMode(size.getWidth(), size.getHeight(), 30, 30, false));
             }
             if (encodes(size, 60)) {
                 if (reaches(60) && frame <= 16_700_000L) {
                     videoModes.add(new VideoMode(size.getWidth(), size.getHeight(), 60, 60, false));
-                } else if (burst && Build.VERSION.SDK_INT >= 29) {
+                } else if (size.getHeight() < STEADY_BURST.getHeight() && bursts(map, STEADY_BURST)) {
+                    videoModes.add(new VideoMode(size.getWidth(), size.getHeight(), 60, FASTEST_CAPTURE, true, STEADY_BURST));
+                } else if (bursts(map, size)) {
                     videoModes.add(new VideoMode(size.getWidth(), size.getHeight(), 60, FASTEST_CAPTURE, true));
                 }
             }
-            if (burst && encodes(size, FASTEST_CAPTURE)) {
-                videoModes.add(new VideoMode(size.getWidth(), size.getHeight(), FASTEST_CAPTURE, FASTEST_CAPTURE, true));
+        }
+
+        private static boolean bursts(StreamConfigurationMap map, Size size) {
+            try {
+                for (Range<Integer> range : map.getHighSpeedVideoFpsRangesFor(size)) {
+                    if (range.getLower() == FASTEST_CAPTURE && range.getUpper() == FASTEST_CAPTURE) {
+                        return true;
+                    }
+                }
+            } catch (IllegalArgumentException ignore) {
             }
+            return false;
         }
 
         private boolean reaches(int fps) {
@@ -259,6 +271,23 @@ public final class CameraCapabilityProvider {
             }
         }
         return false;
+    }
+
+    /** Null when the phone has none that keeps up with this size and rate. */
+    static String softwareEncoder(String type, int width, int height, int fps) {
+        if (Build.VERSION.SDK_INT < 29) {
+            return null;
+        }
+        for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+            if (info.isEncoder() && info.isSoftwareOnly()) {
+                for (String t : info.getSupportedTypes()) {
+                    if (t.equalsIgnoreCase(type) && info.getCapabilitiesForType(t).getVideoCapabilities().areSizeAndRateSupported(width, height, fps)) {
+                        return info.getName();
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     static boolean has(int[] values, int wanted) {

@@ -131,12 +131,37 @@ public class PopupPreviewActivity extends UniversalFragment {
         return false;
     }
 
+    private static final String TOPICS = "topics:";
+
+    /** Opens a public group beside the chat list without joining it, with this account's own chat marked on the rail. */
+    private void showTopics(String username) {
+        getMessagesController().getUserNameResolver().resolve(username, peerId -> {
+            for (org.telegram.ui.ActionBar.BaseFragment fragment : getParentLayout() == null ? new ArrayList<org.telegram.ui.ActionBar.BaseFragment>() : getParentLayout().getFragmentStack()) {
+                if (fragment instanceof MainTabsActivity && peerId != null && getMessagesController().isForum(peerId)) {
+                    final DialogsActivity list = ((MainTabsActivity) fragment).getDialogsActivity();
+                    final Bundle args = new Bundle();
+                    args.putLong("chat_id", -peerId);
+                    finishFragment();
+                    AndroidUtilities.runOnUIThread(() -> {
+                        list.openTopicsBeside(args);
+                        RightSlidingDialogContainer.fragmentDialogId = getUserConfig().getClientUserId();
+                    }, 700);
+                    return;
+                }
+            }
+        });
+    }
+
     private void show(String type, View anchor) {
         final Context context = getContext();
         if (context == null) {
             return;
         }
         final Runnable nothing = () -> {};
+        if (type.startsWith(TOPICS)) {
+            showTopics(type.substring(TOPICS.length()));
+            return;
+        }
         switch (type) {
             case "add_birthday":
                 banner.clear();

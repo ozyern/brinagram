@@ -166,11 +166,29 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         updateColors();
     }
 
+    private boolean sculpted;
+
+    public void setSculpted() {
+        sculpted = true;
+        setBackground(new org.telegram.ui.Components.glass.SculptedDisc());
+        imageView.setColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN);
+        progressView.setProgressColor(0xFFFFFFFF);
+        org.telegram.ui.Brinagram.motion.ElasticTouchController.attach(this);
+        setElevation(dp(6));
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            setOutlineSpotShadowColor(0xB3000000);
+            setOutlineAmbientShadowColor(0x40000000);
+        }
+    }
+
     private BlurredBackgroundSourceColor iBlur3SourceColor;
     private BlurredBackgroundDrawable iBlur3Background;
     private BlurredBackgroundColorProviderThemed iBlur3ColorProviderTabs;
 
     public void updateColors() {
+        if (sculpted) {
+            return;
+        }
         if (glass) {
             final int color = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
             imageView.setColorFilter(color, PorterDuff.Mode.SRC_IN);

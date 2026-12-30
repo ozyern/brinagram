@@ -881,27 +881,22 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private final AnimatedFloat onlineShown = new AnimatedFloat(this, 0, MotionTokens.SQUISH.duration(), MotionTokens.SQUISH.interpolator());
 
     private void drawOnlineDot(Canvas canvas) {
-        final float shown = onlineShown.set(glassMode && hasVisibleAvatar() && isSomeoneOnline());
+        final float shown = onlineShown.set(glassMode && hasVisibleAvatar() && isPeerOnline());
         if (shown <= 0.01f) {
             return;
         }
-        final float reach = avatarImageView.getWidth() / 2f * 0.72f;
-        final float x = avatarCenterX() + reach, y = avatarCenterY() + reach, scale = shown * avatarImageView.getAlpha();
+        final float radius = avatarImageView.getWidth() / 2f;
+        final float x = avatarCenterX() + radius * 0.9f, y = avatarCenterY() + radius * 0.42f, scale = shown * avatarImageView.getAlpha();
         ringPaint.setColor(ringColor());
         canvas.drawCircle(x, y, dpf2(7f) * scale, ringPaint);
         ringPaint.setColor(Theme.isCurrentThemeDark() ? 0xFF30D158 : 0xFF28B44B);
         canvas.drawCircle(x, y, dpf2(5f) * scale, ringPaint);
     }
 
-    /** In a group the count includes this account, so one alone means nobody else. */
-    private boolean isSomeoneOnline() {
-        if (parentFragment != null && parentFragment.getCurrentChat() != null) {
-            return onlineCount > 1 && !ChatObject.isChannelAndNotMegaGroup(parentFragment.getCurrentChat());
-        }
-        return isPeerOnline();
-    }
-
     private boolean isPeerOnline() {
+        if (parentFragment != null && parentFragment.getArguments() != null && parentFragment.getArguments().getBoolean("preview_typing")) {
+            return true;
+        }
         final TLRPC.User user = parentFragment == null ? null : parentFragment.getCurrentUser();
         return user != null && !user.bot && !user.self && user.status != null
             && user.status.expires > ConnectionsManager.getInstance(currentAccount).getCurrentTime();

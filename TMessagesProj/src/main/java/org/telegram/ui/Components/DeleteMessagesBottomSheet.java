@@ -1087,6 +1087,12 @@ public class DeleteMessagesBottomSheet extends BottomSheetWithRecyclerListView {
         }
     }
 
+    private boolean onlyDeletesMessages() {
+        return !isReactionOnlyMode && mergeDialogId == 0 && getBaseFragment() instanceof ChatActivity
+            && !banFromCommunity && !restrictUserDeleteAllMessages && !restrictUserDeleteAllReactions
+            && report.selectedCount == 0 && banOrRestrict.selectedCount == 0 && deleteAll.selectedCount == 0 && deleteAllReactions.selectedCount == 0;
+    }
+
     private void performDelete() {
         if (banFromCommunityDialogId != 0 && banFromCommunity) {
             MessagesController.getInstance(currentAccount).toggleCommunityParticipantBanned(inCommunity.id, banFromCommunityDialogId, true, (res, err) -> {
@@ -1256,6 +1262,15 @@ public class DeleteMessagesBottomSheet extends BottomSheetWithRecyclerListView {
         dismiss();
         if (onDelete != null) {
             onDelete.run();
+        }
+
+        if (onlyDeletesMessages()) {
+            final ArrayList<Integer> ids = new ArrayList<>();
+            for (MessageObject message : messages) {
+                ids.add(message.getId());
+            }
+            ChatActivity.deleteWithUndo(getBaseFragment(), ids, -inChat.id, mode, this::performDelete);
+            return;
         }
 
         String subtitle = "";

@@ -2,6 +2,7 @@ package org.telegram.ui;
 
 import static org.telegram.ui.ActionBar.ActionBarLayout.findScrollingChild;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -30,7 +31,6 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Components.CubicBezierInterpolator;
 
 public abstract class RightSlidingDialogContainer extends FrameLayout {
 
@@ -120,8 +120,8 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
                         openAnimationFinished(false);
                     }
                 });
-                openAnimator.setDuration(250);
-                openAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                openAnimator.setDuration(MotionTokens.NAVIGATION.duration());
+                openAnimator.setInterpolator(MotionTokens.NAVIGATION.interpolator());
                 openAnimator.setStartDelay(SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_HIGH ? 50 : 150);
                 openAnimator.start();
             }
@@ -313,8 +313,8 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
 
             }
         });
-        openAnimator.setDuration(250);
-        openAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+        openAnimator.setDuration(MotionTokens.NAVIGATION.duration());
+        openAnimator.setInterpolator(MotionTokens.NAVIGATION.interpolator());
         openAnimator.start();
     }
 
@@ -409,8 +409,8 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
                                 openAnimationFinished(true);
                             }
                         });
-                        openAnimator.setDuration(250);
-                        openAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                        openAnimator.setDuration(MotionTokens.NAVIGATION.duration());
+                        openAnimator.setInterpolator(MotionTokens.NAVIGATION.interpolator());
                         openAnimator.start();
                     }
                 }
@@ -493,11 +493,28 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
     }
 
     private Paint actionModePaint;
+    private final Paint edgePaint = new Paint();
+    private int edgeTop = -1, edgeColor;
+
+    /** Lets the rail and the topics melt into the bar above them. */
+    private void drawTopEdge(Canvas canvas) {
+        final int top = currentActionBarView.getBottom(), height = AndroidUtilities.dp(14), color = Theme.isCurrentThemeDark() ? 0xFF000000 : 0xFFFFFFFF;
+        if (edgeTop != top || edgeColor != color) {
+            edgeTop = top;
+            edgeColor = color;
+            edgePaint.setShader(new android.graphics.LinearGradient(0, top, 0, top + height, color, color & 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+        }
+        edgePaint.setAlpha((int) (255 * openedProgress));
+        canvas.drawRect(0, top, getWidth(), top + height, edgePaint);
+    }
 
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         if (child == currentActionBarView && currentActionBarView.getActionMode() != null && currentActionBarView.getActionMode().getAlpha() == 1f) {
             return true;
+        }
+        if (child == currentActionBarView && openedProgress > 0) {
+            drawTopEdge(canvas);
         }
         return super.drawChild(canvas, child, drawingTime);
     }

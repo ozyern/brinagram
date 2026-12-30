@@ -2364,6 +2364,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public boolean doNotDrawGlassMenu;
+    /** Off where another bar already frosts the content behind this one. */
+    public boolean drawsScrollEdge = true;
     private boolean drawGlassTitle = true;
 
     public void setDrawGlassTitle(boolean draw) {
@@ -2374,6 +2376,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private final Paint scrollEdgePaint = new Paint();
+    private static final int SCROLL_EDGE_TAIL_DP = 14;
     private int scrollEdgeHeight;
     private boolean scrollEdgeDark;
 
@@ -2382,13 +2385,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private void drawScrollEdge(Canvas canvas) {
         final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-        if (scrollEdgeHeight != getHeight() || scrollEdgeDark != dark || scrollEdgePaint.getShader() == null) {
-            scrollEdgeHeight = getHeight();
+        if (scrollEdgeHeight != getHeight() + dp(SCROLL_EDGE_TAIL_DP) || scrollEdgeDark != dark || scrollEdgePaint.getShader() == null) {
+            scrollEdgeHeight = getHeight() + dp(SCROLL_EDGE_TAIL_DP);
             scrollEdgeDark = dark;
             final int rgb = dark ? 0x000000 : 0xFFFFFF;
             scrollEdgePaint.setShader(new android.graphics.LinearGradient(0, 0, 0, scrollEdgeHeight,
-                new int[] {0xF2000000 | rgb, 0xB3000000 | rgb, rgb},
-                new float[] {0f, 0.55f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+                new int[] {0xF7000000 | rgb, 0xEB000000 | rgb, 0x8F000000 | rgb, rgb},
+                new float[] {0f, 0.62f, 0.84f, 1f}, android.graphics.Shader.TileMode.CLAMP));
         }
         canvas.drawRect(0, 0, getWidth(), scrollEdgeHeight, scrollEdgePaint);
     }
@@ -2397,7 +2400,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     protected void dispatchDraw(Canvas canvas) {
         final int p = dp(6);
         final int s = dp(46);
-        if (chatAvatarContainer != null && glassMode && !glassOnlyBack) {
+        if (chatAvatarContainer != null && glassMode && !glassOnlyBack && drawsScrollEdge) {
             drawScrollEdge(canvas);
         }
 

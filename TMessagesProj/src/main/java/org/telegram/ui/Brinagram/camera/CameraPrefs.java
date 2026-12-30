@@ -10,7 +10,7 @@ public final class CameraPrefs {
     public static final String RATIO = "ratio", TIMER = "timer", GRID = "grid", LEVEL = "level", HDR = "hdr", FAST_SHUTTER = "fastShutter",
         FLASH = "flash", STEADY = "steady", VIDEO_HEIGHT = "videoHeight", VIDEO_FPS = "videoFps", HEVC = "hevc", AUDIO_KBPS = "audioKbps",
         PHOTO_SIZE = "photoSize", SOUND = "sound", MIRROR = "mirror", SAVE_COPY = "saveCopy", KEEP_MODE = "keepMode", LAST_VIDEO = "lastVideo",
-        HAPTICS = "haptics", WATERMARK = "watermark", MOTION = "motion", NOTE_REAR = "noteRear", MIC_ASKED = "micAsked";
+        HAPTICS = "haptics", WATERMARK = "watermark", NOTE_REAR = "noteRear", MIC_ASKED = "micAsked";
 
     private static SharedPreferences prefs;
 

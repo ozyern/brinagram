@@ -8171,7 +8171,11 @@ public class AlertsCreator {
                     thisDialogId = mergeDialogId;
                 }
                 if (!ids.isEmpty()) {
-                    MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, thisDialogId, topicId, deleteForAll[0], mode);
+                    final ArrayList<Integer> chosen = ids;
+                    final ArrayList<Long> chosenRandoms = random_ids;
+                    final long from = thisDialogId;
+                    ChatActivity.deleteWithUndo(fragment, chosen, from, mode, () ->
+                        MessagesController.getInstance(currentAccount).deleteMessages(chosen, chosenRandoms, encryptedChat, from, topicId, deleteForAll[0], mode));
                 }
                 for (MessageObject msg: ephemeralMessages) {
                     MessagesController.getInstance(currentAccount).deleteEphemeralMessage(thisDialogId, topicId, msg);
@@ -8192,7 +8196,11 @@ public class AlertsCreator {
                             }
                         }
                     }
-                    MessagesController.getInstance(currentAccount).deleteMessages(ids, random_ids, encryptedChat, (a == 1 && mergeDialogId != 0) ? mergeDialogId : thisDialogId, topicId, deleteForAll[0], mode);
+                    final ArrayList<Integer> chosen = ids;
+                    final ArrayList<Long> chosenRandoms = random_ids;
+                    final long from = a == 1 && mergeDialogId != 0 ? mergeDialogId : thisDialogId;
+                    ChatActivity.deleteWithUndo(fragment, chosen, from, mode, () ->
+                        MessagesController.getInstance(currentAccount).deleteMessages(chosen, chosenRandoms, encryptedChat, from, topicId, deleteForAll[0], mode));
                     selectedMessages[a].clear();
                 }
             }

@@ -31213,6 +31213,42 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private static final int UNDO_DELETE_MS = 5000;
+
+    /**
+     * Takes the messages off the screen at once, but deletes them only when the undo bar has run out or is replaced.
+     * Until then they stay in the database, so undoing is a jump back to where they are. Leaving the chat does not cancel the deletion.
+     */
+    public static void deleteWithUndo(BaseFragment fragment, ArrayList<Integer> ids, long dialogId, int mode, Runnable delete) {
+        if (ids.isEmpty()) {
+            return;
+        }
+        final ChatActivity chat = fragment instanceof ChatActivity ? (ChatActivity) fragment : null;
+        if (chat == null || mode != 0 || chat.chatMode != 0 || chat.dialog_id != dialogId || chat.chatAdapter == null || chat.chatAdapter.isFiltered || !BulletinFactory.canShowBulletin(chat)) {
+            delete.run();
+            return;
+        }
+        final boolean[] settled = new boolean[1];
+        final Runnable commit = () -> {
+            if (!settled[0]) {
+                settled[0] = true;
+                delete.run();
+            }
+        };
+        final int first = ids.get(0);
+        chat.processDeletedMessages(new ArrayList<>(ids), ChatObject.isChannel(chat.currentChat) ? -dialogId : 0, false);
+        AndroidUtilities.runOnUIThread(commit, UNDO_DELETE_MS + 1000);
+        final Bulletin bar = BulletinFactory.of(chat).createUndoBulletin(LocaleController.formatPluralString("MessagesDeletedHint", ids.size()), true, () -> {
+            if (!settled[0]) {
+                settled[0] = true;
+                AndroidUtilities.cancelRunOnUIThread(commit);
+                chat.scrollToMessageId(first, 0, true, 0, true, 0);
+            }
+        }, commit);
+        bar.setDuration(UNDO_DELETE_MS);
+        bar.show();
+    }
+
     private void createDeleteMessagesAlert(final MessageObject finalSelectedObject, final MessageObject.GroupedMessages finalSelectedGroup) {
         createDeleteMessagesAlert(finalSelectedObject, finalSelectedGroup, false);
     }
