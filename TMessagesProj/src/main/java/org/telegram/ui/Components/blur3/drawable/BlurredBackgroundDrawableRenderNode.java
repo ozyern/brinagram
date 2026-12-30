@@ -1,5 +1,9 @@
 package org.telegram.ui.Components.blur3.drawable;
 
+import org.telegram.ui.Components.glass.GlassFrame;
+import org.telegram.messenger.AndroidUtilities;
+import android.graphics.Shader;
+import android.graphics.RenderEffect;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
@@ -24,6 +28,7 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
     private final BlurredBackgroundSource source;
     private final Outline outline = new Outline();
     private final Rect outlineRect = new Rect();
+    private final RectF frameRect = new RectF();
 
     private final RenderNode renderNode;
     private final RenderNode renderNodeFill;
@@ -60,6 +65,10 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
     private final boolean live;
     private boolean glassLens;
     private boolean glassPlain;
+    private boolean darkSurface;
+    private final GlassFrame frame = new GlassFrame();
+    private RenderEffect calmBlur;
+    private float calmBlurDp = -1f;
     private int glassFilm;
     private int glassVersion = -1;
 
@@ -90,7 +99,7 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         final boolean colored = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 48;
         final boolean neutral = alpha > 0 && !colored && dark == Theme.isCurrentThemeDark();
         if (on && !glassPlain && neutral) {
-            glassFilm = GlassConfig.barTint(dark);
+            glassFilm = framed ? GlassConfig.calmTint(dark) : GlassConfig.barTint(dark);
             if (menu) {
                 glassFilm = ColorUtils.setAlphaComponent(backgroundColor, Math.max(Color.alpha(glassFilm), Math.round(alpha * 0.6f)));
             }
@@ -103,6 +112,14 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         final int width = boundProps.boundsWithPadding.width(), height = boundProps.boundsWithPadding.height();
         final LiquidGlassEffect.Optics optics = LiquidGlassEffect.Optics.forBar(width, height, dark);
         optics.lensAmount *= boundProps.liquidIntensity / 0.75f;
+        RenderEffect inner = null;
+        if (framed && neutral) {
+            optics.lensAmount *= 0.5f;
+            optics.saturation = 0.7f;
+            optics.film = glassFilm;
+            optics.rim = 0;
+            inner = calmBlur();
+        }
         if (!neutral) {
             optics.legibility = 0f;
             optics.film = backgroundColor;
@@ -110,7 +127,18 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
             optics.film = glassFilm;
         }
         liquidGlassEffect.update(width, height,
-            boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6], optics);
+            boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6], optics, inner);
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
+    private RenderEffect calmBlur() {
+        final float dp = GlassConfig.calmFrostDp();
+        if (calmBlurDp != dp) {
+            calmBlurDp = dp;
+            final float radius = AndroidUtilities.dpf2(dp);
+            calmBlur = radius < 1f ? null : RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP);
+        }
+        return calmBlur;
     }
 
     @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
@@ -192,12 +220,12 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
                 c.drawColor(filmColor());
             }
         }
-        if (strokeColorTop != 0 && !glassLens) {
+        if (strokeColorTop != 0 && !glassLens && !framed) {
             drawStroke(c, 0, 0, boundProps.boundsWithPadding.width(),
                     boundProps.boundsWithPadding.height(), boundProps.radii,
                     boundProps.strokeWidthTop, true, paintStrokeTop);
         }
-        if (strokeColorBottom != 0 && !glassLens) {
+        if (strokeColorBottom != 0 && !glassLens && !framed) {
             drawStroke(c, 0, 0, boundProps.boundsWithPadding.width(),
                     boundProps.boundsWithPadding.height(), boundProps.radii,
                     boundProps.strokeWidthBottom, false, paintStrokeBottom);
@@ -211,6 +239,7 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
 
         paintStrokeTop.setColor(strokeColorTop);
         paintStrokeBottom.setColor(strokeColorBottom);
+        darkSurface = ColorUtils.calculateLuminance(backgroundColor | 0xFF000000) < 0.5f;
 
         renderNodeInvalidated = true;
     }
@@ -239,7 +268,7 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         renderNodeInvalidated = false;
 
         int color = Theme.multAlpha(shadowColor, renderNode.getAlpha() * shadowAlpha);
-        if (Color.alpha(color) != 0) {
+        if (Color.alpha(color) != 0 && !framed) {
             boundProps.drawShadows(canvas, paintShadow, shadowLayerRadius, shadowLayerDx, shadowLayerDy, color, inAppKeyboardOptimization);
         }
 
@@ -247,6 +276,10 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
         canvas.translate(boundProps.boundsWithPadding.left, boundProps.boundsWithPadding.top);
         canvas.drawRenderNode(renderNode);
         canvas.restore();
+        if (framed) {
+            frameRect.set(boundProps.boundsWithPadding);
+            frame.draw(canvas, frameRect, Math.min(boundProps.radii[0], Math.min(frameRect.width(), frameRect.height()) / 2f), darkSurface, renderNode.getAlpha());
+        }
     }
 
     public void invalidateDisplayList() {

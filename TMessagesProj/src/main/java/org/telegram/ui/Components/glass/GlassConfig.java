@@ -258,6 +258,28 @@ public final class GlassConfig {
         return ColorUtils.setAlphaComponent(color, Math.round(alpha * 255f));
     }
 
+    private static final float CALM_FROST = 16f;
+
+    /** Extra blur for the bars that float over the chat list, in dp. */
+    public static float calmFrostDp() {
+        return Math.min(CALM_FROST * curve().blurScale, MAX_BLUR_DP);
+    }
+
+    public static int calmTint(boolean dark) {
+        final int color = surfaceTint != 0 ? surfaceTint : dark ? 0xFF1C1C1E : 0xFFF6F6F8;
+        final float strength = 0.55f + 0.45f * curve().tintScale;
+        final float alpha = Math.max(leastTintAlpha(), clamp((dark ? 0.68f : 0.66f) * strength * surfaceOpacity / DEFAULT_SURFACE_OPACITY, 0f, 0.94f));
+        return ColorUtils.setAlphaComponent(color, Math.round(alpha * 255f));
+    }
+
+    public static int lensFill(boolean dark) {
+        if (puckColor != 0) {
+            return puckFill(dark);
+        }
+        final float alpha = clamp((dark ? 0.12f : 0.94f) * puckOpacity / DEFAULT_PUCK_OPACITY, 0f, 1f);
+        return ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round(alpha * 255f));
+    }
+
     public static boolean nearlySolid() {
         return reducedTransparency || highContrast;
     }

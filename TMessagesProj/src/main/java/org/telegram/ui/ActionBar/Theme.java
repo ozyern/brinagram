@@ -7807,6 +7807,7 @@ public class Theme {
 
         dialogs_countTextPaint.setTextSize(dp(12));
         dialogs_countTextPaint2.setTextSize(dp(13));
+        dialogs_countTextPaint2.setFontFeatureSettings("tnum");
     }
 
     public static void createDialogsResources(Context context) {
@@ -7821,7 +7822,7 @@ public class Theme {
             dialogs_messagePrintingPaint = new TextPaint[2];
             for (int a = 0; a < 2; a++) {
                 dialogs_namePaint[a] = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-                dialogs_namePaint[a].setTypeface(AndroidUtilities.bold());
+                dialogs_namePaint[a].setTypeface(AndroidUtilities.semibold());
                 dialogs_nameEncryptedPaint[a] = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
                 dialogs_nameEncryptedPaint[a].setTypeface(AndroidUtilities.bold());
                 dialogs_messagePaint[a] = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
@@ -7861,7 +7862,7 @@ public class Theme {
             dialogs_clockDrawable = new MsgClockDrawable();
             dialogs_errorDrawable = resources.getDrawable(R.drawable.list_warning_sign);
             dialogs_reorderDrawable = resources.getDrawable(R.drawable.list_reorder).mutate();
-            dialogs_muteDrawable = resources.getDrawable(R.drawable.list_mute).mutate();
+            dialogs_muteDrawable = resources.getDrawable(R.drawable.brina_mini_mute).mutate();
             dialogs_unmuteDrawable = resources.getDrawable(R.drawable.list_unmute).mutate();
             dialogs_hiddenDrawable = resources.getDrawable(R.drawable.mini_ephemeral_hidden_16).mutate();
             dialogs_verifiedDrawable = resources.getDrawable(R.drawable.verified_area).mutate();
@@ -7906,6 +7907,9 @@ public class Theme {
         }
 
         dialogs_messageNamePaint.setTextSize(dp(14));
+        for (TextPaint paint : new TextPaint[] {dialogs_timePaint, dialogs_timePaintBold, dialogs_timePaintBoldAccent}) {
+            paint.setFontFeatureSettings("tnum");
+        }
         dialogs_timePaint.setTextSize(dp(12));
         dialogs_timePaintBold.setTextSize(dp(12));
         dialogs_timePaintBold.setTypeface(AndroidUtilities.bold());
@@ -7942,7 +7946,7 @@ public class Theme {
         dialogs_countTextPaint2.setColor(getColor(key_chats_unreadCounterText));
         dialogs_archiveTextPaint.setColor(getColor(key_chats_archiveText));
         dialogs_archiveTextPaintSmall.setColor(getColor(key_chats_archiveText));
-        dialogs_countPaint.setColor(getColor(key_chats_unreadCounter));
+        dialogs_countPaint.setColor(getColor(key_featuredStickers_addButton));
         dialogs_countGrayPaint.setColor(getColor(key_chats_unreadCounterMuted));
         dialogs_actionMessagePaint.setColor(getColor(key_chats_actionMessage));
         dialogs_errorPaint.setColor(getColor(key_chats_sentError));
@@ -7951,10 +7955,10 @@ public class Theme {
 
         setDrawableColorByKey(dialogs_lockDrawable, key_chats_secretIcon);
         setDrawableColorByKey(dialogs_lock2Drawable, key_chats_pinnedIcon);
-        setDrawableColorByKey(dialogs_checkDrawable, key_chats_sentCheck);
+        setDrawableColorByKey(dialogs_checkDrawable, key_chats_date);
         setDrawableColorByKey(dialogs_communityCardsDrawable, key_windowBackgroundWhiteBlackText);
-        setDrawableColorByKey(dialogs_checkReadDrawable, key_chats_sentReadCheck);
-        setDrawableColorByKey(dialogs_halfCheckDrawable, key_chats_sentReadCheck);
+        setDrawableColorByKey(dialogs_checkReadDrawable, key_telegram_color_text);
+        setDrawableColorByKey(dialogs_halfCheckDrawable, key_telegram_color_text);
         setDrawableColorByKey(dialogs_clockDrawable, key_chats_sentClock);
         setDrawableColorByKey(dialogs_errorDrawable, key_chats_sentErrorIcon);
         setDrawableColorByKey(dialogs_pinnedDrawable, key_chats_pinnedIcon);
@@ -7965,7 +7969,7 @@ public class Theme {
         setDrawableColorByKey(dialogs_unmuteDrawable, key_chats_muteIcon);
         setDrawableColorByKey(dialogs_hiddenDrawable, key_chats_muteIcon);
 
-        setDrawableColorByKey(dialogs_mentionDrawable, key_chats_unreadCounter);
+        setDrawableColorByKey(dialogs_mentionDrawable, key_featuredStickers_addButton);
         setDrawableColorByKey(dialogs_reactionsMentionDrawable, key_dialogReactionMentionBackground);
         setDrawableColorByKey(dialogs_pollMentionDrawable, key_color_purple);
 

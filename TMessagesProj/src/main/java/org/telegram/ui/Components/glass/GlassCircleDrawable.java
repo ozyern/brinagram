@@ -1,8 +1,5 @@
 package org.telegram.ui.Components.glass;
 
-import static org.telegram.messenger.AndroidUtilities.dp;
-import static org.telegram.messenger.AndroidUtilities.dpf2;
-
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -19,8 +16,7 @@ public class GlassCircleDrawable extends Drawable {
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final GlassRim rim = new GlassRim();
+    private final GlassFrame frame = new GlassFrame();
     private final android.graphics.RectF disc = new android.graphics.RectF();
     private final Paint light = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float pressLight;
@@ -29,7 +25,6 @@ public class GlassCircleDrawable extends Drawable {
 
     public GlassCircleDrawable(Theme.ResourcesProvider resourcesProvider) {
         this.resourcesProvider = resourcesProvider;
-        shadow.setColor(0);
     }
 
     private Boolean darkGlass;
@@ -104,9 +99,6 @@ public class GlassCircleDrawable extends Drawable {
             return;
         }
 
-        shadow.setShadowLayer(dp(6), 0, dp(1.5f), Theme.multAlpha(0x33000000, a));
-        canvas.drawCircle(cx, cy, r - dpf2(0.5f), shadow);
-
         fill.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.10f : 0.80f) * a));
         canvas.drawCircle(cx, cy, r, fill);
         fill.setColor(Theme.multAlpha(GlassConfig.barTint(dark), a));
@@ -119,7 +111,7 @@ public class GlassCircleDrawable extends Drawable {
         }
 
         disc.set(cx - r, cy - r, cx + r, cy + r);
-        rim.draw(canvas, disc, Theme.multAlpha(GlassConfig.barRim(dark), a), dpf2(0.8f) * 1.25f);
+        frame.draw(canvas, disc, r, dark, a);
     }
 
     @Override

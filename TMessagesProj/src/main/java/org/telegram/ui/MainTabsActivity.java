@@ -5,6 +5,7 @@ import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_ACCOUNTS;
 
+import org.telegram.ui.Components.glass.BlackGroupedResources;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import org.telegram.ui.Brinagram.motion.ElasticTouchController;
 import org.telegram.ui.Components.FragmentFloatingButton;
@@ -168,7 +169,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     final int width = fragmentView.getMeasuredWidth();
                     final int height = fragmentView.getMeasuredHeight();
 
-                    canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                    canvas.drawColor(BlackGroupedResources.LIST.getColor(Theme.key_windowBackgroundWhite));
 
                     for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
                         final FragmentState state = fragmentsArr.valueAt(a);
@@ -213,8 +214,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         Bulletin.addDelegate(contentView, delegate);
     }
 
-    private static final int DOCK_GUTTER = 20;
-    private static final int COMPOSE_SIZE = 68, COMPOSE_INSET = 5, COMPOSE_GAP = 10, COMPOSE_FOLD_SHIFT = 10;
+    private static final int DOCK_GUTTER = 16;
+    private static final int COMPOSE_SIZE = 74, COMPOSE_INSET = 5, COMPOSE_GAP = 10, COMPOSE_FOLD_SHIFT = 10;
+    private static final int SCROLL_EDGE_RISE = 40, SCROLL_EDGE_FADE = 88;
     private FragmentFloatingButton composeButton;
 
     class DockHostLayout extends FrameLayout implements NestedScrollingParent3 {
@@ -278,8 +280,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private int getEstBackgroundColor() {
         return ColorUtils.blendARGB(
-                getThemedColor(Theme.key_windowBackgroundGray),
-                getThemedColor(Theme.key_windowBackgroundWhite),
+                BlackGroupedResources.LIST.getColor(Theme.key_windowBackgroundGray),
+                BlackGroupedResources.LIST.getColor(Theme.key_windowBackgroundWhite),
                 viewPager != null ? viewPager.getPositionVisibility(0) : 1);
     }
 
@@ -333,9 +335,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 MessagesController.getGlobalNotificationsSettings().edit().putBoolean("askAboutContacts2", true).apply();
             }
             if (Build.VERSION.SDK_INT >= 23 && UserConfig.getInstance(currentAccount).syncContacts && !hasPermission && MessagesController.getGlobalNotificationsSettings().getBoolean("askAboutContacts2", true)) {
-                tabs[INDEX_CONTACTS].setCounter("!", true, true);
+                tabs[INDEX_CONTACTS].setCounter("!", true);
             } else {
-                tabs[INDEX_CONTACTS].setCounter(null, true, true);
+                tabs[INDEX_CONTACTS].setCounter(null, true);
             }
         }
     }
@@ -363,10 +365,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         });
 
         tabs = new GlassTabView[5];
-        tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
+        tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.BRINA_CHATS, R.string.MainTabsChats);
         tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.BRINA_CONTACTS, R.string.MainTabsContacts);
         tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.BRINA_SETTINGS, R.string.Settings);
-        tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
+        tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.BRINA_CALLS, R.string.MainTabsCalls);
         tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
         setLongPress(INDEX_CHATS, this::openFoldersSelector);
         setLongPress(INDEX_CONTACTS, this::openContactsSelector);
@@ -422,6 +424,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (tabsViewBackground instanceof BlurredBackgroundDrawableRenderNode) {
             ((BlurredBackgroundDrawableRenderNode) tabsViewBackground).setDock(true);
         }
+        tabsViewBackground.setFramed();
         tabsView.setGlass(tabsViewBackground);
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
@@ -429,7 +432,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         fadeView = new View(context);
         BlurredBackgroundWithFadeDrawable fadeDrawable = new BlurredBackgroundWithFadeDrawable(iBlur3FactoryFade.create(fadeView, null));
-        fadeDrawable.setFadeHeight(dp(60), true);
+        fadeDrawable.setFadeHeight(dp(SCROLL_EDGE_FADE), false);
         fadeView.setBackground(fadeDrawable);
 
         contentView.addView(fadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM));
@@ -438,8 +441,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper.setOnClickListener(v -> {});
         tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.LEFT, DOCK_GUTTER - DialogsActivity.MAIN_TABS_MARGIN, 0, DOCK_GUTTER + COMPOSE_SIZE - COMPOSE_INSET * 2 + COMPOSE_GAP - DialogsActivity.MAIN_TABS_MARGIN, 0));
         composeButton = new FragmentFloatingButton(context, resourceProvider);
-        composeButton.setGlassBackground(iBlur3FactoryGlass.create(composeButton, BlurredBackgroundProviderImpl.mainTabs(resourceProvider)), COMPOSE_SIZE);
-        composeButton.setImageResource(R.drawable.brina_input_plus);
+        composeButton.setGlassBackground(iBlur3FactoryGlass.create(composeButton, BlurredBackgroundProviderImpl.mainTabs(resourceProvider)).setFramed(), COMPOSE_SIZE);
+        composeButton.setImageResource(R.drawable.brina_compose_plus);
         composeButton.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
         composeButton.setOnClickListener(v -> openCompose(false));
         composeButton.setOnLongClickListener(v -> {
@@ -473,9 +476,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final int unreadCount = MessagesStorage.getInstance(currentAccount).getMainUnreadCount();
         if (unreadCount > 0) {
             final String unreadCountFmt = LocaleController.formatNumber(unreadCount, ',');
-            tabs[INDEX_CHATS].setCounter(unreadCountFmt, false, animated);
+            tabs[INDEX_CHATS].setCounter(unreadCountFmt, animated);
         } else {
-            tabs[INDEX_CHATS].setCounter(null, false, animated);
+            tabs[INDEX_CHATS].setCounter(null, animated);
         }
     }
 
@@ -1038,7 +1041,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         ViewGroup.MarginLayoutParams lp;
         {
-            final int height = navigationBarHeight + updateLayoutHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS);
+            final int height = navigationBarHeight + updateLayoutHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS + SCROLL_EDGE_RISE);
             lp = (ViewGroup.MarginLayoutParams) fadeView.getLayoutParams();
             if (lp.height != height) {
                 lp.height = height;

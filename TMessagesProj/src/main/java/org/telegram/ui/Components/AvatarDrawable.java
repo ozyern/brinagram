@@ -10,6 +10,7 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.graphics.RadialGradient;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -556,6 +557,26 @@ public class AvatarDrawable extends Drawable {
         return customIconDrawable;
     }
 
+    private static final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG), shadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    static {
+        sheenPaint.setShader(new RadialGradient(0.3f, 0.12f, 0.75f, 0x3DFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        shadePaint.setShader(new RadialGradient(0.5f, 0.3f, 0.75f, new int[] {0x00000000, 0x00000000, 0x1A000000}, new float[] {0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
+    }
+
+    private void drawDepth(Canvas canvas, int size) {
+        if (size <= 0) {
+            return;
+        }
+        sheenPaint.setAlpha(alpha);
+        shadePaint.setAlpha(alpha);
+        final float radius = roundRadius > 0 ? Math.min(0.5f, roundRadius / (float) size) : 0.5f;
+        canvas.save();
+        canvas.scale(size, size);
+        canvas.drawRoundRect(0, 0, 1f, 1f, radius, radius, shadePaint);
+        canvas.drawRoundRect(0, 0, 1f, 1f, radius, radius, sheenPaint);
+        canvas.restore();
+    }
+
     @Override
     public void draw(Canvas canvas) {
         Rect bounds = getBounds();
@@ -596,6 +617,9 @@ public class AvatarDrawable extends Drawable {
             }
             if (rotate45Background) {
                 canvas.restore();
+            }
+            if (hasGradient && !hasAdvancedGradient) {
+                drawDepth(canvas, size);
             }
         }
 

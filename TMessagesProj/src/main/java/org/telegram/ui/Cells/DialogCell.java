@@ -485,7 +485,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     private int thumbsCount;
     private boolean hasVideoThumb;
-    private Paint thumbBackgroundPaint;
     private boolean[] thumbImageSeen = new boolean[3];
     private ImageReceiver[] thumbImage = new ImageReceiver[3];
     private boolean[] drawPlay = new boolean[3];
@@ -702,7 +701,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         for (int i = 0; i < thumbImage.length; ++i) {
             thumbImage[i] = new ImageReceiver(this);
             thumbImage[i].ignoreNotifications = true;
-            thumbImage[i].setRoundRadius(dp(2));
+            thumbImage[i].setRoundRadius(dp(THUMB_RADIUS));
             thumbImage[i].setAllowLoadingOnAttachedOnly(true);
         }
         useForceThreeLines = forceThreeLines;
@@ -1260,7 +1259,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             Theme.dialogs_messagePaint[1].setTextSize(dp(15));
             Theme.dialogs_messagePrintingPaint[1].setTextSize(dp(15));
 
-            Theme.dialogs_messagePaint[1].setColor(Theme.dialogs_messagePaint[1].linkColor = Theme.getColor(Theme.key_chats_message_threeLines, resourcesProvider));
+            Theme.dialogs_messagePaint[1].setColor(Theme.dialogs_messagePaint[1].linkColor = Theme.getColor(Theme.key_chats_message, resourcesProvider));
             paintIndex = 1;
             thumbSize = 18;
         } else {
@@ -1781,7 +1780,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             } else {
                                 messageString = msgText;
                             }
-                            currentMessagePaint = Theme.dialogs_messagePrintingPaint[paintIndex];
                             if (message.type == MessageObject.TYPE_SUGGEST_PHOTO) {
                                 updateMessageThumbs();
                                 messageString = applyThumbs(messageString);
@@ -4657,10 +4655,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     if (!thumbImageSeen[i]) {
                         continue;
                     }
-                    if (thumbBackgroundPaint == null) {
-                        thumbBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                        thumbBackgroundPaint.setShadowLayer(dp(1.34f), 0, dp(0.34f), 0x18000000);
-                        thumbBackgroundPaint.setColor(0x00000000);
+                    if (drawPlay[i]) {
+                        drawVideoGlyph(canvas, thumbImage[i]);
+                        continue;
                     }
                     AndroidUtilities.rectTmp.set(
                             thumbImage[i].getImageX(),
@@ -4668,12 +4665,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             thumbImage[i].getImageX2(),
                             thumbImage[i].getImageY2()
                     );
-                    //canvas.drawRoundRect(
-                    //        AndroidUtilities.rectTmp,
-                    //        thumbImage[i].getRoundRadius()[0],
-                    //        thumbImage[i].getRoundRadius()[1],
-                    //        thumbBackgroundPaint
-                    //);
                     thumbImage[i].draw(canvas);
                     if (drawSpoiler[i]) {
                         if (thumbPath == null) {
@@ -4696,12 +4687,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         invalidate();
 
                         canvas.restore();
-                    }
-                    if (drawPlay[i]) {
-                        int x = (int) (thumbImage[i].getCenterX() - Theme.dialogs_playDrawable.getIntrinsicWidth() / 2);
-                        int y = (int) (thumbImage[i].getCenterY() - Theme.dialogs_playDrawable.getIntrinsicHeight() / 2);
-                        setDrawableBounds(Theme.dialogs_playDrawable, x, y);
-                        Theme.dialogs_playDrawable.draw(canvas);
                     }
                 }
 
@@ -4810,6 +4795,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             canvas.restore();
         }
 
+        if (insetDivider) {
+            drawInsetDivider(canvas);
+        }
         if (useSeparator) {
             int left;
             if (fullSeparator || currentDialogFolderId != 0 && archiveHidden && !fullSeparator2 || fullSeparator2 && !archiveHidden) {
@@ -5258,6 +5246,60 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         return needInvalidate;
     }
 
+    private static final int THUMB_RADIUS = 5;
+    private static final int MUTED_CAPSULE_LIGHT = 0xFFE7E9ED, MUTED_CAPSULE_DARK = 0xFF2E2E31;
+    private static final int MUTED_COUNT_LIGHT = 0xFF5B6068, MUTED_COUNT_DARK = 0xFFBDBDC4;
+    private static final int DIVIDER_LIGHT = 0x14000000, DIVIDER_DARK = 0x17FFFFFF;
+
+    private static final Paint glyphPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint mutedCapsulePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint insetDividerPaint = new Paint();
+    private static Path playGlyph;
+
+    /** Drawn over the bottom edge, so the row keeps its height. */
+    public boolean insetDivider;
+
+    private boolean isDark() {
+        return resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+    }
+
+    private void drawVideoGlyph(Canvas canvas, ImageReceiver thumb) {
+        if (playGlyph == null) {
+            playGlyph = new Path();
+            playGlyph.moveTo(-dpf2(1.9f), -dpf2(3.1f));
+            playGlyph.lineTo(dpf2(3.2f), 0);
+            playGlyph.lineTo(-dpf2(1.9f), dpf2(3.1f));
+            playGlyph.close();
+        }
+        final int accent = Theme.getColor(Theme.key_chats_actionMessage, resourcesProvider);
+        AndroidUtilities.rectTmp.set(thumb.getImageX(), thumb.getImageY(), thumb.getImageX2(), thumb.getImageY2());
+        glyphPaint.setStyle(Paint.Style.FILL);
+        glyphPaint.setColor(Theme.multAlpha(accent, isDark() ? 0.24f : 0.14f));
+        canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(THUMB_RADIUS), dp(THUMB_RADIUS), glyphPaint);
+        glyphPaint.setColor(accent);
+        glyphPaint.setStyle(Paint.Style.FILL_AND_STROKE);
+        glyphPaint.setStrokeJoin(Paint.Join.ROUND);
+        glyphPaint.setStrokeWidth(dpf2(1.6f));
+        canvas.save();
+        canvas.translate(AndroidUtilities.rectTmp.centerX(), AndroidUtilities.rectTmp.centerY());
+        canvas.drawPath(playGlyph, glyphPaint);
+        canvas.restore();
+    }
+
+    private void drawInsetDivider(Canvas canvas) {
+        final float shown = 1f - rightFragmentOpenedProgress;
+        if (shown <= 0f) {
+            return;
+        }
+        final float start = dp(messagePaddingStart + 4), y = getMeasuredHeight() - 1;
+        insetDividerPaint.setColor(Theme.multAlpha(isDark() ? DIVIDER_DARK : DIVIDER_LIGHT, shown));
+        if (LocaleController.isRTL) {
+            canvas.drawRect(0, y, getMeasuredWidth() - start, y + 1, insetDividerPaint);
+        } else {
+            canvas.drawRect(start, y, getMeasuredWidth(), y + 1, insetDividerPaint);
+        }
+    }
+
     private void drawCounter(Canvas canvas, boolean drawCounterMuted, int countTop, int countLeftLocal, int countLeftOld, float globalScale, boolean outline) {
         final boolean drawBubble = isForumCell() || isFolderCell();
         if (drawCount && drawCount2 || countChangeProgress != 1f) {
@@ -5291,7 +5333,15 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 fillPaintAlpha = drawCounterMuted ? 30 : 40;
                 restoreCountTextPaint = true;
             } else {
-                paint = drawCounterMuted || currentDialogFolderId != 0 ? Theme.dialogs_countGrayPaint : Theme.dialogs_countPaint;
+                if (drawCounterMuted || currentDialogFolderId != 0) {
+                    final boolean dark = isDark();
+                    paint = mutedCapsulePaint;
+                    paint.setColor(dark ? MUTED_CAPSULE_DARK : MUTED_CAPSULE_LIGHT);
+                    Theme.dialogs_countTextPaint2.setColor(dark ? MUTED_COUNT_DARK : MUTED_COUNT_LIGHT);
+                    restoreCountTextPaint = true;
+                } else {
+                    paint = Theme.dialogs_countPaint;
+                }
             }
 
             if (countOldLayout == null || unreadCount == 0) {
@@ -5760,7 +5810,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 int size = message.type == MessageObject.TYPE_PHOTO && selectedThumb != null ? selectedThumb.size : 0;
                 String filter = message.hasMediaSpoilers() ? "5_5_b" : "20_20";
                 thumbImage[index].setImage(ImageLocation.getForObject(selectedThumb, photoThumbsObject), filter, ImageLocation.getForObject(smallThumb, photoThumbsObject), filter, size, null, message, 0);
-                thumbImage[index].setRoundRadius(message.isRoundVideo() ? dp(18) : dp(2));
+                thumbImage[index].setRoundRadius(message.isRoundVideo() ? dp(18) : dp(THUMB_RADIUS));
                 needEmoji = false;
             }
         }
@@ -5801,7 +5851,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 int size = !isVideo && selectedThumb != null ? selectedThumb.size : 0;
                 String filter = "20_20";
                 thumbImage[index].setImage(ImageLocation.getForObject(selectedThumb, object), filter, ImageLocation.getForObject(smallThumb, object), filter, size, null, message, 0);
-                thumbImage[index].setRoundRadius(dp(2));
+                thumbImage[index].setRoundRadius(dp(THUMB_RADIUS));
                 needEmoji = false;
             }
         }
@@ -5818,7 +5868,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 int size = 0;
                 String filter = "2_2_b";
                 thumbImage[index].setImage(ImageLocation.getForObject(thumb, message.messageOwner), filter, null, null, size, null, message, 0);
-                thumbImage[index].setRoundRadius(dp(2));
+                thumbImage[index].setRoundRadius(dp(THUMB_RADIUS));
                 needEmoji = false;
             }
         }

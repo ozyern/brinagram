@@ -20,11 +20,11 @@ import org.telegram.messenger.BrinaBrand;
 
 public class BrinaWordmarkDrawable extends Drawable {
 
-    private static final float STROKE = 14.5f;
+    private static final float STROKE = 18f;
     private static final float CAP = 100f;
     private static final float R = 28.5f;
     private static final float X = 2f * R + STROKE;
-    private static final float GAP = 11.5f;
+    private static final float GAP = 8.5f;
     private static final float DESCENT = 28f;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

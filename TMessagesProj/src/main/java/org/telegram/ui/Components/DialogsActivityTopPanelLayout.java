@@ -30,6 +30,7 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout {
 
     public void setBlurredBackground(BlurredBackgroundDrawable background) {
         backgroundDrawable = background;
+        background.setFramed();
     }
 
     @Override
@@ -69,6 +70,10 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout {
             backgroundDrawable.setBounds(dp(4), dp(14), getMeasuredWidth() - dp(4), getPaddingTop() + getPaddingBottom() + (int) bgHeight - dp(14));
             backgroundDrawable.setRadius(Math.min(dp(defaultRadiusDp), bgHeight / 2));
         }
+    }
+
+    public boolean showsOnly(View view) {
+        return getEntriesCount() == 1 && getEntry(0).item.view == view;
     }
 
     private int defaultRadiusDp = 24;

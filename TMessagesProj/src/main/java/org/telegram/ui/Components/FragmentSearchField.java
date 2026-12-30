@@ -2,6 +2,7 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.ui.Components.glass.GlassFieldDrawable;
 import android.animation.Animator;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
@@ -59,8 +60,6 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private static final int TEXT_INSET_DP = 34;
     private static final int TEXT_SIZE_SP = 17;
     private static final int CANCEL_GAP_DP = 10;
-    private static final int SYSTEM_FILL_DARK = 0x3D767680;
-    private static final int SYSTEM_FILL_LIGHT = 0x1F767680;
     private static final int SECONDARY_LABEL_DARK = 0x99EBEBF5;
     private static final int SECONDARY_LABEL_LIGHT = 0x993C3C43;
 
@@ -241,6 +240,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     public void setupBlurredBackground(BlurredBackgroundDrawable drawable) {
         drawable.setRadius(dp(20));
         drawable.setPadding(dp(4));
+        drawable.setFramed();
         blurredBackgroundDrawable = drawable;
     }
 
@@ -318,7 +318,8 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         bg = isSectionBackground ?
             Theme.createRoundRectDrawableShadowed(dp(20), getThemedColor(Theme.key_windowBackgroundWhite)) :
-            Theme.createRoundRectDrawable(dp(20), isWhiteBackground ? getThemedColor(Theme.key_windowBackgroundWhite) : (isDark ? SYSTEM_FILL_DARK : SYSTEM_FILL_LIGHT));
+            isWhiteBackground ? Theme.createRoundRectDrawable(dp(20), getThemedColor(Theme.key_windowBackgroundWhite)) :
+            GlassFieldDrawable.field(dp(20), isDark);
         final int secondaryLabel = isDark ? SECONDARY_LABEL_DARK : SECONDARY_LABEL_LIGHT;
         searchIcon.setColorFilter(secondaryLabel, PorterDuff.Mode.SRC_IN);
         closeIcon.setColorFilter(secondaryLabel, PorterDuff.Mode.SRC_IN);

@@ -5,33 +5,39 @@ const pt = (r, deg, cx = 12, cy = 12) => { const a = deg * Math.PI / 180; return
 const circle = (cx, cy, r) => `M${f(cx - r)},${cy} a${r},${r} 0 1,0 ${f(2 * r)},0 a${r},${r} 0 1,0 ${f(-2 * r)},0 Z`;
 
 function gear() {
-  const teeth = 10, rOut = 11.2, rRoot = 9.1, step = 360 / teeth, topHalf = step * 0.22, baseHalf = step * 0.33;
-  let d = '';
+  const teeth = 8, rOut = 10.8, rRoot = 8.9, step = 360 / teeth, topHalf = 9, baseHalf = 13.4;
+  const pts = [];
   for (let i = 0; i < teeth; i++) {
     const c = i * step - 90;
-    const pts = [pt(rRoot, c - baseHalf), pt(rOut, c - topHalf), pt(rOut, c + topHalf), pt(rRoot, c + baseHalf), pt(rRoot, c + step - baseHalf)];
-    pts.forEach((p, j) => { d += (i === 0 && j === 0 ? 'M' : 'L') + p.join(','); });
+    pts.push([pt(rRoot, c - baseHalf), 0.9], [pt(rOut, c - topHalf), 1.2], [pt(rOut, c + topHalf), 1.2], [pt(rRoot, c + baseHalf), 0.9]);
   }
-  d += 'Z ' + circle(12, 12, 6.7);
-  const r = 5.3, h = 0.72, arms = [90, 210, 330];
-  const t = Math.sqrt(r * r - h * h), inner = h / Math.sin(Math.PI / 3);
-  let hub = '';
-  for (let i = 0; i < 3; i++) {
-    const a = arms[i] * Math.PI / 180, b = (arms[i] + 120) * Math.PI / 180;
-    const pa = [f(12 + t * Math.cos(a) + h * Math.cos(a + Math.PI / 2)), f(12 + t * Math.sin(a) + h * Math.sin(a + Math.PI / 2))];
-    const pb = [f(12 + t * Math.cos(b) + h * Math.cos(b - Math.PI / 2)), f(12 + t * Math.sin(b) + h * Math.sin(b - Math.PI / 2))];
-    const mid = pt(inner, arms[i] + 60);
-    hub += 'M' + mid.join(',') + 'L' + pa.join(',') + 'A' + r + ',' + r + ' 0 0,1 ' + pb.join(',') + 'Z ';
-  }
-  return [d, hub.trim()];
+  const toward = (p, q, d) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), k = Math.min(d, l / 2) / l; return [f(p[0] + (q[0] - p[0]) * k), f(p[1] + (q[1] - p[1]) * k)]; };
+  const outline = pts.map(([p, r], i) => {
+    const before = toward(p, pts[(i + pts.length - 1) % pts.length][0], r), after = toward(p, pts[(i + 1) % pts.length][0], r);
+    return (i ? 'L' : 'M') + before.join(',') + 'Q' + p.join(',') + ' ' + after.join(',');
+  }).join('');
+  return [outline + 'Z ' + circle(12, 12, 3.5)];
 }
 
-function person() {
-  const head = circle(12, 9.2, 3.9);
-  const yb = 19.0, dx = Math.sqrt(121 - Math.pow(yb - 12, 2));
-  const L = [f(12 - dx), yb], Rr = [f(12 + dx), yb];
-  const silhouette = `M${L.join(',')} A11,11 0 1,1 ${Rr.join(',')} C${f(12 + dx - 1.6)},15.6 ${f(14.8)},14.6 12,14.6 C${f(9.2)},14.6 ${f(12 - dx + 1.6)},15.6 ${L.join(',')} Z`;
-  return silhouette + ' ' + head;
+function profile() {
+  return [circle(12, 12, 10.2) + ' ' + circle(12, 9.2, 3.5) + ' M5.9,17.9 A8.55,8.55 0 0,0 18.1,17.9 C17,15.6 14.7,14.3 12,14.3 C9.3,14.3 7,15.6 5.9,17.9 Z'];
+}
+
+function contacts() {
+  return [
+    circle(9.1, 7.7, 4.1) + ' M1.8,18.3 C1.8,15 5.3,13.3 9.1,13.3 C12.9,13.3 16.4,15 16.4,18.3 A1.9,1.9 0 0,1 14.5,20.2 L3.7,20.2 A1.9,1.9 0 0,1 1.8,18.3 Z',
+    circle(17.1, 8.7, 3.2) + ' M18,20.2 L20.6,20.2 A1.7,1.7 0 0,0 22.3,18.5 C22.3,15.6 19.9,13.8 17.1,13.8 C16.5,13.8 15.9,13.9 15.4,14 C17.1,15 18.2,16.5 18.2,18.4 C18.2,19.1 18.1,19.7 18,20.2 Z',
+  ];
+}
+
+function chats() {
+  const bar = (x, y, w, h) => `M${f(x + h / 2)},${y} L${f(x + w - h / 2)},${y} a${h / 2},${h / 2} 0 0,1 0,${h} L${f(x + h / 2)},${f(y + h)} a${h / 2},${h / 2} 0 0,1 0,${-h} Z`;
+  return ['M12,2.4 C17.9,2.4 22.2,6.3 22.2,11.3 C22.2,16.3 17.9,20.2 12,20.2 C10.8,20.2 9.6,20 8.5,19.7 C7.2,20.8 5.4,21.6 3.6,21.7 C3,21.7 2.7,21 3.1,20.6 C4,19.6 4.6,18.6 4.8,17.6 C2.9,16 1.8,13.8 1.8,11.3 C1.8,6.3 6.1,2.4 12,2.4 Z '
+    + bar(7.2, 8, 9.6, 1.7) + ' ' + bar(7.2, 12.2, 6.2, 1.7)];
+}
+
+function calls() {
+  return ['M6.9,2.9 L8.6,2.9 C9.5,2.9 10.2,3.5 10.4,4.3 L11.1,7.3 C11.3,8.1 11,8.9 10.4,9.4 L9,10.5 C10.1,12.6 11.6,14.1 13.6,15.1 L14.7,13.7 C15.2,13.1 16,12.8 16.8,13 L19.7,13.7 C20.6,13.9 21.2,14.7 21.2,15.6 L21.2,17.3 C21.2,19.5 19.5,21.3 17.3,21.1 C9.5,20.6 3.4,14.5 2.9,6.8 C2.8,4.7 4.6,2.9 6.9,2.9 Z'];
 }
 
 const vector = (paths) => `<?xml version="1.0" encoding="utf-8"?>
@@ -43,6 +49,5 @@ ${paths.map(p => `    <path android:fillColor="#FFFFFFFF" android:fillType="even
 </vector>
 `;
 const res = process.argv[2];
-fs.writeFileSync(path.join(res, 'drawable', 'brina_tab_settings.xml'), vector(gear()));
-fs.writeFileSync(path.join(res, 'drawable', 'brina_tab_contacts.xml'), vector([person()]));
-console.log('ok');
+const icons = { settings: gear(), contacts: contacts(), chats: chats(), calls: calls(), profile: profile() };
+Object.entries(icons).forEach(([name, paths]) => fs.writeFileSync(path.join(res, 'drawable', `brina_tab_${name}.xml`), vector(paths)));

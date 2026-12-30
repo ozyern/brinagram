@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import android.graphics.drawable.GradientDrawable;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -71,11 +72,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private static final int ANIMATOR_ID_IS_SELECTED = 0;
     private static final int ANIMATOR_ID_COUNTER_VISIBLE = 1;
-    private static final int ANIMATOR_ID_COUNTER_ERROR = 2;
 
     private final BoolAnimator isSelectedAnimator = new BoolAnimator(ANIMATOR_ID_IS_SELECTED, this, AnimatorUtils.DECELERATE_INTERPOLATOR, 320);
     private final BoolAnimator isHasCounterAnimator = new BoolAnimator(ANIMATOR_ID_COUNTER_VISIBLE, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
-    private final BoolAnimator isHasCounterErrorAnimator = new BoolAnimator(ANIMATOR_ID_COUNTER_ERROR, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
     private int colorSelected;
     private int colorSelectedText;
     private int colorDefault;
@@ -109,7 +108,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         counter.setCallback(this);
         counter.setGravity(Gravity.CENTER);
         counter.setTextColor(Color.WHITE);
-        counter.setTextSize(dp(10));
+        counter.setTextSize(dp(10.5f));
+        counter.getPaint().setFontFeatureSettings("tnum");
     }
 
     private boolean hasVisualWidth;
@@ -358,6 +358,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         drawCounter(canvas, viewWidth);
     }
 
+    private static final int BADGE_LIGHT = 0xFFF0453A, BADGE_DARK = 0xFFFF5147;
+    private static final float BADGE_GAP_DP = 2f;
+
     private final Path counterCutout = new Path();
 
     /** Leaves a gap in the icon around the badge without an off-screen layer. */
@@ -367,8 +370,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             return;
         }
         final float cx = viewWidth / 2f + dpf2(11), cy = dpf2(10);
-        final float halfHeight = dpf2(9.333f) * shown;
-        final float halfWidth = Math.max(halfHeight, ((counter.getCurrentWidth() + dp(8)) / 2f + dpf2(1.33f)) * shown);
+        final float halfHeight = dpf2(8f + BADGE_GAP_DP) * shown;
+        final float halfWidth = Math.max(halfHeight, ((counter.getCurrentWidth() + dp(8)) / 2f + dpf2(BADGE_GAP_DP)) * shown);
         counterCutout.rewind();
         counterCutout.addRoundRect(cx - halfWidth, cy - halfHeight, cx + halfWidth, cy + halfHeight, halfHeight, halfHeight, Path.Direction.CW);
         GlassMetrics.clipOut(canvas, counterCutout);
@@ -407,7 +410,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                 premiumStarDrawable.setBounds(x, y, x + dp(14), y + dp(14));
                 premiumStarDrawable.draw(canvas);
             } else {
-                paintCounterBackground.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
+                paintCounterBackground.setColor(isGlassDark(resourcesProvider) ? BADGE_DARK : BADGE_LIGHT);
                 canvas.drawRoundRect(tmpRectF, rInner, rInner, paintCounterBackground);
                 counter.setBounds(tmpRectF);
                 counter.draw(canvas);
@@ -418,10 +421,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private Drawable premiumStarDrawable;
 
-    public void setCounter(String text, boolean isError, boolean animated) {
+    public void setCounter(String text, boolean animated) {
         counter.setText(text, animated);
         isHasCounterAnimator.setValue(!TextUtils.isEmpty(text), animated);
-        isHasCounterErrorAnimator.setValue(isError, animated);
     }
 
     public void setPremiumBadge(boolean usePremiumBadge) {
@@ -435,7 +437,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
-        textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+        textView.setTypeface(selected ? AndroidUtilities.semibold() : AndroidUtilities.bold());
     }
 
     public boolean isTabSelected() {
@@ -451,6 +453,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     private boolean needUpdateBackupViewColor;
+    private GradientDrawable avatarRing;
 
     private void updateColors() {
         final float selected = isSelectedAnimator.getFloatValue() * (liquidDock ? emphasis : 1f);
@@ -465,6 +468,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         }
         imageView.setColorFilter(filter);
         textView.setTextColor(colorText);
+        if (avatarRing != null) {
+            avatarRing.setStroke(dp(1.7f), color);
+        }
     }
 
     public void updateColorsLottie() {
@@ -632,19 +638,19 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         GlassTabView tab = new GlassTabView(context);
         tab.dockSelector = true;
         tab.resourcesProvider = resourcesProvider;
-        tab.applyDockLabel();
+        tab.tabAnimation = TabAnimation.BRINA_PROFILE;
+        tab.checkPlayAnimation(false);
+        tab.applyDockLayout();
         tab.textView.setText(LocaleController.getString(stringRes));
-        tab.imageView.setVisibility(GONE);
 
-        TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
-        AvatarDrawable avatarDrawable = new AvatarDrawable(user);
-
-        BackupImageView backupImageView = new BackupImageView(context);
-        backupImageView.setForUserOrChat(user, avatarDrawable);
-        backupImageView.setRoundRadius(dp(14));
-        tab.backupImageView = backupImageView;
-
-        tab.addView(backupImageView, LayoutHelper.createFrame(28, 28, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 8.5f, 0, 0));
+        tab.avatarRing = new GradientDrawable();
+        tab.avatarRing.setShape(GradientDrawable.OVAL);
+        tab.backupImageView = new BackupImageView(context);
+        tab.backupImageView.setSize(dp(20), dp(20));
+        tab.backupImageView.setRoundRadius(dp(10));
+        tab.backupImageView.setForeground(tab.avatarRing);
+        tab.addView(tab.backupImageView, LayoutHelper.createFrame(26, 26, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 9.5f, 0, 0));
+        tab.updateUserAvatar(currentAccount);
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
@@ -654,8 +660,10 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     public void updateUserAvatar(int currentAccount) {
         TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
-        AvatarDrawable avatarDrawable = new AvatarDrawable(user);
-        backupImageView.setForUserOrChat(user, avatarDrawable);
+        final boolean photo = user != null && user.photo != null && !(user.photo instanceof TLRPC.TL_userProfilePhotoEmpty);
+        backupImageView.setForUserOrChat(user, new AvatarDrawable(user));
+        backupImageView.setVisibility(photo ? VISIBLE : GONE);
+        imageView.setVisibility(photo ? GONE : VISIBLE);
     }
 
     public static GlassTabView createAttachTab(Context context, Theme.ResourcesProvider resourcesProvider) {
@@ -769,6 +777,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         SETTINGS(R.raw.tab_settings),
         BRINA_SETTINGS(TabAnimationType.STATIC, R.drawable.brina_tab_settings),
         BRINA_CONTACTS(TabAnimationType.STATIC, R.drawable.brina_tab_contacts),
+        BRINA_CHATS(TabAnimationType.STATIC, R.drawable.brina_tab_chats),
+        BRINA_CALLS(TabAnimationType.STATIC, R.drawable.brina_tab_calls),
+        BRINA_PROFILE(TabAnimationType.STATIC, R.drawable.brina_tab_profile),
 
         CHECKLIST(R.raw.tab_checklist, R.raw.tab_checklist_reverse),
         COLORS(R.raw.tab_colors, R.raw.tab_colors_reverse),

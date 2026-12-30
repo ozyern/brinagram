@@ -276,6 +276,18 @@ public class AndroidUtilities {
         return mediumTypeface;
     }
 
+    private static Typeface semiboldTypeface;
+    private static Typeface semiboldOf;
+
+    public static Typeface semibold() {
+        final Typeface medium = bold();
+        if (semiboldTypeface == null || semiboldOf != medium) {
+            semiboldOf = medium;
+            semiboldTypeface = SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? Typeface.create(null, 600, false) : medium;
+        }
+        return semiboldTypeface;
+    }
+
     private static final Hashtable<String, Typeface> typefaceCache = new Hashtable<>();
     public static float touchSlop;
     private static int prevOrientation = -10;

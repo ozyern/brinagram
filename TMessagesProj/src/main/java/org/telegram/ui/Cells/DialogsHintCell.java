@@ -2,6 +2,7 @@ package org.telegram.ui.Cells;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.ui.Components.glass.GlassFieldDrawable;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
@@ -43,8 +44,8 @@ import java.util.ArrayList;
 
 public class DialogsHintCell extends FrameLayout {
 
-    private static final int BADGE_DP = 40;
-    private static final int MIN_HEIGHT_DP = 64;
+    private static final int BADGE_DP = 36;
+    private static final int MIN_HEIGHT_DP = 56;
 
     private final LinearLayout parentView;
     public final AnimatedEmojiSpan.TextViewEmojis titleView;
@@ -69,7 +70,7 @@ public class DialogsHintCell extends FrameLayout {
     public DialogsHintCell(@NonNull Context context) {
         super(context);
         setWillNotDraw(false);
-        setPadding(dp(14), dp(10), dp(10), dp(10));
+        setPadding(dp(12), dp(8), dp(10), dp(8));
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         glow = new TouchGlow(this, 0xFFFFFFFF, false);
 
@@ -92,7 +93,7 @@ public class DialogsHintCell extends FrameLayout {
         titleView = new AnimatedEmojiSpan.TextViewEmojis(context);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        titleView.setTypeface(AndroidUtilities.bold());
+        titleView.setTypeface(AndroidUtilities.semibold());
         titleView.setMaxLines(2);
         titleView.setGravity(side);
         contentView.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -109,7 +110,7 @@ public class DialogsHintCell extends FrameLayout {
 
         actionView = new TextView(context);
         actionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        actionView.setTypeface(AndroidUtilities.bold());
+        actionView.setTypeface(AndroidUtilities.semibold());
         actionView.setGravity(Gravity.CENTER);
         actionView.setSingleLine(true);
         actionView.setPadding(dp(14), 0, dp(14), 0);
@@ -138,7 +139,7 @@ public class DialogsHintCell extends FrameLayout {
         addItem(avatarsImageView, 0, BADGE_DP, 0, 12);
         final LinearLayout.LayoutParams contentParams = LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 0, 0);
         parentView.addView(contentView, LocaleController.isRTL ? 0 : -1, contentParams);
-        addItem(actionView, LayoutHelper.WRAP_CONTENT, 32, 10, 0);
+        addItem(actionView, LayoutHelper.WRAP_CONTENT, 30, 10, 0);
         addItem(chevronView, 24, 24, 6, 0);
         addItem(closeView, 28, 28, 8, 2);
         addView(parentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
@@ -160,9 +161,9 @@ public class DialogsHintCell extends FrameLayout {
         messageView.setLinkTextColor(Theme.getColor(Theme.key_chat_messageLinkIn));
         chevronView.setColorFilter(gray, PorterDuff.Mode.SRC_IN);
         closeView.setColorFilter(gray, PorterDuff.Mode.SRC_IN);
-        closeView.setBackground(Theme.createRoundRectDrawable(dp(14), Theme.multAlpha(text, 0.07f)));
+        closeView.setBackground(GlassFieldDrawable.field(dp(14), Theme.isCurrentThemeDark()));
         actionView.setTextColor(0xFFFFFFFF);
-        actionView.setBackground(Theme.createRoundRectDrawable(dp(16), Theme.getColor(Theme.key_windowBackgroundWhiteBlueIcon)));
+        actionView.setBackground(new GlassFieldDrawable(dp(15), Theme.getColor(Theme.key_featuredStickers_addButton), true, 1f));
     }
 
     public void setIcon(int resId, int color) {
@@ -170,6 +171,20 @@ public class DialogsHintCell extends FrameLayout {
         iconView.setColorFilter(color, PorterDuff.Mode.SRC_IN);
         iconView.setBackground(Theme.createRoundRectDrawable(dp(BADGE_DP / 2f), Theme.multAlpha(color, 0.14f)));
         iconView.setVisibility(View.VISIBLE);
+    }
+
+    /** The card has its own icon, so an emoji that closes the title would repeat it. */
+    public static CharSequence withoutTrailingEmoji(CharSequence title) {
+        int end = title.length();
+        while (end > 0) {
+            final int code = Character.codePointBefore(title, end);
+            final boolean decoration = Character.isWhitespace(code) || code == 0xFE0F || code == 0x200D || code >= 0x1F000 || Character.getType(code) == Character.OTHER_SYMBOL;
+            if (!decoration) {
+                break;
+            }
+            end -= Character.charCount(code);
+        }
+        return end == 0 ? title : title.subSequence(0, end);
     }
 
     public void setAction(CharSequence text) {
