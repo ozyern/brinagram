@@ -104,7 +104,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
                 final View fragmentView = fragment.getFragmentView();
                 AndroidUtilities.removeFromParent(fragmentView);
                 if (!fragment.hasOwnBackground() && fragmentView.getBackground() == null) {
-                    fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    fragmentView.setBackgroundColor(fragment.getThemedColor(Theme.key_windowBackgroundWhite));
                 }
 
                 container.addView(fragmentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));

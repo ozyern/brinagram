@@ -10,6 +10,7 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.ui.Components.glass.GlassCircleDrawable;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -254,7 +255,7 @@ public class ActionBarMenuItem extends FrameLayout {
             if (text) {
                 setBackgroundDrawable(Theme.createSelectorDrawable(backgroundColor, 5));
             } else {
-                final org.telegram.ui.Components.glass.GlassCircleDrawable disc = new org.telegram.ui.Components.glass.GlassCircleDrawable(resourcesProvider)
+                final GlassCircleDrawable disc = new GlassCircleDrawable(resourcesProvider)
                     .setFixedDiameter(AndroidUtilities.dp(40));
                 if (iconColor != 0) {
                     disc.setDarkGlass(androidx.core.graphics.ColorUtils.calculateLuminance(iconColor | 0xFF000000) > 0.5f);
@@ -395,6 +396,10 @@ public class ActionBarMenuItem extends FrameLayout {
     }
 
     public void setIconColor(int color) {
+        if (color != 0 && getBackground() instanceof GlassCircleDrawable) {
+            ((GlassCircleDrawable) getBackground()).setDarkGlass(androidx.core.graphics.ColorUtils.calculateLuminance(color | 0xFF000000) > 0.5f);
+            invalidate();
+        }
         if (iconView != null) {
             iconView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
         }

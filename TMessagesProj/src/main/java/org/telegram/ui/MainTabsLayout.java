@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.ui.Components.glass.SoftShadow;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.Haptics;
@@ -11,7 +12,6 @@ import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -627,7 +627,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private final Path lensPath = new Path();
     private final Path foldPath = new Path();
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint accentPaint = new Paint();
     private int accentColor;
@@ -745,10 +744,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
         canvas.save();
         GlassMetrics.clipOut(canvas, lensPath);
-        shadowPaint.setColor(0xFF000000);
-        shadowPaint.setShadowLayer(dp(24), 0, dp(4), Theme.multAlpha(0xFF000000, 0.06f * held));
-        shadowPaint.setAlpha(Math.round(255 * 0.06f * held));
-        canvas.drawRoundRect(lens, r, r, shadowPaint);
+        SoftShadow.draw(canvas, lens, r, dp(24), 0, dp(4), Theme.multAlpha(0xFF000000, 0.06f * held));
         canvas.restore();
 
         final float magnify = lerp(1f, LENS_MAGNIFY, held);
@@ -760,7 +756,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             drawFilms(canvas, held, dark);
             drawLitTabs(canvas, magnify);
             canvas.restore();
-            rimPaint.setMaskFilter(null);
             rimPaint.setStrokeWidth(dpf2(0.75f));
             rimPaint.setColor(Theme.multAlpha(GlassConfig.rimColor(), 0.35f * held));
             canvas.drawRoundRect(lens, r, r, rimPaint);
@@ -768,11 +763,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
         canvas.save();
         canvas.clipPath(lensPath);
-        rimPaint.setStrokeWidth(dp(8) * held);
-        rimPaint.setColor(Theme.multAlpha(0xFF000000, 0.18f * held * 0.5f));
-        rimPaint.setMaskFilter(new BlurMaskFilter(Math.max(0.5f, dp(8) * held), BlurMaskFilter.Blur.NORMAL));
-        canvas.drawRoundRect(lens, r, r, rimPaint);
-        rimPaint.setMaskFilter(null);
+        SoftShadow.drawRing(canvas, lens, r, dp(8), Theme.multAlpha(0xFF000000, 0.09f * held));
         canvas.restore();
         canvas.restore();
     }

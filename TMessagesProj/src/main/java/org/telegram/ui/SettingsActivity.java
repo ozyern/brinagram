@@ -156,7 +156,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     private static final int ANIMATOR_ID_SEARCH_PAGE_VISIBLE = 0;
     private static final int LARGE_TITLE_TOP_DP = 44;
-    private static final int SEARCH_TOP_DP = 110, SEARCH_PIN_DP = 6, SEARCH_HEIGHT_DP = 40;
+    private static final int SEARCH_TOP_DP = 110, SEARCH_PIN_DP = 6, SEARCH_HEIGHT_DP = 40, SEARCH_FADE_DP = 22;
 
     private final BoolAnimator animatorSearchPageVisible = new BoolAnimator(ANIMATOR_ID_SEARCH_PAGE_VISIBLE,
             this, CubicBezierInterpolator.EASE_OUT_QUINT, 350);
@@ -395,17 +395,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             private final Paint blurScrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override
             protected void onDraw(@NonNull Canvas canvas) {
-                final int bottom = searchPinY() + dp(SEARCH_HEIGHT_DP + 16);
+                final int bottom = searchPinY() + dp(SEARCH_HEIGHT_DP + SEARCH_FADE_DP);
                 AndroidUtilities.rectTmp2.set(0, 0, getMeasuredWidth(), bottom);
                 blurScrimPaint.setColor(Theme.getColor(Theme.key_windowBackgroundGray, resourceProvider));
                 if (fadeBottom != bottom) {
                     fadeBottom = bottom;
-                    fadePaint.setShader(new LinearGradient(0, bottom - dp(30), 0, bottom, 0, 0xFF000000, Shader.TileMode.CLAMP));
+                    fadePaint.setShader(new LinearGradient(0, bottom - dp(SEARCH_FADE_DP), 0, bottom, 0, 0xFF000000, Shader.TileMode.CLAMP));
                     fadePaint.setXfermode(new android.graphics.PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
                 }
                 canvas.saveLayer(0, 0, getMeasuredWidth(), bottom, null);
                 contentView.drawBlurRect(canvas, 0, AndroidUtilities.rectTmp2, blurScrimPaint, true);
-                canvas.drawRect(0, bottom - dp(30), getMeasuredWidth(), bottom, fadePaint);
+                canvas.drawRect(0, bottom - dp(SEARCH_FADE_DP), getMeasuredWidth(), bottom, fadePaint);
                 canvas.restore();
             }
         };

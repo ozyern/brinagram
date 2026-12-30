@@ -23,7 +23,6 @@ import android.graphics.Path;
 import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.graphics.drawable.ShapeDrawable;
 import android.hardware.Camera;
 import android.net.Uri;

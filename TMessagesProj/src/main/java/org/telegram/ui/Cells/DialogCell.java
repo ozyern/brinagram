@@ -4847,7 +4847,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
         if (clipArchive) {
             final int cy = (int) (getMeasuredHeight() * (1f - archivePullProgress));
-            final int color = Theme.getColor(Theme.key_windowBackgroundWhite);
+            final int color = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
             if (archiveFadeGradientDrawable == null) {
                 archiveFadeGradientDrawable = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, null);
             }
@@ -5002,7 +5002,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (starBg == null) {
                 starBg = getContext().getResources().getDrawable(R.drawable.star_small_outline).mutate();
             }
-            final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
+            final int bg = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
             if (starBgColor != bg) {
                 starBg.setColorFilter(new PorterDuffColorFilter(starBgColor = bg, PorterDuff.Mode.SRC_IN));
             }
@@ -5275,7 +5275,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
                 int color = Theme.getColor(Theme.key_chats_pinnedOverlay);
                 counterPaintOutline.setColor(ColorUtils.blendARGB(
-                        Theme.getColor(Theme.key_windowBackgroundWhite),
+                        Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider),
                         ColorUtils.setAlphaComponent(color, 255),
                         Color.alpha(color) / 255f
                 ));

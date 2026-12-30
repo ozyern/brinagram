@@ -24,7 +24,6 @@ public final class GlassDrop {
 
     private final Path path = new Path();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final GlassRim rim = new GlassRim();
 
     public static boolean refracts(Canvas canvas) {
@@ -40,9 +39,7 @@ public final class GlassDrop {
 
         canvas.save();
         GlassMetrics.clipOut(canvas, path);
-        shadow.setColor(Theme.multAlpha(0x0D000000, opacity));
-        shadow.setShadowLayer(dpf2(4), 0, dpf2(1.5f), Theme.multAlpha(0x33000000, opacity));
-        canvas.drawRoundRect(rect, r, r, shadow);
+        SoftShadow.draw(canvas, rect, r, dpf2(4), 0, dpf2(1.5f), Theme.multAlpha(0x33000000, opacity));
         canvas.restore();
 
         if (amount > 0.001f) {

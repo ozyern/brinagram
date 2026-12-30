@@ -17,6 +17,7 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Components.AlertsCreator.createClearOrDeleteDialogsAlert;
 
+import org.telegram.ui.Components.glass.BlackGroupedResources;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -2889,6 +2890,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
+        if (resourceProvider == null) {
+            resourceProvider = BlackGroupedResources.LIST;
+        }
 
         if (arguments != null) {
             onlySelect = arguments.getBoolean("onlySelect", false);
@@ -4772,7 +4776,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         topBubblesFadeView = new DialogsActivityTopBubblesFadeView(context);
-        topBubblesFadeView.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        topBubblesFadeView.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
         contentView.addView(topBubblesFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.TOP));
 
         searchViewPagerIndex = contentView.getChildCount();
@@ -12226,11 +12230,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
 
             iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            if (optionsItem != null) {
+                optionsItem.setIconColor(getThemedColor(Theme.key_actionBarDefaultIcon));
+            }
             if (topPanelLayout != null) {
                 topPanelLayout.updateColors();
             }
             if (topBubblesFadeView != null) {
-                topBubblesFadeView.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                topBubblesFadeView.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
             }
             if (fragmentContextView != null) {
                 fragmentContextView.updateColors();
@@ -12659,6 +12666,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             SimpleThemeDescription.add(arrayList, activeGiftAuctionsHintCell::updateColors, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhiteBlackText, Theme.key_windowBackgroundWhiteGrayText, Theme.key_windowBackgroundWhiteValueText, Theme.key_text_RedBold);
         }
 
+        for (ThemeDescription description : arrayList) {
+            if (description.getCurrentKey() == Theme.key_windowBackgroundWhite) {
+                description.resourcesProvider = resourceProvider;
+            }
+        }
         return arrayList;
     }
 

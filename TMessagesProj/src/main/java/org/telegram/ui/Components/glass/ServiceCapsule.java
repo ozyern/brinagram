@@ -20,7 +20,7 @@ public final class ServiceCapsule {
     private static final int PEARL_INK = 0xFF2A2E35, SMOKE_INK = 0xFFEDEEF1;
     private static final int MAX_CACHED_HEIGHTS = 12;
 
-    private static final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint body = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint light = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final SparseArray<Shader> pearlLight = new SparseArray<>(), smokeLight = new SparseArray<>();
@@ -48,9 +48,9 @@ public final class ServiceCapsule {
     }
 
     public static void drawShadow(Canvas canvas, RectF rect, float radius, boolean dark, float alpha) {
-        shadow.setColor(Theme.multAlpha(fill(dark), alpha));
-        shadow.setShadowLayer(dpf2(4), 0, dpf2(1), Theme.multAlpha(dark ? 0x59000000 : 0x26283246, alpha));
-        canvas.drawRoundRect(rect, radius, radius, shadow);
+        SoftShadow.draw(canvas, rect, radius, dpf2(4), 0, dpf2(1), Theme.multAlpha(dark ? 0x59000000 : 0x26283246, alpha));
+        body.setColor(Theme.multAlpha(fill(dark), alpha));
+        canvas.drawRoundRect(rect, radius, radius, body);
     }
 
     public static void drawRim(Canvas canvas, RectF rect, float radius, boolean dark, float alpha) {

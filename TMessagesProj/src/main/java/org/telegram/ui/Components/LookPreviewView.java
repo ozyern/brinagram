@@ -63,7 +63,6 @@ public class LookPreviewView extends View {
     private void drawBackground(Canvas canvas) {
         final Drawable wallpaper = BrinaConfig.plainChatBackground ? null : Theme.getCachedWallpaperNonBlocking();
         if (wallpaper == null) {
-            canvas.drawColor(Theme.isCurrentThemeDark() ? 0xFF000000 : 0xFFFFFFFF);
             return;
         }
         wallpaper.setBounds(0, 0, getWidth(), getWidth() * 2);
@@ -73,7 +72,7 @@ public class LookPreviewView extends View {
     private void drawHeader(Canvas canvas) {
         final boolean dark = Theme.isCurrentThemeDark();
         rect.set(dp(12), dp(12), getWidth() - dp(12), dp(60));
-        paint.setColor(dark ? 0xF21C1C1E : 0xF2FFFFFF);
+        paint.setColor(dark ? 0xF22A2A2D : 0xF2FFFFFF);
         paint.setShadowLayer(dp(8), 0, dp(1), 0x24000000);
         canvas.drawRoundRect(rect, dp(24), dp(24), paint);
         paint.clearShadowLayer();

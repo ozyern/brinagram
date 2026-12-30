@@ -209,7 +209,6 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
     public void updateColors() {
         super.updateColors();
 
-        paintShadow.setShadowLayer(shadowLayerRadius, shadowLayerDx, shadowLayerDy, shadowColor);
         paintStrokeTop.setColor(strokeColorTop);
         paintStrokeBottom.setColor(strokeColorBottom);
 
@@ -241,8 +240,7 @@ public class BlurredBackgroundDrawableRenderNode extends BlurredBackgroundDrawab
 
         int color = Theme.multAlpha(shadowColor, renderNode.getAlpha() * shadowAlpha);
         if (Color.alpha(color) != 0) {
-            paintShadow.setShadowLayer(shadowLayerRadius, shadowLayerDx, shadowLayerDy, color);
-            boundProps.drawShadows(canvas, paintShadow, inAppKeyboardOptimization);
+            boundProps.drawShadows(canvas, paintShadow, shadowLayerRadius, shadowLayerDx, shadowLayerDy, color, inAppKeyboardOptimization);
         }
 
         canvas.save();

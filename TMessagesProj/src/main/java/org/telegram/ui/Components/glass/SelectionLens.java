@@ -58,7 +58,6 @@ public final class SelectionLens {
     private float radius;
 
     private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final GlassDrop drop = new GlassDrop();
     private final GlassRim rim = new GlassRim();
     private boolean bent;
@@ -262,9 +261,7 @@ public final class SelectionLens {
         }
         canvas.save();
         GlassMetrics.clipOut(canvas, path);
-        shadowPaint.setColor(Theme.multAlpha(0xFF000000, 0.04f * amount));
-        shadowPaint.setShadowLayer(dp(12), 0, dp(3), Theme.multAlpha(0xFF000000, 0.12f * amount));
-        canvas.drawRoundRect(rect, radius, radius, shadowPaint);
+        SoftShadow.draw(canvas, rect, radius, dp(12), 0, dp(3), Theme.multAlpha(0xFF000000, 0.12f * amount));
         canvas.restore();
         if (!bent) {
             rim.draw(canvas, rect, Theme.multAlpha(GlassConfig.rimColor(), 0.6f * Math.min(1f, GlassConfig.rimRatio()) * amount), AndroidUtilities.dpf2(0.75f));

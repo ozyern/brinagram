@@ -2,6 +2,7 @@ package org.telegram.ui.Components.blur3.drawable;
 
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import org.telegram.ui.Components.glass.SoftShadow;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -299,18 +300,26 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
             strokePathBottom.close();
         }
 
-        public void drawShadows(Canvas canvas, Paint paint, boolean useInAppKeyboardOptimization) {
+        private final RectF shadowRect = new RectF();
+
+        public void drawShadows(Canvas canvas, Paint paint, float blur, float dx, float dy, int color, boolean useInAppKeyboardOptimization) {
+            if (!radiiAreSame || radii[0] <= 0f) {
+                paint.setShadowLayer(blur, dx, dy, color);
+                draw(canvas, paint);
+                return;
+            }
             if (useInAppKeyboardOptimization) {
                 final float bottom = MathUtils.clamp(boundsWithPadding.top + radii[0] * 2,
                         boundsWithPadding.top, boundsWithPadding.bottom);
 
                 canvas.save();
                 canvas.clipRect(bounds.left, bounds.top, bounds.right, bottom);
-                canvas.drawRoundRect(boundsWithPadding.left, boundsWithPadding.top,
-                        boundsWithPadding.right, bottom, radii[0], radii[0], paint);
+                shadowRect.set(boundsWithPadding.left, boundsWithPadding.top, boundsWithPadding.right, bottom);
+                SoftShadow.draw(canvas, shadowRect, radii[0], blur, dx, dy, color);
                 canvas.restore();
             } else {
-                draw(canvas, paint);
+                shadowRect.set(boundsWithPadding);
+                SoftShadow.draw(canvas, shadowRect, radii[0], blur, dx, dy, color);
             }
         }
 
@@ -616,8 +625,7 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
 
         final int backgroundColor = Theme.multAlpha(this.backgroundColor, alpha / 255f);
         if (Color.alpha(shadowColor) > 0 && alpha == 255 && shadowAlpha > 0) {
-            shadowPaint.setShadowLayer(shadowLayerRadius, shadowLayerDx, shadowLayerDy, Theme.multAlpha(shadowColor, shadowAlpha));
-            boundProps.drawShadows(canvas, shadowPaint, inAppKeyboardOptimization);
+            boundProps.drawShadows(canvas, shadowPaint, shadowLayerRadius, shadowLayerDx, shadowLayerDy, Theme.multAlpha(shadowColor, shadowAlpha), inAppKeyboardOptimization);
         }
 
         final float offsetX = sourceOffsetX;
