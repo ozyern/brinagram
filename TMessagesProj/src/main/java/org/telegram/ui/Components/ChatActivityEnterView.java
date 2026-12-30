@@ -15,6 +15,7 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.LaunchActivity.getLastFragment;
 
+import org.telegram.ui.Components.glass.ComposerGlyph;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -2703,9 +2704,15 @@ public class ChatActivityEnterView extends FrameLayout implements
         textFieldContainer.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, DEFAULT_HEIGHT, 0));
 
         emojiButton = new ChatActivityEnterViewAnimatedIconView(context) {
+            private final ComposerGlyph glyph = new ComposerGlyph(this);
+
             @Override
             protected void onDraw(Canvas canvas) {
-                super.onDraw(canvas);
+                if (useBrinaComposer()) {
+                    glyph.draw(canvas, emojiGlyph(getCurrentState()), getThemedColor(Theme.key_glass_defaultIcon));
+                } else {
+                    super.onDraw(canvas);
+                }
                 if (getTag() != null && attachLayout != null && !emojiViewVisible && !MediaDataController.getInstance(currentAccount).getUnreadStickerSets().isEmpty() && dotPaint != null) {
                     int x = getWidth() / 2 + dp(4 + 5);
                     int y = getHeight() / 2 - dp(13 - 5);
@@ -2786,6 +2793,19 @@ public class ChatActivityEnterView extends FrameLayout implements
             final int chatMode = fragment != null ? fragment.getChatMode() : -1;
 
             attachLayout = new LinearLayout(context) {
+                private float ownTranslationX;
+
+                @Override
+                public void setTranslationX(float translationX) {
+                    ownTranslationX = translationX;
+                    super.setTranslationX(translationX + brinaEmojiGap());
+                }
+
+                @Override
+                public float getTranslationX() {
+                    return ownTranslationX;
+                }
+
                 @Override
                 protected void onLayout(boolean changed, int l, int t, int r, int b) {
                     super.onLayout(changed, l, t, r, b);
@@ -2796,15 +2816,17 @@ public class ChatActivityEnterView extends FrameLayout implements
             attachLayout.setEnabled(false);
             attachLayout.setClipChildren(false);
             messageEditTextContainer.addView(attachLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, DEFAULT_HEIGHT, 0));
+            updateBrinaRowOffset();
 
             if (chatMode != ChatActivity.MODE_WELCOME_MESSAGES) {
                 notifyButton = new ImageView(context);
-                notifySilentDrawable = new CrossOutDrawable(context, R.drawable.input_notify_on, Theme.key_glass_defaultIcon);
+                notifySilentDrawable = new CrossOutDrawable(context, R.drawable.brina_input_bell, Theme.key_glass_defaultIcon);
                 notifyButton.setImageDrawable(notifySilentDrawable);
                 notifySilentDrawable.setCrossOut(silent, false);
                 notifyButton.setContentDescription(silent ? getString("AccDescrChanSilentOn", R.string.AccDescrChanSilentOn) : getString("AccDescrChanSilentOff", R.string.AccDescrChanSilentOff));
                 notifyButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.MULTIPLY));
                 notifyButton.setScaleType(ImageView.ScaleType.CENTER);
+                notifyButton.setAlpha(ComposerGlyph.STRENGTH);
                 notifyButton.setBackgroundDrawable(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)));
                 notifyButton.setVisibility(canWriteToChannel && (delegate == null || !delegate.hasScheduledMessages()) ? VISIBLE : GONE);
                 attachLayout.addView(notifyButton, LayoutHelper.createLinear(DEFAULT_HEIGHT, DEFAULT_HEIGHT));
@@ -2814,7 +2836,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         if (fragment == null) return;
                         silent = !silent;
                         if (notifySilentDrawable == null) {
-                            notifySilentDrawable = new CrossOutDrawable(context, R.drawable.input_notify_on, Theme.key_glass_defaultIcon);
+                            notifySilentDrawable = new CrossOutDrawable(context, R.drawable.brina_input_bell, Theme.key_glass_defaultIcon);
                         }
                         notifySilentDrawable.setCrossOut(silent, true);
                         notifyButton.setImageDrawable(notifySilentDrawable);
@@ -3456,23 +3478,18 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         audioVideoSendButton = new ChatActivityEnterViewAnimatedIconView(context, 24) {
             private final Rect tmpRectF = new Rect();
+            private final ComposerGlyph glyph = new ComposerGlyph(this);
+
             @Override
             public void draw(@NonNull Canvas canvas) {
-                if (audioVideoButtonContainerForbidden) {
+                if (useBrinaComposer()) {
+                    glyph.draw(canvas, getCurrentState() == State.VIDEO ? R.drawable.brina_input_note : R.drawable.brina_input_waveform, getThemedColor(Theme.key_glass_defaultIcon));
+                } else if (audioVideoButtonContainerForbidden) {
                     tmpRectF.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
                     tmpRectF.inset(dp(7.5f), dp(7.5f));
                     Drawable d = getCurrentState() == State.VIDEO ? cameraOutline : micOutline;
                     d.setBounds(tmpRectF);
                     d.draw(canvas);
-                } else if (useBrinaComposer() && getCurrentState() == State.VOICE) {
-                    if (brinaWaveform == null) {
-                        brinaWaveform = getContext().getResources().getDrawable(R.drawable.brina_input_waveform).mutate();
-                    }
-                    final int size = dp(24);
-                    final int left = (getMeasuredWidth() - size) / 2, top = (getMeasuredHeight() - size) / 2;
-                    brinaWaveform.setBounds(left, top, left + size, top + size);
-                    brinaWaveform.setColorFilter(new PorterDuffColorFilter(Theme.multAlpha(getThemedColor(Theme.key_glass_defaultIcon), 0.55f), PorterDuff.Mode.SRC_IN));
-                    brinaWaveform.draw(canvas);
                 } else {
                     super.draw(canvas);
                 }
@@ -3715,9 +3732,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             return;
         }
 
-        final Drawable drawable1 = getContext().getResources().getDrawable(R.drawable.input_calendar1).mutate();
-        final Drawable drawable2 = getContext().getResources().getDrawable(R.drawable.input_calendar2).mutate();
-        drawable1.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.MULTIPLY));
+        final Drawable drawable1 = getContext().getResources().getDrawable(R.drawable.brina_input_calendar).mutate();
+        final Drawable drawable2 = getContext().getResources().getDrawable(R.drawable.brina_input_calendar_dot).mutate();
+        drawable1.setColorFilter(new PorterDuffColorFilter(Theme.multAlpha(getThemedColor(Theme.key_glass_defaultIcon), ComposerGlyph.STRENGTH), PorterDuff.Mode.SRC_IN));
         drawable2.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_recordedVoiceDot), PorterDuff.Mode.MULTIPLY));
         CombinedDrawable combinedDrawable = new CombinedDrawable(drawable1, drawable2);
 
@@ -3732,7 +3749,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 innerTranslationX = translationX;
                 super.setTranslationX(
                     dp(-DEFAULT_HEIGHT) +
-                    innerTranslationX + attachLayoutPaddingTranslationX + attachLayoutTranslationX +
+                    innerTranslationX + attachLayoutPaddingTranslationX + attachLayoutTranslationX + brinaEmojiGap() +
                     dp(giftButton != null && giftButton.getVisibility() == View.VISIBLE ? -DEFAULT_HEIGHT : 0) * (giftButton == null ? 0 : giftButton.getAlpha()) +
                     dp(botButton != null && botButton.getVisibility() == VISIBLE ? -DEFAULT_HEIGHT : 0) * (botButton == null ? 0 : botButton.getAlpha())
                 );
@@ -4478,7 +4495,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         });
         senderSelectView.setVisibility(GONE);
-        messageEditTextContainer.addView(senderSelectView, LayoutHelper.createFrame(36, 36, Gravity.BOTTOM | Gravity.LEFT, 4.66f, 4, 4.66f, 4));
+        messageEditTextContainer.addView(senderSelectView, useBrinaComposer()
+            ? LayoutHelper.createFrame(BRINA_SENDER_DP, BRINA_SENDER_DP, Gravity.BOTTOM | Gravity.LEFT, BRINA_PLUS_WIDTH_DP + BRINA_SENDER_INSET_DP, 0, 0, (DEFAULT_HEIGHT - BRINA_SENDER_DP) / 2f)
+            : LayoutHelper.createFrame(36, 36, Gravity.BOTTOM | Gravity.LEFT, 4.66f, 4, 4.66f, 4));
     }
 
     private void createBotCommandsMenuButton() {
@@ -4513,7 +4532,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 botCommandsMenuContainer.dismiss();
             }
         });
-        messageEditTextContainer.addView(botCommandsMenuButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 32, Gravity.BOTTOM | Gravity.LEFT, 8, 6, 8, 6));
+        messageEditTextContainer.addView(botCommandsMenuButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 32, Gravity.BOTTOM | Gravity.LEFT, useBrinaComposer() ? BRINA_PLUS_WIDTH_DP + 6 : 8, 6, 8, 6));
         AndroidUtilities.updateViewVisibilityAnimated(botCommandsMenuButton, false, 1f, false);
         botCommandsMenuButton.setExpanded(true, false);
     }
@@ -8778,7 +8797,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     public static final int BRINA_PLUS_WIDTH_DP = 50;
     private static final int BRINA_FIELD_INSET_DP = 14;
-    private Drawable brinaWaveform;
+    private static final int BRINA_SENDER_DP = 30, BRINA_SENDER_INSET_DP = 7, BRINA_SENDER_GAP_DP = 9;
 
     private boolean useBrinaComposer() {
         return parentFragment != null && !isStories;
@@ -8787,6 +8806,19 @@ public class ChatActivityEnterView extends FrameLayout implements
     private float brinaEmojiFactor = 1f;
     private boolean brinaEmojiShown = true;
     private ValueAnimator brinaEmojiAnimator;
+
+    private float brinaEmojiGap() {
+        return useBrinaComposer() ? dp(DEFAULT_HEIGHT) * (1f - brinaEmojiFactor) : 0f;
+    }
+
+    private void updateBrinaRowOffset() {
+        if (attachLayout != null) {
+            attachLayout.setTranslationX(attachLayout.getTranslationX());
+        }
+        if (scheduledButton != null) {
+            scheduledButton.setTranslationX(scheduledButton.getTranslationX());
+        }
+    }
 
     private void updateBrinaEmojiButton(boolean animated) {
         if (emojiButton == null || !useBrinaComposer()) {
@@ -8806,6 +8838,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (!animated) {
             brinaEmojiFactor = show ? 1f : 0f;
             updateEmojiButtonParams();
+            updateBrinaRowOffset();
             return;
         }
         brinaEmojiAnimator = ValueAnimator.ofFloat(brinaEmojiFactor, show ? 1f : 0f);
@@ -8814,8 +8847,25 @@ public class ChatActivityEnterView extends FrameLayout implements
         brinaEmojiAnimator.addUpdateListener(a -> {
             brinaEmojiFactor = (float) a.getAnimatedValue();
             updateEmojiButtonParams();
+            updateBrinaRowOffset();
         });
         brinaEmojiAnimator.start();
+    }
+
+    private static int emojiGlyph(ChatActivityEnterViewAnimatedIconView.State state) {
+        if (state == null) {
+            return R.drawable.brina_input_smile;
+        }
+        switch (state) {
+            case KEYBOARD:
+                return R.drawable.brina_input_keyboard;
+            case STICKER:
+                return R.drawable.brina_input_sticker;
+            case GIF:
+                return R.drawable.brina_input_gif;
+            default:
+                return R.drawable.brina_input_smile;
+        }
     }
 
     private boolean isBrinaPlusHidden() {
@@ -11126,7 +11176,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (notifyButton != null) {
                 notifyVisible = canWriteToChannel;
                 if (notifySilentDrawable == null) {
-                    notifySilentDrawable = new CrossOutDrawable(getContext(), R.drawable.input_notify_on, Theme.key_glass_defaultIcon);
+                    notifySilentDrawable = new CrossOutDrawable(getContext(), R.drawable.brina_input_bell, Theme.key_glass_defaultIcon);
                 }
                 notifySilentDrawable.setCrossOut(silent, false);
                 notifyButton.setImageDrawable(notifySilentDrawable);
@@ -11254,8 +11304,9 @@ public class ChatActivityEnterView extends FrameLayout implements
         final float startX, endX;
         if (senderSelectView != null) {
             MarginLayoutParams params = (MarginLayoutParams) senderSelectView.getLayoutParams();
-            startX = isVisible ? -senderSelectView.getLayoutParams().width - params.leftMargin - pad : 0;
-            endX = isVisible ? 0 : -senderSelectView.getLayoutParams().width - params.leftMargin - pad;
+            final float away = useBrinaComposer() ? -params.width - dp(BRINA_SENDER_INSET_DP) : -params.width - params.leftMargin - pad;
+            startX = isVisible ? away : 0;
+            endX = isVisible ? 0 : away;
         } else {
             startX = endX = 0;
         }
@@ -11284,7 +11335,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     senderSelectView.setAlpha(startAlpha + (endAlpha - startAlpha) * val);
                     senderSelectView.setTranslationX(tx);
                 }
-                emojiButton.setTranslationX(tx);
+                emojiButton.setTranslationX(useBrinaComposer() ? 0 : tx);
                 messageTextTranslationX = tx;
                 updateMessageTextParams();
             });
@@ -11301,7 +11352,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         senderSelectView.setTranslationX(startX);
                         tx = senderSelectView.getTranslationX();
                     }
-                    emojiButton.setTranslationX(tx);
+                    emojiButton.setTranslationX(useBrinaComposer() ? 0 : tx);
                     messageTextTranslationX = tx;
                     updateMessageTextParams();
 
@@ -11334,7 +11385,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         senderSelectView.setTranslationX(endX);
                         tx = senderSelectView.getTranslationX();
                     }
-                    emojiButton.setTranslationX(tx);
+                    emojiButton.setTranslationX(useBrinaComposer() ? 0 : tx);
                     messageTextTranslationX = tx;
                     updateMessageTextParams();
                     requestLayout();
@@ -11353,7 +11404,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 senderSelectView.setTranslationX(endX);
             }
             float translationX = isVisible ? endX : 0;
-            emojiButton.setTranslationX(translationX);
+            emojiButton.setTranslationX(useBrinaComposer() ? 0 : translationX);
             messageTextTranslationX = translationX;
             updateMessageTextParams();
             if (senderSelectView != null) {
@@ -14603,10 +14654,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 ((MarginLayoutParams) deleteRichDraftButton.getLayoutParams()).leftMargin = dp(10) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
             }
             if (messageEditText != null) {
-                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = dp(57) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
+                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = dp(useBrinaComposer() ? BRINA_PLUS_WIDTH_DP + BRINA_FIELD_INSET_DP : 57) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
             }
             if (richDraftPreview != null) {
-                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = dp(57) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
+                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = dp(useBrinaComposer() ? BRINA_PLUS_WIDTH_DP + BRINA_FIELD_INSET_DP : 57) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
             }
         } else if (senderSelectView != null && senderSelectView.getVisibility() == View.VISIBLE) {
             int width = senderSelectView.getLayoutParams().width, height = senderSelectView.getLayoutParams().height;
@@ -14616,10 +14667,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 ((MarginLayoutParams) deleteRichDraftButton.getLayoutParams()).leftMargin = dp(7) + width;
             }
             if (messageEditText != null) {
-                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = dp(54) + width;
+                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = useBrinaComposer() ? dp(BRINA_PLUS_WIDTH_DP + BRINA_SENDER_INSET_DP + BRINA_SENDER_GAP_DP) + width : dp(54) + width;
             }
             if (richDraftPreview != null) {
-                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = dp(54) + width;
+                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = useBrinaComposer() ? dp(BRINA_PLUS_WIDTH_DP + BRINA_SENDER_INSET_DP + BRINA_SENDER_GAP_DP) + width : dp(54) + width;
             }
         } else {
             ((MarginLayoutParams) emojiButton.getLayoutParams()).leftMargin = dp(3);

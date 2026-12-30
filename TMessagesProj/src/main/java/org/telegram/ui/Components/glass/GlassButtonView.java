@@ -1,8 +1,11 @@
 package org.telegram.ui.Components.glass;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import android.view.ViewParent;
+import android.view.ViewGroup;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -22,7 +25,7 @@ import org.telegram.ui.ActionBar.Theme;
 public class GlassButtonView extends ImageView {
 
     private static final float PRESS_GROWTH_DP = 4f;
-    private static final float FOLLOW = 0.05f;
+    private static final float FOLLOW = 0.35f, REACH_DP = 14f, STRETCH = 0.10f;
     private static final float PRESS_LIGHT = 0.14f;
 
     private final Theme.ResourcesProvider resourcesProvider;
@@ -44,13 +47,18 @@ public class GlassButtonView extends ImageView {
             object.pressProgress = value;
             object.invalidate();
         }
-    }).setSpring(new SpringForce().setDampingRatio(0.5f).setStiffness(300f));
+    }).setSpring(new SpringForce().setDampingRatio(0.62f).setStiffness(420f));
 
     public GlassButtonView(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
         this.disc = new GlassCircleDrawable(resourcesProvider).setRaised(true);
         pressSpring.setMinimumVisibleChange(0.001f);
+        pressSpring.addEndListener((animation, canceled, value, velocity) -> {
+            if (value == 0f) {
+                setLoose(false);
+            }
+        });
         setScaleType(ScaleType.CENTER);
     }
 
@@ -80,6 +88,42 @@ public class GlassButtonView extends ImageView {
         super.setBackgroundDrawable(null);
     }
 
+    private final ViewGroup[] loosened = new ViewGroup[2];
+
+    /** While it is pulled the disc leaves its own box and the bar, so neither may cut it. */
+    private void setLoose(boolean loose) {
+        if (!loose) {
+            for (int i = 0; i < loosened.length; i++) {
+                if (loosened[i] != null) {
+                    loosened[i].setClipChildren(true);
+                    loosened[i] = null;
+                }
+            }
+            return;
+        }
+        ViewParent parent = getParent();
+        for (int i = 0; i < loosened.length && parent instanceof ViewGroup; i++) {
+            final ViewGroup group = (ViewGroup) parent;
+            if (group.getClipChildren()) {
+                group.setClipChildren(false);
+                loosened[i] = group;
+            }
+            parent = group.getParent();
+        }
+    }
+
+    public boolean isPulled() {
+        return pressProgress != 0f;
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        pressSpring.cancel();
+        pressProgress = 0f;
+        setLoose(false);
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
@@ -89,6 +133,7 @@ public class GlassButtonView extends ImageView {
                 downY = event.getY();
                 offsetX = offsetY = 0;
                 if (isEnabled()) {
+                    setLoose(true);
                     pressSpring.animateToFinalPosition(1f);
                 }
                 break;
@@ -110,16 +155,19 @@ public class GlassButtonView extends ImageView {
         final float press = pressProgress;
         final float cx = getWidth() / 2f, cy = getHeight() / 2f;
         final float growth = dp(PRESS_GROWTH_DP) / (float) diameter;
-        final float tx = (float) (diameter * Math.tanh(FOLLOW * offsetX / diameter)) * press;
-        final float ty = (float) (diameter * Math.tanh(FOLLOW * offsetY / diameter)) * press;
-        final double angle = Math.atan2(offsetY, offsetX);
+        final float distance = (float) Math.hypot(offsetX, offsetY);
+        final float reach = dpf2(REACH_DP);
+        final float pulled = (float) Math.tanh(FOLLOW * distance / reach) * press;
+        final float along = distance > 0f ? reach * pulled / distance : 0f;
         final float scale = lerp(1f, 1f + growth, press);
-        final float scaleX = scale + growth * press * (float) Math.min(1.0, Math.abs(Math.cos(angle) * offsetX / diameter));
-        final float scaleY = scale + growth * press * (float) Math.min(1.0, Math.abs(Math.sin(angle) * offsetY / diameter));
+        final float stretch = 1f + STRETCH * Math.max(0f, pulled);
+        final float degrees = (float) Math.toDegrees(Math.atan2(offsetY, offsetX));
 
         canvas.save();
-        canvas.translate(tx, ty);
-        canvas.scale(scaleX, scaleY, cx, cy);
+        canvas.translate(offsetX * along, offsetY * along);
+        canvas.rotate(degrees, cx, cy);
+        canvas.scale(scale * stretch, scale / stretch, cx, cy);
+        canvas.rotate(-degrees, cx, cy);
         final int r = diameter / 2;
         disc.setBounds((int) (cx - r), (int) (cy - r), (int) (cx + r), (int) (cy + r));
         disc.setPressLight(PRESS_LIGHT * Math.max(0f, press));

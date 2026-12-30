@@ -10,6 +10,7 @@ package org.telegram.ui.Cells;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.graphics.PorterDuffXfermode;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -133,9 +134,7 @@ public class AboutLinkCell extends FrameLayout {
         container.addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM, 18, 0, 18, 10));
 
         bottomShadow = new FrameLayout(context);
-        Drawable shadowDrawable = context.getResources().getDrawable(R.drawable.gradient_bottom).mutate();
-        shadowDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), PorterDuff.Mode.SRC_ATOP));
-        bottomShadow.setBackground(shadowDrawable);
+        bottomFade = context.getResources().getDrawable(R.drawable.gradient_bottom).mutate();
         addView(bottomShadow, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 12, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 16, 0, 16, 0));
 
         addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.FILL_HORIZONTAL));
@@ -177,7 +176,6 @@ public class AboutLinkCell extends FrameLayout {
         showMoreTextView.setPadding(dp(2), 0, dp(2), 0);
         showMoreTextBackgroundView = new FrameLayout(context);
         showMoreBackgroundDrawable = context.getResources().getDrawable(R.drawable.gradient_left).mutate();
-        showMoreBackgroundDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), PorterDuff.Mode.MULTIPLY));
         showMoreTextBackgroundView.setBackground(showMoreBackgroundDrawable);
         showMoreTextBackgroundView.setPadding(
             showMoreTextBackgroundView.getPaddingLeft() + dp(4),
@@ -185,9 +183,9 @@ public class AboutLinkCell extends FrameLayout {
             0,
             dp(3)
         );
+        showMoreTextBackgroundView.setBackground(null);
         showMoreTextBackgroundView.addView(showMoreTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
         addView(showMoreTextBackgroundView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.BOTTOM, 18 - showMoreTextBackgroundView.getPaddingLeft() / AndroidUtilities.density, 0, 18 - showMoreTextBackgroundView.getPaddingRight() / AndroidUtilities.density, 6));
-        backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
 
         setWillNotDraw(false);
     }
@@ -254,32 +252,31 @@ public class AboutLinkCell extends FrameLayout {
         return false;
     }
 
-    private Paint backgroundPaint = new Paint();
+    private Drawable bottomFade;
+    private final Paint fadePaint = new Paint();
+
+    /** Erases the text instead of painting over it, because the card behind may be tinted or blurred. */
+    private void fadeOut(Canvas canvas, Drawable mask, View area) {
+        fadePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
+        fadePaint.setAlpha(Math.round(255 * area.getAlpha()));
+        final int layer = canvas.saveLayer(area.getLeft(), area.getTop(), area.getRight(), area.getBottom(), fadePaint);
+        mask.setBounds(area.getLeft(), area.getTop(), area.getRight(), area.getBottom());
+        mask.draw(canvas);
+        canvas.restoreToCount(layer);
+    }
+
     @Override
     public void draw(Canvas canvas) {
         super.draw(canvas);
 
-        View parent = (View) getParent();
-        float alpha = parent == null ? 1f : (float) Math.pow(parent.getAlpha(), 2f);
-
-        drawText(canvas);
-
-        float viewAlpha = showMoreTextBackgroundView.getAlpha();
-        if (viewAlpha > 0) {
-            canvas.save();
-            canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (viewAlpha * 255), Canvas.ALL_SAVE_FLAG);
-            showMoreBackgroundDrawable.setAlpha((int) (alpha * 255));
-            canvas.translate(showMoreTextBackgroundView.getLeft(), showMoreTextBackgroundView.getTop());
-            showMoreTextBackgroundView.draw(canvas);
-            canvas.restore();
-        }
-        viewAlpha = bottomShadow.getAlpha();
-        if (viewAlpha > 0) {
-            canvas.save();
-            canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (viewAlpha * 255), Canvas.ALL_SAVE_FLAG);
-            canvas.translate(bottomShadow.getLeft(), bottomShadow.getTop());
-            bottomShadow.draw(canvas);
-            canvas.restore();
+        if (shouldExpand && expandT < 1f) {
+            final int layer = canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
+            drawText(canvas);
+            fadeOut(canvas, bottomFade, bottomShadow);
+            fadeOut(canvas, showMoreBackgroundDrawable, showMoreTextBackgroundView);
+            canvas.restoreToCount(layer);
+        } else {
+            drawText(canvas);
         }
 
         container.draw(canvas);

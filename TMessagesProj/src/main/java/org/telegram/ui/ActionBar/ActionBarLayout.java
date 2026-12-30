@@ -1124,6 +1124,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             clipLeft = translationX;
         }
 
+        boolean pageLifted = false;
         final int restoreCount2 = canvas.save();
         if (child != bottomSheetTabs && bottomSheetTabsClip != null) {
             bottomSheetTabsClip.clip(canvas, withShadow, isKeyboardVisible, getWidth(), (int) getY() + getHeight(), 1.0f);
@@ -1174,6 +1175,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     clipPath.rewind();
                     clipPath.addRoundRect(AndroidUtilities.rectTmp, radii, Path.Direction.CW);
                     canvas.clipPath(clipPath);
+                    pageLifted = translationX > 0;
                 }
             } else if (child == containerViewBack) {
                 final WindowInsets insets = getRootWindowInsets();
@@ -1197,6 +1199,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         }
         final boolean result = super.drawChild(canvas, child, drawingTime);
         canvas.restoreToCount(restoreCount);
+        if (pageLifted) {
+            pageRim.setColor(Theme.multAlpha(Theme.isCurrentThemeDark() ? 0x2EFFFFFF : 0x14000000, clamp01(translationX / dpf2(12))));
+            canvas.drawPath(clipPath, pageRim);
+        }
 
         if (translationX != 0 || overrideWidthOffset != -1) {
             int widthOffset = overrideWidthOffset != -1 ? overrideWidthOffset : width - translationX;
@@ -1538,6 +1544,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             return startedTracking;
         }
         return false;
+    }
+
+    private final Paint pageRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    {
+        pageRim.setStyle(Paint.Style.STROKE);
+        pageRim.setStrokeWidth(dpf2(1.5f));
     }
 
     private boolean predictiveInput;
