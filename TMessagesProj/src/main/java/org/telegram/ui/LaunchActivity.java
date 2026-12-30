@@ -8883,6 +8883,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             }
         } else {
             if (layout.getFragmentStack().size() <= 1) {
+                if (layout.getLastFragment() instanceof MainTabsActivity && moveTaskToBack(false)) {
+                    return false;
+                }
                 onFinish();
                 finish();
                 return false;

@@ -295,7 +295,7 @@ public final class GlassConfig {
 
     public static final class PanelOptics {
         public float blurDp, saturation, lensHeightDp, lensAmountDp, dispersion;
-        public float rimAlpha, innerShade, legibility, shade, shadowAlpha, glow;
+        public float rimAlpha, rimFloor, innerShade, legibility, shade, shadowAlpha, glow;
         public boolean depth;
     }
 
@@ -310,7 +310,8 @@ public final class GlassConfig {
         }
         o.dispersion = chromaticAberration ? 0.18f : 0.06f;
         o.rimAlpha = clamp(0.42f * rimRatio(), 0f, 1f);
-        o.innerShade = 0.10f;
+        o.rimFloor = dark ? 0.16f : 0.05f;
+        o.innerShade = dark ? 0.06f : 0.02f;
         o.legibility = Math.max(0f, c.legibility - 0.14f);
         o.shade = Math.min(0.16f * surfaceOpacity / DEFAULT_SURFACE_OPACITY * c.tintScale, MAX_TINT_ALPHA);
         o.shadowAlpha = 0.28f;
@@ -326,6 +327,7 @@ public final class GlassConfig {
         o.shade = Math.max(o.shade, leastTintAlpha());
         if (highContrast) {
             o.rimAlpha = 1f;
+            o.rimFloor = 0.7f;
             o.legibility = Math.max(o.legibility, 0.6f);
         }
         return o;

@@ -1403,9 +1403,9 @@ public class ActionBarPopupWindow extends PopupWindow {
         @Override
         public void draw(Canvas canvas) {
             final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground)) < 0.5f;
-            hairline.setColor(dark ? 0x1FFFFFFF : 0x1F000000);
-            final float y = getHeight() / 2f;
-            canvas.drawRect(dp(18), y - AndroidUtilities.dpf2(0.33f), getWidth() - dp(18), y + AndroidUtilities.dpf2(0.33f), hairline);
+            hairline.setColor(dark ? 0x17FFFFFF : 0x14000000);
+            final int y = getHeight() / 2;
+            canvas.drawRect(dp(18), y, getWidth() - dp(18), y + Math.max(1, dp(0.33f)), hairline);
         }
     }
 }

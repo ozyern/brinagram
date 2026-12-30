@@ -11,7 +11,7 @@ uniform float dropRadius;
 uniform float neck;
 uniform float2 lens;
 uniform float dispersion;
-uniform float2 rim;
+uniform float3 rim;               // width px, strength, share left on unlit edges
 uniform float2 legibility;
 uniform float gain;
 uniform float2 body;
@@ -103,9 +103,9 @@ half4 main(float2 coord) {
     if (glow.x > 0.0) c = min(shine(c, at), half3(1.0));
 
     float facing = dot(normal, float2(-0.7071, -0.7071));
-    float lit = max(pow(abs(facing), 4.0) * (facing > 0.0 ? 1.0 : 0.8), 0.45 * normal.y * normal.y * normal.y * normal.y);
-    float line = (depth - rim.x * 0.6) / (rim.x * 0.6);
-    float glint = exp(-line * line) * mix(0.14, 1.0, lit);
+    // Straight edges sit at 0.71, so the power has to be steep or the light closes into an outline.
+    float lit = pow(abs(facing), 7.0) * (facing > 0.0 ? 1.0 : 0.45);
+    float glint = (0.6 * exp(-depth / rim.x) + 0.4 * exp(-depth / (rim.x * 4.0))) * mix(rim.z, 1.0, lit);
     c *= half(1.0 - body.x * exp(-depth / (rim.x * 8.0)) * (1.0 - lit));
     c = min(c + half3(half(rim.y * glint)), half3(1.0));
 

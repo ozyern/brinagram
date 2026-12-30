@@ -130,12 +130,12 @@ final class GlassPane {
         shader.setFloatUniform("neck", Math.max(1f, s.neck));
         shader.setFloatUniform("lens", Math.max(1f, dpf2(o.lensHeightDp)), dpf2(o.lensAmountDp) * s.presence);
         shader.setFloatUniform("dispersion", o.dispersion);
-        shader.setFloatUniform("rim", dpf2(0.8f), o.rimAlpha * s.presence);
+        shader.setFloatUniform("rim", dpf2(0.8f), o.rimAlpha * s.presence, o.rimFloor);
         shader.setFloatUniform("legibility", o.legibility, o.shade);
         shader.setFloatUniform("gain", 1f);
         shader.setFloatUniform("body", o.innerShade * s.presence, o.depth ? 1f : 0f);
         // The window ends 8dp past the panel, so the shadow must end before that.
-        shader.setFloatUniform("shadow", dpf2(7f), dark ? o.shadowAlpha : o.shadowAlpha * 0.45f);
+        shader.setFloatUniform("shadow", dpf2(7f), dark ? o.shadowAlpha : o.shadowAlpha * 0.32f);
         shader.setFloatUniform("dark", dark ? 1f : 0f);
         shader.setFloatUniform("drawn", 1f);
         shader.setFloatUniform("glow", o.glow, dpf2(24f));

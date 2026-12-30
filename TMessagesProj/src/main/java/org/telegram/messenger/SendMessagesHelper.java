@@ -1599,6 +1599,16 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         cancelSendingMessage(arrayList);
     }
 
+    /** Files received from other apps are copied before the upload; the original is never touched. */
+    private static void deleteSharedCopy(String path) {
+        Utilities.globalQueue.postRunnable(() -> {
+            final File file = new File(path);
+            if (AndroidUtilities.getSharingDirectory().equals(file.getParentFile())) {
+                file.delete();
+            }
+        });
+    }
+
     public void cancelSendingMessage(ArrayList<MessageObject> objects) {
         ArrayList<String> keysToRemove = new ArrayList<>();
         ArrayList<DelayedMessage> checkReadyToSendGroups = new ArrayList<>();
@@ -1711,6 +1721,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 ImageLoader.getInstance().cancelLoadHttpFile(key);
             } else {
                 getFileLoader().cancelFileUpload(key, enc);
+                final ArrayList<DelayedMessage> users = delayedMessages.get(key);
+                if (users == null || users.size() <= 1) {
+                    deleteSharedCopy(key);
+                }
             }
             delayedMessages.remove(key);
         }

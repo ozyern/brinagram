@@ -7936,7 +7936,7 @@ public class ChatActivity extends BaseFragment implements
             protected void isRecordingStateChanged() {
                 super.isRecordingStateChanged();
                 if (chatInputViewsContainer != null) {
-                    chatInputViewsContainer.setInputBubbleExtraLeft(getBrinaPillLeftInset());
+                    updateInputBubbleExtraLeft();
                 }
             }
 
@@ -8199,7 +8199,7 @@ public class ChatActivity extends BaseFragment implements
         checkSendButtonBlockedByTyping(false);
 
         chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
-        chatInputViewsContainer.setInputBubbleExtraLeft(chatActivityEnterView.getBrinaPillLeftInset());
+        updateInputBubbleExtraLeft();
 
         int chatListIndex = contentView.indexOfChild(chatListView);
         chatListIndex = chatListIndex < 0 ? contentView.getChildCount() : (chatListIndex + 1);
@@ -47492,7 +47492,16 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    /** The channel bar shares the bubble with the message field but has no attach button beside it. */
+    private void updateInputBubbleExtraLeft() {
+        if (chatInputViewsContainer != null && chatActivityEnterView != null) {
+            final boolean fieldShown = bottomViewsVisibilityController.getVisibility(MESSAGE_INPUT_CONTAINER) > 0.5f;
+            chatInputViewsContainer.setInputBubbleExtraLeft(fieldShown ? chatActivityEnterView.getBrinaPillLeftInset() : 0);
+        }
+    }
+
     private void onBottomItemsVisibilityChanged() {
+        updateInputBubbleExtraLeft();
         checkBottomViewVisibility(actionsButtonsLayout, MESSAGE_ACTION_CONTAINER, true);
         checkBottomViewVisibility(chatActivityEnterView, MESSAGE_INPUT_CONTAINER, false);
         checkBottomViewVisibility(searchContainer, MESSAGE_SEARCH_CONTAINER, true);

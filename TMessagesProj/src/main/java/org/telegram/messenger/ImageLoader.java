@@ -159,6 +159,10 @@ public class ImageLoader {
     public static final String AUTOPLAY_FILTER = "g";
     public static final String AUTOPLAY_FILTER_NONLOOP = "gl";
 
+    private static boolean isCompleteFile(File file, long size) {
+        return file != null && size > 0 && !file.getName().endsWith(".temp") && file.length() == size;
+    }
+
     public static boolean hasAutoplayFilter(String s) {
         if (s == null) {
             return false;
@@ -1109,6 +1113,10 @@ public class ImageLoader {
                 if ((isAnimatedAvatar(cacheImage.filter) || AUTOPLAY_FILTER.equals(cacheImage.filter) || AUTOPLAY_FILTER_NONLOOP.equals(cacheImage.filter)) && !(cacheImage.imageLocation.document instanceof TLRPC.TL_documentEncrypted) && !precache) {
                     TLRPC.Document document = cacheImage.imageLocation.document instanceof TLRPC.Document ? cacheImage.imageLocation.document : null;
                     long size = document != null ? cacheImage.size : cacheImage.imageLocation.currentSize;
+                    // A stream saves to the cache directory, so it would download a file stored elsewhere again.
+                    if (document != null && isCompleteFile(cacheImage.finalFilePath, document.size)) {
+                        notCreateStream = true;
+                    }
                     int cacheType = document != null ? 1 : 0;
                     if (cacheImage.cacheType > 1) {
                         cacheType = cacheImage.cacheType;
