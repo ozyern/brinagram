@@ -6162,6 +6162,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private static final int BRINA_AVATAR_DP = 148;
     private static final float BRINA_NAME_GROWTH = 0.25f;
+    private static final float BRINA_CENTERED_UNTIL = 0.5f;
     private static final int BRINA_ONLINE_GAP_DP = 17;
     private int brinaGlassAvatarColor;
 
@@ -8966,8 +8967,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         this.onlineX = onlineX;
                         onlineTextRatingPadding = onlinePadding;
                     }
-                    nameX = AndroidUtilities.lerp(minimizedX, nameX, diff); //
-                    onlineX = AndroidUtilities.lerp(minimizedX, onlineX, diff);
+                    final float sideways = openAnimationInProgress ? diff : CubicBezierInterpolator.EASE_BOTH.getInterpolation(Math.min(1f, diff / BRINA_CENTERED_UNTIL));
+                    nameX = AndroidUtilities.lerp(minimizedX, nameX, sideways);
+                    onlineX = AndroidUtilities.lerp(minimizedX, onlineX, sideways);
 
                     if (expandAnimator == null || !expandAnimator.isRunning()) {
                         nameTextView[a].setTranslationX(nameX);

@@ -1,4 +1,4 @@
-package org.telegram.ui.Components.voip;
+package org.telegram.ui.Brinagram.calls;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
@@ -9,14 +9,15 @@ import android.widget.FrameLayout;
 
 import org.telegram.messenger.AndroidUtilities;
 
-public class CallPadLayout extends FrameLayout {
+/** Four round buttons above a speaker, a wide End and a camera, all on the same four columns. */
+public class CallControlDeckView extends FrameLayout {
 
-    private static final int ROW_PITCH_DP = 112;
+    private static final int ROW_PITCH_DP = 114;
 
     private View[] row = new View[0];
     private View left, end, right;
 
-    public CallPadLayout(Context context) {
+    public CallControlDeckView(Context context) {
         super(context);
         setClipChildren(false);
         setClipToPadding(false);
@@ -35,12 +36,18 @@ public class CallPadLayout extends FrameLayout {
         addView(right);
     }
 
+    public void invalidateButtons() {
+        for (int i = 0; i < getChildCount(); i++) {
+            getChildAt(i).invalidate();
+        }
+    }
+
     public static int fullHeight() {
-        return dp(ROW_PITCH_DP + CallActionButton.HEIGHT_DP) + bottomSpace();
+        return dp(ROW_PITCH_DP + CallControlButtonView.HEIGHT_DP) + bottomSpace();
     }
 
     private static int bottomSpace() {
-        return dp(AndroidUtilities.displaySize.y < dp(700) ? 16 : 56);
+        return dp(AndroidUtilities.displaySize.y < dp(700) ? 16 : 66);
     }
 
     @Override
@@ -65,10 +72,10 @@ public class CallPadLayout extends FrameLayout {
             if (child.getVisibility() != GONE) {
                 child.measure(
                     MeasureSpec.makeMeasureSpec(child == end ? pitch * 2 : pitch, MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(dp(CallActionButton.HEIGHT_DP), MeasureSpec.EXACTLY));
+                    MeasureSpec.makeMeasureSpec(dp(CallControlButtonView.HEIGHT_DP), MeasureSpec.EXACTLY));
             }
         }
-        setMeasuredDimension(width, twoRows() ? fullHeight() : dp(CallActionButton.HEIGHT_DP));
+        setMeasuredDimension(width, twoRows() ? fullHeight() : dp(CallControlButtonView.HEIGHT_DP));
     }
 
     @Override

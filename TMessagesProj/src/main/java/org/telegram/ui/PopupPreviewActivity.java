@@ -3,6 +3,8 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Brinagram.calls.CallSummarySheet;
+import org.telegram.ui.Brinagram.calls.CallSummaryCheck;
 import org.telegram.ui.Brinagram.calls.CallRecorderCheck;
 import org.telegram.ui.Brinagram.calls.CallPreview;
 import android.content.Context;
@@ -38,11 +40,11 @@ public class PopupPreviewActivity extends UniversalFragment {
 
     public static final String EXTRA_TYPE = "brinagram_preview_popup";
 
-    private static final String[] TYPES = {"add_birthday", "friend_birthday", "birthday_picker", "bulletin", "bulletin_undo", "context_menu", "alert_dialog", "alert_destructive", "typing_bubble", "call_recording", "call_recorder_test", "call_log_recording"};
+    private static final String[] TYPES = {"add_birthday", "friend_birthday", "birthday_picker", "bulletin", "bulletin_undo", "context_menu", "alert_dialog", "alert_destructive", "typing_bubble", "call_recording", "call_recorder_test", "call_log_recording", "call_incoming", "call_summary"};
     private static final int[] TITLES = {
         R.string.BrinaPreviewAddBirthday, R.string.BrinaPreviewFriendBirthday, R.string.BrinaPreviewBirthdayPicker, R.string.BrinaPreviewBulletin,
         R.string.BrinaPreviewUndo, R.string.BrinaPreviewMenu, R.string.BrinaPreviewDialog, R.string.BrinaPreviewDestructive, R.string.BrinaPreviewTyping,
-        R.string.BrinaPreviewCall, R.string.BrinaPreviewRecorder, R.string.BrinaPreviewCallLog
+        R.string.BrinaPreviewCall, R.string.BrinaPreviewRecorder, R.string.BrinaPreviewCallLog, R.string.BrinaPreviewIncoming, R.string.BrinaPreviewSummary
     };
 
     private String pendingType;
@@ -161,7 +163,18 @@ public class PopupPreviewActivity extends UniversalFragment {
                 presentFragment(new ChatActivity(chat));
                 break;
             case "call_recording":
-                CallPreview.open(getParentActivity(), currentAccount, sampleUser(1, "Maya"));
+            case "call_incoming":
+                final TLRPC.User caller = sampleUser(1, "Maya");
+                caller.last_name = "Fernandes";
+                caller.username = "maya";
+                CallPreview.open(getParentActivity(), currentAccount, caller, "call_incoming".equals(type));
+                break;
+            case "call_summary":
+                CallSummaryCheck.run(context, getString(R.string.BrinaPreviewRecorderName), sample -> {
+                    if (sample != null && getContext() != null) {
+                        showDialog(new CallSummarySheet(getContext(), sample, null, getResourceProvider()));
+                    }
+                });
                 break;
             case "call_log_recording":
                 final Bundle log = new Bundle();

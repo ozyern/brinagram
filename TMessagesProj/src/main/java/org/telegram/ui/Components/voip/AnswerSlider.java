@@ -1,5 +1,8 @@
 package org.telegram.ui.Components.voip;
 
+import org.telegram.ui.Brinagram.calls.CallGlass;
+import org.telegram.ui.Brinagram.calls.CallControlButtonView;
+import android.graphics.RectF;
 import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.HapticTier;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -21,14 +24,13 @@ import androidx.core.math.MathUtils;
 /** One button for an incoming call: pull it up to answer, down to decline, let go in between to change your mind. */
 final class AnswerSlider {
 
-    private static final int ACCEPT = 0xFF40C749, DECLINE = CallActionButton.END_COLOR;
     private static final float KNOB_DP = 34f, TRAVEL_DP = 62f, COMMIT = 0.82f;
 
     private final View host;
     private final Drawable glyph;
     private final String acceptLabel, declineLabel;
-    private final CallActionButton.Pane pane = new CallActionButton.Pane();
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final CallGlass glass = new CallGlass();
+    private final RectF knob = new RectF();
     private final Paint arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Path chevron = new Path();
@@ -45,7 +47,7 @@ final class AnswerSlider {
         arrow.setStrokeCap(Paint.Cap.ROUND);
         arrow.setStrokeJoin(Paint.Join.ROUND);
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTextSize(dpf2(CallActionButton.LABEL_SIZE_DP));
+        text.setTextSize(dpf2(CallControlButtonView.LABEL_SIZE_DP));
         chevron.moveTo(-dpf2(7), dpf2(3));
         chevron.lineTo(0, -dpf2(3));
         chevron.lineTo(dpf2(7), dpf2(3));
@@ -111,9 +113,8 @@ final class AnswerSlider {
 
         final float r = dpf2(KNOB_DP) * (dragging ? 1.06f : 1f);
         final float y = cy + offset;
-        pane.draw(canvas, cx, y, r);
-        fill.setColor(ColorUtils.setAlphaComponent(share <= 0 ? ACCEPT : DECLINE, Math.round(255 * MathUtils.clamp(offset == 0 ? 0.85f : 0.55f + 0.45f * Math.abs(share), 0f, 1f))));
-        canvas.drawCircle(cx, y, r - dpf2(3), fill);
+        knob.set(cx - r, y - r, cx + r, y + r);
+        glass.solid(canvas, knob, r, share <= 0 ? CallGlass.EMERALD : CallGlass.CORAL, 1f);
         final int half = dp(14);
         canvas.save();
         canvas.rotate(share <= 0 ? -135f : -135f * (1f - share), cx, y);
@@ -138,6 +139,6 @@ final class AnswerSlider {
             canvas.restore();
         }
         text.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, Math.round(220 * alpha)));
-        canvas.drawText(label, cx, cy + side * (from + dpf2(24)) + (side > 0 ? dpf2(CallActionButton.LABEL_SIZE_DP * 0.8f) : 0f), text);
+        canvas.drawText(label, cx, cy + side * (from + dpf2(24)) + (side > 0 ? dpf2(CallControlButtonView.LABEL_SIZE_DP * 0.8f) : 0f), text);
     }
 }

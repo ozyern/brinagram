@@ -4,7 +4,19 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.isTablet;
 import static org.telegram.ui.GroupCallActivity.TRANSITION_DURATION;
 
-import org.telegram.ui.Brinagram.calls.RecordCallButton;
+import org.webrtc.voiceengine.WebRtcAudioEffects;
+import org.telegram.messenger.BrinaConfig;
+import android.media.projection.MediaProjectionManager;
+import org.telegram.ui.Brinagram.calls.CallSummarySheet;
+import org.telegram.ui.Brinagram.calls.CallSummaryButtonView;
+import org.telegram.ui.Brinagram.calls.CallRecordingStore;
+import org.telegram.ui.Brinagram.calls.CallRecording;
+import org.telegram.ui.Brinagram.calls.CallRecordButtonView;
+import org.telegram.ui.Brinagram.calls.CallMorePopoverView;
+import org.telegram.ui.Brinagram.calls.CallEndPillView;
+import org.telegram.ui.Brinagram.calls.CallControlDeckView;
+import org.telegram.ui.Brinagram.calls.CallControlButtonView;
+import org.telegram.ui.Brinagram.calls.CallBackdropView;
 import org.telegram.ui.Brinagram.calls.CallRecorder;
 import org.telegram.ui.Brinagram.calls.CallPreview;
 import android.Manifest;
@@ -127,9 +139,6 @@ import org.telegram.ui.Components.voip.EndCloseLayout;
 import org.telegram.ui.Components.voip.PrivateVideoPreviewDialogNew;
 import org.telegram.ui.Components.voip.RateCallLayout;
 import org.telegram.ui.Components.voip.VoIPBackgroundProvider;
-import org.telegram.ui.Components.voip.CallActionButton;
-import org.telegram.ui.Components.voip.CallPadLayout;
-import org.telegram.ui.Components.voip.CallPhotoView;
 import org.telegram.ui.Components.voip.VoIPFloatingLayout;
 import org.telegram.ui.Components.voip.VoIPHelper;
 import org.telegram.ui.Components.voip.VoIPNotificationsLayout;
@@ -140,8 +149,6 @@ import org.telegram.ui.Components.voip.VoIPWindowView;
 import org.telegram.ui.Components.voip.VoIpGradientLayout;
 import org.telegram.ui.Components.voip.VoIpHintView;
 import org.telegram.ui.Components.voip.VoIpCoverView;
-import org.telegram.ui.Components.voip.VoIpSnowView;
-import org.telegram.ui.Components.voip.VoIpSwitchLayout;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.webrtc.EglBase;
 import org.webrtc.GlRectDrawer;
@@ -170,23 +177,24 @@ public class VoIPFragment implements
     TLRPC.User currentUser;
     TLRPC.User callingUser;
 
-    private VoIpSwitchLayout bottomSpeakerBtn;
-    private VoIpSwitchLayout bottomVideoBtn;
-    private VoIpSwitchLayout bottomMuteBtn;
-    private CallActionButton bottomEndCallBtn;
-    private CallActionButton addBtn, hideBtn, messageBtn;
-    private RecordCallButton recordBtn;
-    private CallPhotoView photoView;
+    private CallControlButtonView bottomSpeakerBtn, bottomVideoBtn, bottomMuteBtn, summaryBtn, moreBtn;
+    private CallEndPillView bottomEndCallBtn;
+    private CallRecordButtonView recordBtn;
+    private CallMorePopoverView morePopover;
+    private CallBackdropView backdropView;
+    private CallSummarySheet summarySheet;
     private TextView callingUserSubtitle;
-    private static final int STATUS_TOP_DP = 70;
+    private static final int STATUS_TOP_DP = 76;
     private static final int STATUS_UNDER_KEY_DP = 306;
+    private static final int CALL_SHEET_COLOR = 0xFF1B1A1D;
+    private static final int KEY_WIDTH_DP = 118, KEY_TOP_DP = 11, KEY_OPEN_DP = 146;
+    private static final float KEY_CORNER_SCALE = 0.72f;
     private final VoIPBackgroundProvider backgroundProvider = new VoIPBackgroundProvider();
 
     private ViewGroup fragmentView;
 
     private VoIpGradientLayout gradientLayout;
     private VoIpCoverView voIpCoverView;
-    private VoIpSnowView voIpSnowView;
     private ImageWithWavesView callingUserPhotoViewMini;
 
     private TextView callingUserTitle;
@@ -226,7 +234,7 @@ public class VoIPFragment implements
     View bottomShadow;
     View topShadow;
 
-    private CallPadLayout buttonsLayout;
+    private CallControlDeckView buttonsLayout;
     Paint overlayPaint = new Paint();
     Paint overlayBottomPaint = new Paint();
 
@@ -462,6 +470,10 @@ public class VoIPFragment implements
             updateViewState();
             return;
         }
+        if (morePopover.isOpen()) {
+            morePopover.close();
+            return;
+        }
         if (emojiExpanded) {
             expandEmoji(false);
         } else {
@@ -515,7 +527,7 @@ public class VoIPFragment implements
         ((FrameLayout.LayoutParams) backIcon.getLayoutParams()).topMargin = lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) speakerPhoneIcon.getLayoutParams()).topMargin = lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) statusLayout.getLayoutParams()).topMargin = dp(STATUS_TOP_DP) + lastInsets.getSystemWindowInsetTop();
-        ((FrameLayout.LayoutParams) emojiLayout.getLayoutParams()).topMargin = dp(17) + lastInsets.getSystemWindowInsetTop();
+        ((FrameLayout.LayoutParams) emojiLayout.getLayoutParams()).topMargin = dp(KEY_TOP_DP) + lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) callingUserPhotoViewMini.getLayoutParams()).topMargin = dp(93) + lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) hideEmojiLayout.getLayoutParams()).topMargin = lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) emojiRationalLayout.getLayoutParams()).topMargin = dp(118) + lastInsets.getSystemWindowInsetTop();
@@ -571,6 +583,11 @@ public class VoIPFragment implements
             addPeopleSheet.dismiss();
             addPeopleSheet = null;
         }
+        if (summarySheet != null) {
+            summarySheet.dismiss();
+            summarySheet = null;
+        }
+        WebRtcAudioEffects.setExtraNoiseReduction(false);
     }
 
     @Override
@@ -596,7 +613,7 @@ public class VoIPFragment implements
             }
         } else if (id == NotificationCenter.callRecordingChanged) {
             if (recordBtn != null) {
-                recordBtn.update(true);
+                recordBtn.update();
             }
         } else if (id == NotificationCenter.callRecordingSaved) {
             if (notificationsLayout != null) {
@@ -837,11 +854,11 @@ public class VoIPFragment implements
 
             @Override
             protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-                if (child == gradientLayout || child == voIpCoverView || child == photoView && (currentUserIsVideo || callingUserIsVideo)) {
+                if (child == gradientLayout || child == voIpCoverView || child == backdropView && (currentUserIsVideo || callingUserIsVideo)) {
                     return false;
                 }
                 if (
-                    child == photoView ||
+                    child == backdropView ||
                     child == callingUserTextureView ||
                     (child == currentUserCameraFloatingLayout && currentUserCameraIsFullscreen)
                 ) {
@@ -870,7 +887,10 @@ public class VoIPFragment implements
             }
         };
         backgroundProvider.setPhoto(true);
-        photoView = new CallPhotoView(context, currentAccount, callingUser);
+        backdropView = new CallBackdropView(context, currentAccount, callingUser);
+        if (CallPreview.state() != null) {
+            backdropView.setSample(CallPreview.photo());
+        }
         callingUserTextureView = new VoIPTextureView(context, false, true, false, false);
         callingUserTextureView.renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT);
         callingUserTextureView.renderer.setEnableHardwareScaler(true);
@@ -884,8 +904,7 @@ public class VoIPFragment implements
             public void invalidate() {
             }
         }, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        frameLayout.addView(photoView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        frameLayout.addView(voIpSnowView = new VoIpSnowView(context), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 220));
+        frameLayout.addView(backdropView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         frameLayout.addView(callingUserTextureView);
 
         final BackgroundGradientDrawable gradientDrawable = new BackgroundGradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1b354e, 0xFF255b7d});
@@ -1072,7 +1091,7 @@ public class VoIPFragment implements
 
         callingUserTitle = new TextView(context);
         callingUserTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 32);
-        callingUserTitle.setTypeface(AndroidUtilities.bold());
+        callingUserTitle.setTypeface(AndroidUtilities.semibold());
         CharSequence name = ContactsController.formatName(callingUser.first_name, callingUser.last_name);
         name = Emoji.replaceEmoji(name, callingUserTitle.getPaint().getFontMetricsInt(), false);
         callingUserTitle.setText(name);
@@ -1084,18 +1103,18 @@ public class VoIPFragment implements
         statusLayout.addView(callingUserTitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 24, 0, 24, 4));
 
         callingUserSubtitle = new TextView(context);
-        callingUserSubtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        callingUserSubtitle.setTextColor(0xE6FFFFFF);
+        callingUserSubtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        callingUserSubtitle.setTextColor(0xC7FFFFFF);
         callingUserSubtitle.setSingleLine(true);
         callingUserSubtitle.setGravity(Gravity.CENTER_HORIZONTAL);
         callingUserSubtitle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final String username = UserObject.getPublicUsername(callingUser);
         if (state != null && state.isConference()) {
             callingUserSubtitle.setVisibility(View.GONE);
-        } else if (!TextUtils.isEmpty(callingUser.phone)) {
-            callingUserSubtitle.setText(org.telegram.PhoneFormat.PhoneFormat.getInstance().format("+" + callingUser.phone));
         } else if (!TextUtils.isEmpty(username)) {
             callingUserSubtitle.setText("@" + username);
+        } else if (!TextUtils.isEmpty(callingUser.phone)) {
+            callingUserSubtitle.setText(org.telegram.PhoneFormat.PhoneFormat.getInstance().format("+" + callingUser.phone));
         } else {
             callingUserSubtitle.setVisibility(View.GONE);
         }
@@ -1103,7 +1122,7 @@ public class VoIPFragment implements
 
         statusTextView = new VoIPStatusTextView(context, backgroundProvider);
         ViewCompat.setImportantForAccessibility(statusTextView, ViewCompat.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        statusLayout.addView(statusTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 26, 0, 6));
+        statusLayout.addView(statusTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 20, 0, 6));
 
         if (state != null && state.getUser() != null && state.isConference() && state.getGroupCall() != null) {
             participantsView = new ConferenceParticipantsView(context);
@@ -1128,17 +1147,20 @@ public class VoIPFragment implements
         frameLayout.addView(endCloseLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 52, Gravity.RIGHT, 0, 0, 0, 0));
         frameLayout.addView(rateCallLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, 0, 380, 0, 0));
 
-        buttonsLayout = new CallPadLayout(context);
-        bottomSpeakerBtn = new VoIpSwitchLayout(context, backgroundProvider);
-        bottomVideoBtn = new VoIpSwitchLayout(context, backgroundProvider);
-        bottomMuteBtn = new VoIpSwitchLayout(context, backgroundProvider);
-        bottomEndCallBtn = new CallActionButton(context, R.drawable.calls_decline, LocaleController.getString(R.string.VoipEndCall2), true);
-        addBtn = new CallActionButton(context, R.drawable.msg_contact_add, LocaleController.getString(R.string.Add), false);
-        hideBtn = new CallActionButton(context, R.drawable.brina_call_minimize, LocaleController.getString(R.string.Hide), false);
-        messageBtn = new CallActionButton(context, R.drawable.filled_profile_message_24, LocaleController.getString(R.string.Message), false);
-        addBtn.setVisibility(View.GONE);
-        hideBtn.setVisibility(View.GONE);
-        messageBtn.setVisibility(View.GONE);
+        buttonsLayout = new CallControlDeckView(context);
+        backdropView.setOnTintChanged(buttonsLayout::invalidateButtons);
+        bottomSpeakerBtn = new CallControlButtonView(context, backdropView, R.drawable.brina_call_speaker, LocaleController.getString(R.string.VoipSpeaker)).asToggle();
+        bottomVideoBtn = new CallControlButtonView(context, backdropView, R.drawable.brina_call_camera, LocaleController.getString(R.string.BrinaCallVideo)).asToggle();
+        bottomMuteBtn = new CallControlButtonView(context, backdropView, R.drawable.brina_call_mic_off, LocaleController.getString(R.string.BrinaCallMute)).asToggle();
+        bottomEndCallBtn = new CallEndPillView(context, LocaleController.getString(R.string.BrinaCallEnd));
+        recordBtn = new CallRecordButtonView(context, backdropView);
+        summaryBtn = new CallSummaryButtonView(context, backdropView, LocaleController.getString(R.string.BrinaCallSummarise));
+        moreBtn = new CallControlButtonView(context, backdropView, R.drawable.brina_call_more, LocaleController.getString(R.string.BrinaCallMore)).asToggle();
+        morePopover = new CallMorePopoverView(context, backdropView, open -> moreBtn.setOn(open));
+        moreBtn.setOnClickListener(view -> openMore());
+        moreBtn.openByHold(morePopover, this::openMore);
+        recordBtn.setOnClickListener(view -> toggleRecording());
+        summaryBtn.setOnClickListener(view -> showSummary());
         int startDelay = 150;
         bottomSpeakerBtn.setTranslationY(AndroidUtilities.dp(100));
         bottomSpeakerBtn.setScaleX(0f);
@@ -1157,16 +1179,17 @@ public class VoIPFragment implements
         bottomEndCallBtn.setScaleY(0f);
         bottomEndCallBtn.animate().setStartDelay(startDelay + 48).translationY(0).scaleY(1f).scaleX(1f).setDuration(250).start();
 
-        recordBtn = new RecordCallButton(context);
-        recordBtn.setVisibility(View.GONE);
-        recordBtn.setOnClickListener(view -> CallRecorder.toggle(VoIPService.getSharedInstance()));
-        buttonsLayout.setButtons(new View[] {bottomMuteBtn, bottomVideoBtn, addBtn, recordBtn, hideBtn}, bottomSpeakerBtn, bottomEndCallBtn, messageBtn);
+        buttonsLayout.setButtons(new View[] {bottomMuteBtn, recordBtn, summaryBtn, moreBtn}, bottomSpeakerBtn, bottomEndCallBtn, bottomVideoBtn);
 
         acceptDeclineView = new AcceptDeclineView(context);
         acceptDeclineView.setListener(new AcceptDeclineView.Listener() {
 
             @Override
             public void onAccept() {
+                if (CallPreview.state() != null) {
+                    CallPreview.state().acceptIncomingCall();
+                    return;
+                }
                 if (currentState == VoIPService.STATE_BUSY) {
                     Intent intent = new Intent(activity, VoIPService.class);
                     intent.putExtra("user_id", callingUser.id);
@@ -1220,7 +1243,7 @@ public class VoIPFragment implements
 
         backIcon = new ImageView(context);
         backIcon.setBackground(Theme.createSelectorDrawable(ColorUtils.setAlphaComponent(Color.WHITE, (int) (255 * 0.3f))));
-        backIcon.setImageResource(R.drawable.msg_call_minimize_shadow);
+        backIcon.setImageResource(R.drawable.brina_call_back);
         backIcon.setPadding(dp(16), dp(16), dp(16), dp(16));
         backIcon.setContentDescription(LocaleController.getString(R.string.Back));
         frameLayout.addView(backIcon, LayoutHelper.createFrame(56, 56, Gravity.TOP | Gravity.LEFT));
@@ -1266,40 +1289,6 @@ public class VoIPFragment implements
             if (lockOnScreen) return;
             onBackPressed();
         });
-        hideBtn.setOnClickListener(view -> {
-            if (lockOnScreen) return;
-            onBackPressed();
-        });
-        messageBtn.setOnClickListener(view -> {
-            if (lockOnScreen || deviceIsLocked || callingUser == null) return;
-            final Intent intent = new Intent(activity, LaunchActivity.class);
-            intent.setAction("com.tmessages.openchat" + Math.random() + Integer.MAX_VALUE);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            intent.putExtra("currentAccount", currentAccount);
-            intent.putExtra("userId", callingUser.id);
-            if (canSwitchToPip && VoIPService.getSharedInstance() != null && !VoIPService.getSharedInstance().isConverting() && PipUtils.checkAnyPipPermissions(activity)) {
-                switchToPip();
-            } else {
-                windowView.finish();
-            }
-            activity.startActivity(intent);
-        });
-        addBtn.setOnClickListener(v -> {
-            if (lockOnScreen) return;
-            if (addPeopleSheet != null) {
-                addPeopleSheet.dismiss();
-                addPeopleSheet = null;
-            }
-            addPeopleSheet = new UserSelectorBottomSheet(context, currentAccount, 0, null, UserSelectorBottomSheet.TYPE_CALL, true, new DarkBlueThemeResourcesProvider())
-                .exceptUsers(currentUser != null ? currentUser.id : 0, callingUser != null ? callingUser.id : 0)
-                .setOnUsersSelector((video, users) -> {
-                    VoIPService voip = VoIPService.getSharedInstance();
-                    if (voip != null) {
-                        voip.convertToConferenceCall(video, users);
-                    }
-                });
-            addPeopleSheet.show();
-        });
         if (windowView.isLockOnScreen()) {
             backIcon.setVisibility(View.GONE);
         }
@@ -1335,7 +1324,10 @@ public class VoIPFragment implements
                 .setInnerPadding(10, 6, 10, 6)
                 .setRounding(8);
         encryptionTooltip.setText(LocaleController.getString(R.string.VoipHintEncryptionKey));
-        frameLayout.addView(encryptionTooltip, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 0));
+        frameLayout.addView(encryptionTooltip, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT, 0, 0, 6, 0));
+        encryptionTooltip.setJoint(1f, -44);
+        frameLayout.addView(morePopover, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        placeKey(false);
 
         updateViewState();
 
@@ -1368,9 +1360,6 @@ public class VoIPFragment implements
         acceptDeclineView.getLocationOnScreen(loc);
         acceptDeclineView.stopAnimations();
         //callingUserPhotoView.switchToCallConnected(loc[0] + AndroidUtilities.dp(82), loc[1] + AndroidUtilities.dp(74));
-        bottomSpeakerBtn.setType(VoIpSwitchLayout.Type.SPEAKER, false);
-        bottomMuteBtn.setType(VoIpSwitchLayout.Type.MICRO, false);
-        bottomVideoBtn.setType(VoIpSwitchLayout.Type.VIDEO, false);
         bottomEndCallBtn.setVisibility(View.VISIBLE);
         bottomSpeakerBtn.setVisibility(View.VISIBLE);
         bottomMuteBtn.setVisibility(View.VISIBLE);
@@ -1752,6 +1741,154 @@ public class VoIPFragment implements
         return animator;
     }
 
+    private float keyCornerX() {
+        final int width = windowView.getWidth() > 0 ? windowView.getWidth() : AndroidUtilities.displaySize.x;
+        final float beside = speakerPhoneIcon != null && speakerPhoneIcon.getTag() != null ? dp(48) : dp(16);
+        return (width - dp(KEY_WIDTH_DP) * KEY_CORNER_SCALE) / 2f - beside;
+    }
+
+    private void placeKey(boolean animated) {
+        if (emojiExpanded) {
+            return;
+        }
+        if (animated) {
+            emojiLayout.animate().translationX(keyCornerX()).setDuration(150).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
+        } else {
+            emojiLayout.setScaleX(KEY_CORNER_SCALE);
+            emojiLayout.setScaleY(KEY_CORNER_SCALE);
+            emojiLayout.setTranslationX(keyCornerX());
+        }
+    }
+
+    private void openMore() {
+        if (morePopover.isOpen()) {
+            morePopover.close();
+            return;
+        }
+        final VoIPService service = VoIPService.getSharedInstance();
+        final CallPreview preview = CallPreview.state();
+        if (service == null && preview == null) {
+            return;
+        }
+        AndroidUtilities.cancelRunOnUIThread(hideUIRunnable);
+        hideUiRunnableWaiting = false;
+        morePopover.clear();
+        final boolean connected = currentState == VoIPService.STATE_ESTABLISHED;
+        final boolean sharing = service != null && service.isScreencast() && currentUserIsVideo;
+        if (preview != null || connected && !lockOnScreen && !deviceIsLocked && (sharing || service.isVideoAvailable())) {
+            morePopover.add(R.drawable.brina_call_cast, LocaleController.getString(sharing ? R.string.BrinaCallStopScreen : R.string.BrinaCallShareScreen), null, this::toggleScreenSharing);
+        }
+        if (preview != null || !lockOnScreen && !deviceIsLocked && participantsView == null) {
+            morePopover.add(R.drawable.brina_call_chat, LocaleController.getString(R.string.BrinaCallOpenChat), null, this::openChat);
+        }
+        if (canAddPeople(service)) {
+            morePopover.add(R.drawable.brina_call_add, LocaleController.getString(R.string.BrinaCallAddPeople), null, this::addPeople);
+        }
+        if (preview != null || WebRtcAudioEffects.isNoiseSuppressorSupported()) {
+            final boolean clear = preview != null ? preview.clearVoice : WebRtcAudioEffects.isExtraNoiseReduction();
+            morePopover.add(R.drawable.brina_call_clarity, LocaleController.getString(R.string.BrinaCallNoise), clear, () -> {
+                if (preview != null) {
+                    preview.clearVoice = !clear;
+                } else {
+                    WebRtcAudioEffects.setExtraNoiseReduction(!clear);
+                }
+            });
+        }
+        if (emojiLoaded) {
+            morePopover.add(R.drawable.brina_call_key, LocaleController.getString(R.string.BrinaCallKey), null, () -> expandEmoji(true));
+        }
+        morePopover.open(moreBtn);
+    }
+
+    private void toggleScreenSharing() {
+        final VoIPService service = VoIPService.getSharedInstance();
+        if (service == null) {
+            return;
+        }
+        if (currentUserIsVideo && service.isScreencast()) {
+            toggleCameraInput();
+            return;
+        }
+        final MediaProjectionManager projection = (MediaProjectionManager) activity.getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        activity.startActivityForResult(projection.createScreenCaptureIntent(), LaunchActivity.SCREEN_CAPTURE_REQUEST_CODE);
+    }
+
+    private void openChat() {
+        if (CallPreview.state() != null) {
+            windowView.finish();
+            return;
+        }
+        if (lockOnScreen || deviceIsLocked || callingUser == null) {
+            return;
+        }
+        final Intent intent = new Intent(activity, LaunchActivity.class);
+        intent.setAction("com.tmessages.openchat" + Math.random() + Integer.MAX_VALUE);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.putExtra("currentAccount", currentAccount);
+        intent.putExtra("userId", callingUser.id);
+        if (canSwitchToPip && VoIPService.getSharedInstance() != null && !VoIPService.getSharedInstance().isConverting() && PipUtils.checkAnyPipPermissions(activity)) {
+            switchToPip();
+        } else {
+            windowView.finish();
+        }
+        activity.startActivity(intent);
+    }
+
+    private boolean canAddPeople(VoIPService service) {
+        return inCall() && !lockOnScreen && currentState != VoIPService.STATE_RINGING && currentState != VoIPService.STATE_EXCHANGING_KEYS
+            && currentState != VoIPService.STATE_REQUESTING && currentState != VoIPService.STATE_CREATING
+            && service != null && service.privateCall != null && service.privateCall.conference_supported;
+    }
+
+    private void addPeople() {
+        if (lockOnScreen) {
+            return;
+        }
+        if (addPeopleSheet != null) {
+            addPeopleSheet.dismiss();
+        }
+        addPeopleSheet = new UserSelectorBottomSheet(activity, currentAccount, 0, null, UserSelectorBottomSheet.TYPE_CALL, true, new DarkBlueThemeResourcesProvider())
+            .exceptUsers(currentUser != null ? currentUser.id : 0, callingUser != null ? callingUser.id : 0)
+            .setOnUsersSelector((video, users) -> {
+                final VoIPService voip = VoIPService.getSharedInstance();
+                if (voip != null) {
+                    voip.convertToConferenceCall(video, users);
+                }
+            });
+        addPeopleSheet.show();
+    }
+
+    private void toggleRecording() {
+        final VoIPService service = VoIPService.getSharedInstance();
+        if (CallRecorder.isRecording() || CallRecorder.isAvailable(service)) {
+            CallRecorder.toggle(service);
+        } else if (CallRecorder.isPossible(service)) {
+            new DarkAlertDialog.Builder(activity)
+                .setTitle(LocaleController.getString(R.string.BrinaRecordEnabled))
+                .setMessage(LocaleController.getString(R.string.BrinaRecordConsent))
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .setPositiveButton(LocaleController.getString(R.string.BrinaCallTurnOnRecording), (dialog, which) -> {
+                    if (!BrinaConfig.callRecording) {
+                        BrinaConfig.toggle("callRecording");
+                    }
+                    CallRecorder.toggle(VoIPService.getSharedInstance());
+                })
+                .show();
+        }
+    }
+
+    private void showSummary() {
+        if (summarySheet != null) {
+            summarySheet.dismiss();
+        }
+        final VoIPService service = VoIPService.getSharedInstance();
+        final CallRecording saved = service == null ? null : CallRecordingStore.getInstance().ofCall(currentAccount, service.getCallID());
+        summarySheet = new CallSummarySheet(activity, CallRecorder.isRecording() ? null : saved, this::toggleRecording, new DarkBlueThemeResourcesProvider());
+        summarySheet.setBackgroundColor(CALL_SHEET_COLOR);
+        summarySheet.fixNavigationBar(CALL_SHEET_COLOR);
+        summarySheet.show();
+    }
+
     private void expandEmoji(boolean expanded) {
         if (!emojiLoaded || emojiExpanded == expanded || !uiVisible) {
             return;
@@ -1778,7 +1915,8 @@ public class VoIPFragment implements
             hideEmojiLayout.animate().alpha(1f).scaleY(1f).scaleX(1f).setDuration(340).setInterpolator(CubicBezierInterpolator.EASE_OUT).start();
 
             emojiLayout.animate().scaleX(1.72f).scaleY(1.72f)
-                    .translationY(AndroidUtilities.dp(140))
+                    .translationX(0)
+                    .translationY(AndroidUtilities.dp(KEY_OPEN_DP))
                     .setInterpolator(CubicBezierInterpolator.DEFAULT)
                     .setDuration(400)
                     .start();
@@ -1808,7 +1946,8 @@ public class VoIPFragment implements
             hideEmojiLayout.animate().setListener(null).cancel();
             hideEmojiLayout.animate().alpha(0f).scaleY(0.3f).scaleX(0.3f).setDuration(230).setInterpolator(CubicBezierInterpolator.DEFAULT).setListener(new HideViewAfterAnimation(hideEmojiLayout)).start();
 
-            emojiLayout.animate().scaleX(1f).scaleY(1f)
+            emojiLayout.animate().scaleX(KEY_CORNER_SCALE).scaleY(KEY_CORNER_SCALE)
+                    .translationX(keyCornerX())
                     .translationY(0)
                     .setInterpolator(CubicBezierInterpolator.DEFAULT)
                     .setDuration(280)
@@ -1929,7 +2068,7 @@ public class VoIPFragment implements
                         ViewGroup.MarginLayoutParams lpCloseBtn = (ViewGroup.MarginLayoutParams) endCloseLayout.getLayoutParams();
                         lpCloseBtn.rightMargin = marginCloseBtn;
                         lpCloseBtn.leftMargin = marginCloseBtn;
-                        endCloseLayout.setTranslationY(locEndCall[1] + AndroidUtilities.dp((CallActionButton.SIZE_DP - 52) / 2f));
+                        endCloseLayout.setTranslationY(locEndCall[1] + AndroidUtilities.dp((CallControlButtonView.SIZE_DP - 52) / 2f));
                         endCloseLayout.setAlpha(1f);
                         endCloseLayout.setLayoutParams(lpCloseBtn);
                         buttonsLayout.animate().alpha(0f).setDuration(80).start();
@@ -1964,7 +2103,7 @@ public class VoIPFragment implements
                     if (emojiExpanded) {
                         emojiExpanded = false;
                         hideEmojiLayout.animate().alpha(0f).scaleY(0.3f).scaleX(0.3f).setDuration(250).setInterpolator(CubicBezierInterpolator.DEFAULT).setListener(new HideViewAfterAnimation(hideEmojiLayout)).start();
-                        emojiLayout.animate().scaleX(1f).scaleY(1f).translationY(0).setInterpolator(CubicBezierInterpolator.DEFAULT).setDuration(250).start();
+                        emojiLayout.animate().scaleX(KEY_CORNER_SCALE).scaleY(KEY_CORNER_SCALE).translationX(keyCornerX()).translationY(0).setInterpolator(CubicBezierInterpolator.DEFAULT).setDuration(250).start();
                         emojiRationalLayout.animate().alpha(0f).scaleY(0.7f).scaleX(0.7f).translationY(-AndroidUtilities.dp(120)).setListener(new HideViewAfterAnimation(hideEmojiLayout)).setDuration(250).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
                     }
                     for (BackupImageView emojiView : emojiViews) {
@@ -2127,10 +2266,10 @@ public class VoIPFragment implements
             hideUiRunnableWaiting = true;
         }
 
-        final boolean showBack = (showAcceptDeclineView || inCall() && CallRecorder.isAvailable(service)) && !lockOnScreen && uiVisible;
+        final boolean showBack = (showAcceptDeclineView || inCall()) && !lockOnScreen && uiVisible;
         backIcon.setVisibility(showBack ? View.VISIBLE : View.GONE);
         backIcon.setAlpha(showBack ? 1f : 0f);
-        final int floatingPadding = showAcceptDeclineView ? AndroidUtilities.dp(100) : CallPadLayout.fullHeight() + AndroidUtilities.dp(16);
+        final int floatingPadding = showAcceptDeclineView ? AndroidUtilities.dp(100) : CallControlDeckView.fullHeight() + AndroidUtilities.dp(16);
         currentUserCameraFloatingLayout.setUiBottomPadding(floatingPadding);
         callingUserMiniFloatingLayout.setUiBottomPadding(floatingPadding);
         if (animated) {
@@ -2215,7 +2354,7 @@ public class VoIPFragment implements
 
             if (notificationsLayout.getChildCount() == 0 && callingUserIsVideo && service.privateCall != null && !service.privateCall.video && !service.sharedUIParams.tapToVideoTooltipWasShowed) {
                 service.sharedUIParams.tapToVideoTooltipWasShowed = true;
-                tapToVideoTooltip.setTranslationY(-(fragmentView.getMeasuredHeight() - buttonsLayout.getY() + AndroidUtilities.dp(6)));
+                tapToVideoTooltip.setTranslationY(-(fragmentView.getMeasuredHeight() - buttonsLayout.getY() - bottomVideoBtn.getY() + AndroidUtilities.dp(6)));
                 tapToVideoTooltip.setJointPx(0, buttonsLayout.getX() + bottomVideoBtn.getX() + bottomVideoBtn.getWidth() / 2f - tapToVideoTooltip.getX() - tapToVideoTooltip.getPaddingLeft());
                 tapToVideoTooltip.show();
             } else if (notificationsLayout.getChildCount() != 0) {
@@ -2291,9 +2430,9 @@ public class VoIPFragment implements
             }
         }
         boolean isVideoMode = currentUserIsVideo || callingUserIsVideo;
-        voIpSnowView.setState(isVideoMode);
         voIpCoverView.setState(isVideoMode);
         backgroundProvider.setHasVideo(isVideoMode);
+        backdropView.setVideo(isVideoMode);
 
         if (callingUserIsVideo && !wasVideo && isNearEar) {
             isNearEar = false;
@@ -2325,7 +2464,7 @@ public class VoIPFragment implements
 
     private int padHeight() {
         final boolean ringingIn = currentState == VoIPService.STATE_WAITING_INCOMING || currentState == VoIPService.STATE_BUSY;
-        return ringingIn || currentState == VoIPService.STATE_ENDED ? AndroidUtilities.dp(80) : CallPadLayout.fullHeight();
+        return ringingIn || currentState == VoIPService.STATE_ENDED ? AndroidUtilities.dp(80) : CallControlDeckView.fullHeight();
     }
 
     private boolean inCall() {
@@ -2333,17 +2472,17 @@ public class VoIPFragment implements
     }
 
     private void updateExtraButtons(VoIPService service) {
-        final boolean inCall = inCall();
-        final boolean recordable = CallRecorder.isAvailable(service);
-        recordBtn.setVisibility(recordable && (currentState == VoIPService.STATE_ESTABLISHED || currentState == VoIPService.STATE_RECONNECTING) ? View.VISIBLE : View.GONE);
-        recordBtn.update(false);
-        final boolean canAdd = inCall && currentState != VoIPService.STATE_RINGING && currentState != VoIPService.STATE_EXCHANGING_KEYS
-            && currentState != VoIPService.STATE_REQUESTING && currentState != VoIPService.STATE_CREATING
-            && service != null && service.privateCall != null && service.privateCall.conference_supported;
-        addBtn.setVisibility(canAdd && !lockOnScreen ? View.VISIBLE : View.GONE);
-        hideBtn.setVisibility(inCall && !lockOnScreen && !recordable ? View.VISIBLE : View.GONE);
-        messageBtn.setVisibility(inCall && !lockOnScreen && !deviceIsLocked && participantsView == null ? View.VISIBLE : View.GONE);
-        addBtn.animationDelay = hideBtn.animationDelay = messageBtn.animationDelay = 48;
+        final int shown = inCall() ? View.VISIBLE : View.GONE;
+        final boolean recordable = (currentState == VoIPService.STATE_ESTABLISHED || currentState == VoIPService.STATE_RECONNECTING) && CallRecorder.isPossible(service);
+        recordBtn.setVisibility(shown);
+        recordBtn.setEnabled(recordable);
+        recordBtn.update();
+        summaryBtn.setVisibility(shown);
+        summaryBtn.setEnabled(recordable);
+        moreBtn.setVisibility(shown);
+        if (!inCall()) {
+            morePopover.close();
+        }
     }
 
     private void showUi(boolean show) {
@@ -2352,6 +2491,9 @@ public class VoIPFragment implements
         }
 
         int notificationsLayoutStartDelay = 0;
+        if (!show) {
+            morePopover.close();
+        }
         if (!show && uiVisible) {
             notificationsLayoutStartDelay = 150;
             speakerPhoneIcon.animate().alpha(0).translationY(-AndroidUtilities.dp(10)).setDuration(150).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
@@ -2527,14 +2669,16 @@ public class VoIPFragment implements
             return;
         }
         VoIPService service = VoIPService.getSharedInstance();
-        if (service == null) {
+        if (service == null && CallPreview.state() == null) {
             return;
         }
         byte[] auth_key = null;
         try {
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
-            buf.write(service.getEncryptionKey());
-            buf.write(service.getGA());
+            if (service != null) {
+                buf.write(service.getEncryptionKey());
+                buf.write(service.getGA());
+            }
             auth_key = buf.toByteArray();
         } catch (Exception checkedExceptionsAreBad) {
             FileLog.e(checkedExceptionsAreBad, false);
@@ -2650,15 +2794,24 @@ public class VoIPFragment implements
         acceptDeclineView.setTag(show ? 1 : null);
     }
 
+    private void updatePreviewButtons(CallPreview preview) {
+        final int shown = inCall() ? View.VISIBLE : View.GONE;
+        for (View button : new View[] {bottomSpeakerBtn, bottomVideoBtn, bottomMuteBtn, bottomEndCallBtn}) {
+            button.setVisibility(shown);
+        }
+        bottomMuteBtn.setOn(preview.muted);
+        bottomMuteBtn.setOnClickListener(view -> bottomMuteBtn.setOn(preview.muted = !preview.muted));
+        bottomSpeakerBtn.setOn(preview.speaker);
+        bottomSpeakerBtn.setOnClickListener(view -> bottomSpeakerBtn.setOn(preview.speaker = !preview.speaker));
+        bottomEndCallBtn.setOnClickListener(view -> windowView.finish());
+        updateExtraButtons(null);
+    }
+
     private void updateButtons(boolean animated) {
         VoIPService service = VoIPService.getSharedInstance();
         if (service == null) {
             if (CallPreview.state() != null) {
-                bottomSpeakerBtn.setType(VoIpSwitchLayout.Type.SPEAKER, false);
-                bottomVideoBtn.setType(VoIpSwitchLayout.Type.VIDEO, false);
-                bottomMuteBtn.setType(VoIpSwitchLayout.Type.MICRO, false);
-                bottomEndCallBtn.setOnClickListener(view -> windowView.finish());
-                updateExtraButtons(null);
+                updatePreviewButtons(CallPreview.state());
             }
             return;
         }
@@ -2671,17 +2824,11 @@ public class VoIPFragment implements
                     PropertyValuesHolder pvh2 = PropertyValuesHolder.ofFloat(View.SCALE_Y, 0f, 1f);
                     PropertyValuesHolder pvh3 = PropertyValuesHolder.ofFloat(View.SCALE_X, 0f, 1f);
                     ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(view, pvh1, pvh2, pvh3);
-                    if (view instanceof CallActionButton) {
+                    if (view instanceof CallControlButtonView) {
                         view.setTranslationY(AndroidUtilities.dp(100));
                         view.setScaleX(0f);
                         view.setScaleY(0f);
-                        animator.setStartDelay(((CallActionButton) view).animationDelay);
-                    }
-                    if (view instanceof VoIpSwitchLayout) {
-                        view.setTranslationY(AndroidUtilities.dp(100));
-                        view.setScaleX(0f);
-                        view.setScaleY(0f);
-                        animator.setStartDelay(((VoIpSwitchLayout) view).animationDelay);
+                        animator.setStartDelay(((CallControlButtonView) view).animationDelay);
                     }
                     return animator;
                 }
@@ -2697,8 +2844,7 @@ public class VoIPFragment implements
             transitionSet
                     .addTransition(visibility.setDuration(250).setInterpolator(CubicBezierInterpolator.DEFAULT))
                     .addTransition(new ChangeBounds().setDuration(250).setInterpolator(CubicBezierInterpolator.DEFAULT));
-            transitionSet.excludeChildren(CallActionButton.class, true);
-            transitionSet.excludeChildren(VoIpSwitchLayout.class, true);
+            transitionSet.excludeChildren(CallControlButtonView.class, true);
             TransitionManager.beginDelayedTransition(buttonsLayout, transitionSet);
         }
 
@@ -2721,7 +2867,7 @@ public class VoIPFragment implements
                     setSpeakerPhoneAction(bottomSpeakerBtn, service, animated);
                     speakerPhoneIcon.animate().alpha(0).start();
                 }
-                setVideoAction(bottomVideoBtn, service, false);
+                setVideoAction(bottomVideoBtn, service);
                 setMicrohoneAction(bottomMuteBtn, service, animated);
             } else {
                 bottomSpeakerBtn.setVisibility(View.GONE);
@@ -2738,13 +2884,15 @@ public class VoIPFragment implements
                 if (uiVisible) {
                     speakerPhoneIcon.setTag(1);
                     speakerPhoneIcon.animate().alpha(1f).start();
+                    placeKey(animated);
                 }
             } else {
                 setSpeakerPhoneAction(bottomSpeakerBtn, service, animated);
                 speakerPhoneIcon.setTag(null);
                 speakerPhoneIcon.animate().alpha(0f).start();
+                placeKey(animated);
             }
-            setVideoAction(bottomVideoBtn, service, false);
+            setVideoAction(bottomVideoBtn, service);
             setMicrohoneAction(bottomMuteBtn, service, animated);
 
             bottomEndCallBtn.setVisibility(View.VISIBLE);
@@ -2778,10 +2926,10 @@ public class VoIPFragment implements
         updateSpeakerPhoneIcon();
     }
 
-    private void setMicrohoneAction(VoIpSwitchLayout bottomButton, VoIPService service, boolean animated) {
-        bottomButton.setType(VoIpSwitchLayout.Type.MICRO, service.isMicMute());
+    private void setMicrohoneAction(CallControlButtonView bottomButton, VoIPService service, boolean animated) {
+        bottomButton.set(R.drawable.brina_call_mic_off, LocaleController.getString(R.string.BrinaCallMute), service.isMicMute());
         currentUserCameraFloatingLayout.setMuted(service.isMicMute(), animated);
-        bottomButton.setOnBtnClickedListener((view) -> {
+        bottomButton.setOnClickListener((view) -> {
             final VoIPService serviceInstance = VoIPService.getSharedInstance();
             if (serviceInstance != null) {
                 AndroidUtilities.cancelRunOnUIThread(hideUIRunnable);
@@ -2798,7 +2946,7 @@ public class VoIPFragment implements
         });
     }
 
-    private void setVideoAction(VoIpSwitchLayout bottomButton, VoIPService service, boolean fast) {
+    private void setVideoAction(CallControlButtonView bottomButton, VoIPService service) {
         boolean isVideoAvailable;
         if (currentUserIsVideo || callingUserIsVideo) {
             isVideoAvailable = true;
@@ -2807,15 +2955,11 @@ public class VoIPFragment implements
         }
         if (isVideoAvailable) {
             if (currentUserIsVideo) {
-                if (service.isScreencast()) {
-                    bottomButton.setType(VoIpSwitchLayout.Type.VIDEO, true, fast);
-                } else {
-                    bottomButton.setType(VoIpSwitchLayout.Type.VIDEO, true, fast);
-                }
+                bottomButton.set(R.drawable.brina_call_camera, LocaleController.getString(R.string.BrinaCallVideo), true);
             } else {
-                bottomButton.setType(VoIpSwitchLayout.Type.VIDEO, false, fast);
+                bottomButton.set(R.drawable.brina_call_camera, LocaleController.getString(R.string.BrinaCallVideo), false);
             }
-            bottomButton.setOnBtnClickedListener(view -> {
+            bottomButton.setOnClickListener(view -> {
                 AndroidUtilities.cancelRunOnUIThread(hideUIRunnable);
                 hideUiRunnableWaiting = false;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -2826,7 +2970,7 @@ public class VoIPFragment implements
             });
             bottomButton.setEnabled(true);
         } else {
-            bottomButton.setType(VoIpSwitchLayout.Type.VIDEO, false);
+            bottomButton.set(R.drawable.brina_call_camera, LocaleController.getString(R.string.BrinaCallVideo), false);
             bottomButton.setOnClickListener(null);
             bottomButton.setEnabled(false);
         }
@@ -2858,21 +3002,25 @@ public class VoIPFragment implements
         speakerPhoneIconResId = icon;
     }
 
-    private void setSpeakerPhoneAction(VoIpSwitchLayout bottomButton, VoIPService service, boolean animated) {
+    private void setSpeakerPhoneAction(CallControlButtonView bottomButton, VoIPService service, boolean animated) {
         final int selectedSpeaker;
         VoipAudioManager vam = VoipAudioManager.get();
         if (service.isBluetoothOn()) {
             selectedSpeaker = 2;
-            bottomButton.setType(VoIpSwitchLayout.Type.BLUETOOTH, false);
+            bottomButton.set(R.drawable.brina_call_bluetooth, LocaleController.getString(R.string.VoipAudioRoutingBluetooth), true);
         } else if (vam.isSpeakerphoneOn()) {
             selectedSpeaker = 0;
-            bottomButton.setType(VoIpSwitchLayout.Type.SPEAKER, true);
+            bottomButton.set(R.drawable.brina_call_speaker, LocaleController.getString(R.string.VoipSpeaker), true);
         } else {
             selectedSpeaker = 1;
-            bottomButton.setType(VoIpSwitchLayout.Type.SPEAKER, false);
+            if (service.isHeadsetPlugged()) {
+                bottomButton.set(R.drawable.brina_call_headset, LocaleController.getString(R.string.BrinaCallHeadset), false);
+            } else {
+                bottomButton.set(R.drawable.brina_call_speaker, LocaleController.getString(R.string.VoipSpeaker), false);
+            }
         }
         bottomButton.setEnabled(true);
-        bottomButton.setOnBtnClickedListener(view -> {
+        bottomButton.setOnClickListener(view -> {
             if (VoIPService.getSharedInstance() != null) {
                 AndroidUtilities.cancelRunOnUIThread(hideUIRunnable);
                 hideUiRunnableWaiting = false;
@@ -2882,19 +3030,15 @@ public class VoIPFragment implements
         });
     }
 
-    private void setFrontalCameraAction(VoIpSwitchLayout bottomButton, VoIPService service, boolean animated) {
+    private void setFrontalCameraAction(CallControlButtonView bottomButton, VoIPService service, boolean animated) {
         if (!currentUserIsVideo) {
-            bottomButton.setType(VoIpSwitchLayout.Type.CAMERA, false);
-            bottomButton.setOnBtnClickedListener(null);
+            bottomButton.set(R.drawable.brina_call_flip, LocaleController.getString(R.string.VoipFlip), false);
+            bottomButton.setOnClickListener(null);
             bottomButton.setEnabled(false);
         } else {
             bottomButton.setEnabled(true);
-            if (service.isFrontFaceCamera()) {
-                bottomButton.setType(VoIpSwitchLayout.Type.CAMERA, !service.isSwitchingCamera());
-            } else {
-                bottomButton.setType(VoIpSwitchLayout.Type.CAMERA, service.isSwitchingCamera());
-            }
-            bottomButton.setOnBtnClickedListener(view -> {
+            bottomButton.set(R.drawable.brina_call_flip, LocaleController.getString(R.string.VoipFlip), false);
+            bottomButton.setOnClickListener(view -> {
                 final VoIPService serviceInstance = VoIPService.getSharedInstance();
                 if (serviceInstance != null) {
                     AndroidUtilities.cancelRunOnUIThread(hideUIRunnable);
@@ -2908,7 +3052,6 @@ public class VoIPFragment implements
                         }
                         view.announceForAccessibility(text);
                     }
-                    bottomButton.setType(VoIpSwitchLayout.Type.CAMERA, !service.isFrontFaceCamera());
                     serviceInstance.switchCamera();
                 }
             });
@@ -2916,10 +3059,12 @@ public class VoIPFragment implements
     }
 
     public void onScreenCastStart() {
-        if (previewDialog == null) {
+        if (previewDialog != null) {
+            previewDialog.dismiss(true, true);
             return;
         }
-        previewDialog.dismiss(true, true);
+        previousState = currentState;
+        updateViewState();
     }
 
     private void toggleCameraInput() {
@@ -2942,8 +3087,8 @@ public class VoIPFragment implements
                     }
                     windowView.setLockOnScreen(true);
                     int[] locVideoButton = new int[2];
-                    bottomVideoBtn.getLocationOnScreen(locVideoButton); // asdf
-                    previewDialog = new PrivateVideoPreviewDialogNew(fragmentView.getContext(), locVideoButton[0] + (bottomVideoBtn.getWidth() - AndroidUtilities.dp(68)) / 2, locVideoButton[1] + AndroidUtilities.dp(6)) {
+                    bottomVideoBtn.getLocationOnScreen(locVideoButton); 
+                    previewDialog = new PrivateVideoPreviewDialogNew(fragmentView.getContext(), locVideoButton[0] + (bottomVideoBtn.getWidth() - AndroidUtilities.dp(68)) / 2, locVideoButton[1]) {
                         @Override
                         public void onDismiss(boolean screencast, boolean apply) {
                             previewDialog = null;
@@ -2957,7 +3102,7 @@ public class VoIPFragment implements
                                     service.switchToSpeaker();
                                 }
                                 if (service != null) {
-                                    setVideoAction(bottomVideoBtn, service, true);
+                                    setVideoAction(bottomVideoBtn, service);
                                 }
                             } else {
                                 if (service != null) {

@@ -105,6 +105,8 @@ public class CallRecordingPlayerView extends FrameLayout implements AudioManager
         actions.addView(speedLabel, LayoutHelper.createLinear(0, 48, 1f));
         route = icon(R.drawable.msg_call_speaker, R.string.VoipSpeaker, v -> switchRoute());
         actions.addView(route, LayoutHelper.createLinear(0, 48, 1f));
+        actions.addView(icon(R.drawable.brina_summary, R.string.BrinaSummaryTitle, v ->
+            fragment.showDialog(new CallSummarySheet(getContext(), recording, null, fragment.getResourceProvider()))), LayoutHelper.createLinear(0, 48, 1f));
         actions.addView(icon(R.drawable.msg_edit, R.string.Rename, v -> rename()), LayoutHelper.createLinear(0, 48, 1f));
         actions.addView(icon(R.drawable.msg_share, R.string.ShareFile, v -> share()), LayoutHelper.createLinear(0, 48, 1f));
         actions.addView(icon(R.drawable.msg_delete, R.string.Delete, v -> askDelete()), LayoutHelper.createLinear(0, 48, 1f));

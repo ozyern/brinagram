@@ -56,6 +56,28 @@ public class WebRtcAudioEffects {
   private boolean shouldEnableAec;
   private boolean shouldEnableNs;
 
+  private static @Nullable WebRtcAudioEffects live;
+  private static boolean extraNoiseReduction;
+
+  // Unlike setNS(), works while recording: it only switches the effect that is already attached.
+  public static synchronized void setExtraNoiseReduction(boolean enable) {
+    extraNoiseReduction = enable;
+    if (live != null && live.ns != null) {
+      live.applyNoiseReduction();
+    }
+  }
+
+  public static synchronized boolean isExtraNoiseReduction() {
+    return extraNoiseReduction;
+  }
+
+  private void applyNoiseReduction() {
+    boolean enable = extraNoiseReduction || shouldEnableNs && canUseNoiseSuppressor() && !SharedConfig.disableVoiceAudioEffects;
+    if (ns.setEnabled(enable) != AudioEffect.SUCCESS) {
+      Logging.e(TAG, "Failed to set the NoiseSuppressor state");
+    }
+  }
+
   // Checks if the device implements Acoustic Echo Cancellation (AEC).
   // Returns true if the device implements AEC, false otherwise.
   public static boolean isAcousticEchoCancelerSupported() {
@@ -244,12 +266,12 @@ public class WebRtcAudioEffects {
       ns = NoiseSuppressor.create(audioSession);
       if (ns != null) {
         boolean enabled = ns.getEnabled();
-        boolean enable = shouldEnableNs && canUseNoiseSuppressor() && !SharedConfig.disableVoiceAudioEffects;
-        if (ns.setEnabled(enable) != AudioEffect.SUCCESS) {
-          Logging.e(TAG, "Failed to set the NoiseSuppressor state");
+        synchronized (WebRtcAudioEffects.class) {
+          live = this;
+          applyNoiseReduction();
         }
-        Logging.d(TAG, "NoiseSuppressor: was " + (enabled ? "enabled" : "disabled") + ", enable: "
-                + enable + ", is now: " + (ns.getEnabled() ? "enabled" : "disabled"));
+        Logging.d(TAG, "NoiseSuppressor: was " + (enabled ? "enabled" : "disabled")
+                + ", is now: " + (ns.getEnabled() ? "enabled" : "disabled"));
       } else {
         Logging.e(TAG, "Failed to create the NoiseSuppressor instance");
       }
@@ -265,9 +287,14 @@ public class WebRtcAudioEffects {
       aec.release();
       aec = null;
     }
-    if (ns != null) {
-      ns.release();
-      ns = null;
+    synchronized (WebRtcAudioEffects.class) {
+      if (live == this) {
+        live = null;
+      }
+      if (ns != null) {
+        ns.release();
+        ns = null;
+      }
     }
   }
 

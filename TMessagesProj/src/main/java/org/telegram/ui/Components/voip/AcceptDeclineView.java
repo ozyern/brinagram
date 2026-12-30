@@ -2,6 +2,9 @@ package org.telegram.ui.Components.voip;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.ui.Brinagram.calls.CallGlass;
+import org.telegram.ui.Brinagram.calls.CallControlButtonView;
+import android.graphics.RectF;
 import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
 import android.animation.ValueAnimator;
@@ -42,7 +45,8 @@ import org.telegram.ui.Components.RLottieDrawable;
 
 public class AcceptDeclineView extends View {
 
-    private final FabBackgroundDrawable acceptDrawable;
+    private final CallGlass acceptGlass = new CallGlass(), declineGlass = new CallGlass();
+    private final RectF button = new RectF();
     private final FabBackgroundDrawable declineDrawable;
     private final Drawable callDrawable;
     private final Drawable cancelDrawable;
@@ -105,18 +109,15 @@ public class AcceptDeclineView extends View {
 
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         buttonWidth = dp(60);
-        acceptDrawable = new FabBackgroundDrawable();
-        acceptDrawable.setColor(0xFF40C749);
-
+        button.set(0, 0, buttonWidth, buttonWidth);
         declineDrawable = new FabBackgroundDrawable();
-        declineDrawable.setColor(0xFFF01D2C);
+        declineDrawable.setColor(Color.WHITE);
 
         declineDrawable.setBounds(0, 0, buttonWidth, buttonWidth);
-        acceptDrawable.setBounds(0, 0, buttonWidth, buttonWidth);
 
         TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        textPaint.setTextSize(dp(11));
-        textPaint.setColor(Color.WHITE);
+        textPaint.setTextSize(dp(11.5f));
+        textPaint.setColor(CallControlButtonView.LABEL_COLOR);
 
         String acceptStr = LocaleController.getString(R.string.AcceptCall);
         String declineStr = LocaleController.getString(R.string.DeclineCall);
@@ -313,7 +314,7 @@ public class AcceptDeclineView extends View {
             }
             canvas.restore();
         } else {
-            declineDrawable.draw(canvas);
+            declineGlass.solid(canvas, button, buttonWidth / 2f, CallGlass.CORAL, 1f);
             callDrawable.draw(canvas);
         }
 
@@ -339,7 +340,7 @@ public class AcceptDeclineView extends View {
             int cx = (int) (buttonWidth / 2f);
             avatarWavesDrawable.draw(canvas, cx, cx, this);
         }
-        acceptDrawable.draw(canvas);
+        acceptGlass.solid(canvas, button, buttonWidth / 2f, CallGlass.EMERALD, 1f);
 
         if (retryMod) {
             canvas.save();
@@ -392,12 +393,9 @@ public class AcceptDeclineView extends View {
 
     public void setRetryMod(boolean retryMod) {
         this.retryMod = retryMod;
-        if (retryMod) {
-            declineDrawable.setColor(Color.WHITE);
-        } else {
+        if (!retryMod) {
             acceptVoiceDrawable.start();
             avatarWavesDrawable.setShowWaves(true, this);
-            declineDrawable.setColor(0xFFF01D2C);
 
             callAnimator = ValueAnimator.ofInt(0, 60, 0, 0, 60, 0, 0, 0, 0);
             callAnimator.addUpdateListener(a -> {

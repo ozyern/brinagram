@@ -238,6 +238,13 @@ public final class CallRecordingStore {
         changed();
     }
 
+    void setTranscript(CallRecording recording, String transcript) {
+        recording.transcript = transcript;
+        if (all.contains(recording)) {
+            changed();
+        }
+    }
+
     public void delete(CallRecording recording) {
         all.remove(recording);
         erase(recording);

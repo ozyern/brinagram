@@ -5,7 +5,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.text.Layout;
 import android.text.StaticLayout;
@@ -22,11 +21,10 @@ import org.telegram.messenger.voip.VoIPService;
 public class VoIPTimerView extends View {
 
     StaticLayout timerLayout;
-    RectF rectF = new RectF();
-    Paint activePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    Paint inactivePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     String currentTimeStr;
     TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private static final int BADGE_DP = 26, CLEAR_SOUND_BARS = 3;
+    private final TextPaint badgePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private int signalBarCount = 4;
     private boolean isDrawCallIcon = false;
     private final Drawable callsDeclineDrawable;
@@ -39,11 +37,13 @@ public class VoIPTimerView extends View {
 
     public VoIPTimerView(Context context) {
         super(context);
-        textPaint.setTextSize(AndroidUtilities.dp(20));
-        textPaint.setTypeface(AndroidUtilities.bold());
+        textPaint.setTextSize(AndroidUtilities.dp(18));
+        textPaint.setFontFeatureSettings("tnum");
+        badgePaint.setTypeface(AndroidUtilities.semibold());
+        badgePaint.setTextAlign(Paint.Align.CENTER);
+        badgePaint.setTextSize(AndroidUtilities.dpf2(8.5f));
+        textPaint.setTypeface(AndroidUtilities.semibold());
         textPaint.setColor(Color.WHITE);
-        activePaint.setColor(ColorUtils.setAlphaComponent(Color.WHITE, (int) (255 * 0.9f)));
-        inactivePaint.setColor(ColorUtils.setAlphaComponent(Color.WHITE, (int) (255 * 0.4f)));
         callsDeclineDrawable = ContextCompat.getDrawable(context, R.drawable.calls_decline);
         callsDeclineDrawable.setBounds(0, 0, AndroidUtilities.dp(24), AndroidUtilities.dp(24));
     }
@@ -96,7 +96,7 @@ public class VoIPTimerView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         final StaticLayout timerLayout = this.timerLayout;
-        int totalWidth = timerLayout == null ? 0 : timerLayout.getWidth() + AndroidUtilities.dp(21);
+        int totalWidth = timerLayout == null ? 0 : timerLayout.getWidth() + AndroidUtilities.dp(BADGE_DP);
         canvas.save();
         canvas.translate((getMeasuredWidth() - totalWidth) / 2f, 0);
         canvas.save();
@@ -104,17 +104,16 @@ public class VoIPTimerView extends View {
             canvas.translate(-AndroidUtilities.dp(7), AndroidUtilities.dp(0));
             callsDeclineDrawable.draw(canvas);
         } else {
-            canvas.translate(0, (getMeasuredHeight() - AndroidUtilities.dp(11)) / 2f);
-            for (int i = 0; i < 4; i++) {
-                Paint p = i + 1 > signalBarCount ? inactivePaint : activePaint;
-                rectF.set(AndroidUtilities.dpf2(4.16f) * i, AndroidUtilities.dpf2(2.75f) * (3 - i), AndroidUtilities.dpf2(4.16f) * i + AndroidUtilities.dpf2(2.75f), AndroidUtilities.dp(11));
-                canvas.drawRoundRect(rectF, AndroidUtilities.dpf2(0.7f), AndroidUtilities.dpf2(0.7f), p);
-            }
+            final float cx = AndroidUtilities.dp(BADGE_DP) / 2f - AndroidUtilities.dp(3), cy = getMeasuredHeight() / 2f;
+            badgePaint.setColor(ColorUtils.setAlphaComponent(Color.WHITE, signalBarCount >= CLEAR_SOUND_BARS ? 0xFF : 0x66));
+            canvas.drawText("HD", cx, cy - AndroidUtilities.dpf2(0.6f), badgePaint);
+            badgePaint.setColor(Color.WHITE);
+            canvas.drawText("VoIP", cx, cy + AndroidUtilities.dpf2(7.6f), badgePaint);
         }
         canvas.restore();
 
         if (timerLayout != null) {
-            canvas.translate(AndroidUtilities.dp(21), 0);
+            canvas.translate(AndroidUtilities.dp(BADGE_DP), 0);
             timerLayout.draw(canvas);
         }
         canvas.restore();

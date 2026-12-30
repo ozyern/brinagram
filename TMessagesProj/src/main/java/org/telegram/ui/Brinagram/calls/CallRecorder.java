@@ -4,8 +4,6 @@ import androidx.annotation.Nullable;
 
 import org.telegram.messenger.BrinaConfig;
 import org.telegram.messenger.ContactsController;
-import org.telegram.messenger.HapticEngine;
-import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.voip.VoIPService;
@@ -20,8 +18,12 @@ public final class CallRecorder {
 
     private CallRecorder() {}
 
+    public static boolean isPossible(@Nullable VoIPService service) {
+        return CallPreview.state() != null || service != null && service.privateCall != null && service.groupCall == null && service.getUser() != null;
+    }
+
     public static boolean isAvailable(@Nullable VoIPService service) {
-        return CallPreview.state() != null || BrinaConfig.callRecording && service != null && service.privateCall != null && service.groupCall == null && service.getUser() != null;
+        return CallPreview.state() != null || BrinaConfig.callRecording && isPossible(service);
     }
 
     public static boolean isRecording() {
@@ -57,7 +59,6 @@ public final class CallRecorder {
     }
 
     public static void toggle(@Nullable VoIPService service) {
-        HapticEngine.play(HapticTier.MICRO_TICK);
         if (CallPreview.state() != null) {
             setPreview(previewSince == 0);
             if (previewSince == 0) {
