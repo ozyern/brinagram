@@ -2427,7 +2427,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 if (stacked) {
                     left = Math.max(leftDefault + PILL_SPACING, Math.min(rightDefault - PILL_SPACING - width, (getWidth() - width) / 2));
                 } else {
-                    left = (rightDefault + leftDefault - width) / 2;
+                    left = chatAvatarContainer.isStartAligned() && !LocaleController.isRTL ? leftDefault : (rightDefault + leftDefault - width) / 2;
                 }
                 right = left + width;
 

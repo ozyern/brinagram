@@ -810,7 +810,7 @@ public class SecretVoicePlayer extends Dialog {
 //                    cell.makeVisibleAfterChange = false;
 //                    cell.setVisibility(View.VISIBLE);
 //                    cell.invalidate();
-//                }, ChatListItemAnimator.DEFAULT_DURATION);
+//                }, ChatListItemAnimator.duration());
             }
 
             AndroidUtilities.runOnUIThread(this.closeAction);

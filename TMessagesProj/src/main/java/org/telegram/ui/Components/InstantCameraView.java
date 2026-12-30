@@ -736,7 +736,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         selectedCamera = null;
         if (!fromPaused) {
             if (!useCamera2) {
-                isFrontface = true;
+                isFrontface = !org.telegram.ui.Brinagram.camera.CameraPrefs.is(org.telegram.ui.Brinagram.camera.CameraPrefs.NOTE_REAR);
             }
             updateFlash();
             recordedTime = 0;

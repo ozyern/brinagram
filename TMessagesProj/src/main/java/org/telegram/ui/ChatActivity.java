@@ -4240,6 +4240,7 @@ public class ChatActivity extends BaseFragment implements
                 openSearchWithText(isSupportedTags() ? "" : null);
             }
         };
+        avatarContainer.brinaStacked = !ChatObject.isMegagroup(currentChat) && (currentChat == null || ChatObject.isChannel(currentChat));
         avatarContainer.setGlassMode();
         avatarContainer.setClipChildren(false);
         actionBar.setClipChildren(false);
@@ -5231,7 +5232,7 @@ public class ChatActivity extends BaseFragment implements
                                 chatListView.invalidate();
                             });
                             animator2.setStartDelay(600);
-                            animator2.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+                            animator2.setDuration(ChatListItemAnimator.duration());
                             animator2.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
 
                             animatorSet.playSequentially(animator, animator2);
@@ -5246,7 +5247,7 @@ public class ChatActivity extends BaseFragment implements
                                 pullingDownOffset = (float) valueAnimator.getAnimatedValue();
                                 chatListView.invalidate();
                             });
-                            animator.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+                            animator.setDuration(ChatListItemAnimator.duration());
                             animator.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
                             animator.start();
                         }
@@ -8037,7 +8038,7 @@ public class ChatActivity extends BaseFragment implements
                                 changeBoundAnimator = null;
                             }
                         });
-                        changeBoundAnimator.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+                        changeBoundAnimator.setDuration(ChatListItemAnimator.duration());
                         changeBoundAnimator.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
                         if (!waitingForSendingMessageLoad) {
                             changeBoundAnimator.start();
@@ -8057,7 +8058,7 @@ public class ChatActivity extends BaseFragment implements
                             messageEditTextAnimator.cancel();
                         }
                         messageEditTextAnimator = a;
-                        a.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+                        a.setDuration(ChatListItemAnimator.duration());
                        // a.setStartDelay(chatActivityEnterViewAnimateBeforeSending ? 20 : 0);
                         a.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
                         a.start();

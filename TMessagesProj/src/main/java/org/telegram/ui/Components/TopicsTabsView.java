@@ -636,7 +636,7 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
 //        animator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
 //        animator.setDuration(320);
         animator.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
-        animator.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+        animator.setDuration(ChatListItemAnimator.duration());
         animator.start();
     }
 

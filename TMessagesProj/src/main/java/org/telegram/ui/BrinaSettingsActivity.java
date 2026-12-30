@@ -43,7 +43,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
     static final int ID_HIDE_KEYBOARD = 5;
     static final int ID_NEXT_CHANNEL = 6;
     static final int ID_GREETING_STICKER = 7;
-    static final int ID_INSTANT_CAMERA = 8;
+    static final int ID_INSTANT_CAMERA = 8, ID_CAMERA = 28;
     static final int ID_VOICE_AUTOPLAY = 9;
     static final int ID_PROXIMITY = 10;
     static final int ID_NETWORK = 11;
@@ -122,6 +122,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(getString(R.string.BrinaCleanLinksInfo)));
 
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsMedia)));
+        items.add(UItem.asButton(ID_CAMERA, getString(R.string.BrinaCameraSettingsTitle)));
         items.add(UItem.asCheck(ID_INSTANT_CAMERA, getString(R.string.BrinaDisableInstantCamera)).setChecked(BrinaConfig.disableInstantCamera));
         items.add(UItem.asCheck(ID_VOICE_AUTOPLAY, getString(R.string.BrinaDisableVoiceAutoplay)).setChecked(BrinaConfig.disableVoiceMessageAutoPlay));
         items.add(UItem.asCheck(ID_PROXIMITY, getString(R.string.BrinaDisableProximity)).setChecked(BrinaConfig.disableProximityEvents));
@@ -171,6 +172,9 @@ public class BrinaSettingsActivity extends UniversalFragment {
                 return;
             case ID_CALL_RECORDING:
                 presentFragment(new CallRecordingSettingsActivity());
+                return;
+            case ID_CAMERA:
+                presentFragment(new CameraSettingsActivity());
                 return;
             case ID_MOTION:
                 presentFragment(new MotionSettingsActivity());

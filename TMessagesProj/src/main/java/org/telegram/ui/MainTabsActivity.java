@@ -80,7 +80,6 @@ import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.Premium.LimitReachedBottomSheet;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
-import org.telegram.ui.Components.blur3.BlurredBackgroundWithFadeDrawable;
 import org.telegram.ui.Components.blur3.RenderNodeWithHash;
 import org.telegram.ui.Components.blur3.capture.IBlur3Hash;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
@@ -128,7 +127,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private FrameLayout tabsViewWrapper;
     private MainTabsLayout tabsView;
     private BlurredBackgroundDrawable tabsViewBackground;
-    private View fadeView;
 
     public MainTabsActivity() {
         super();
@@ -217,30 +215,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private static final int DOCK_GUTTER = 16;
     private static final int COMPOSE_SIZE = 74, COMPOSE_INSET = 5, COMPOSE_GAP = 10, COMPOSE_FOLD_SHIFT = 10;
-    private static final int SCROLL_EDGE_RISE = 40, SCROLL_EDGE_FADE = 88;
-    private static final int DARK_SCROLL_EDGE_RISE = 74, DARK_SCROLL_EDGE_FADE = 98;
     private FragmentFloatingButton composeButton;
-    private BlurredBackgroundWithFadeDrawable fadeDrawable;
-
-    private int scrollEdgeHeight() {
-        final int updateLayoutHeight = updateLayoutWrapper != null && updateLayoutWrapper.isUpdateLayoutVisible() ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
-        return navigationBarHeight + updateLayoutHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS + (Theme.isCurrentThemeDark() ? DARK_SCROLL_EDGE_RISE : SCROLL_EDGE_RISE));
-    }
-
-    private void updateScrollEdge() {
-        if (fadeDrawable != null) {
-            fadeDrawable.setFadeHeight(dp(Theme.isCurrentThemeDark() ? DARK_SCROLL_EDGE_FADE : SCROLL_EDGE_FADE), false);
-            final ViewGroup.LayoutParams lp = fadeView.getLayoutParams();
-            if (lp != null) {
-                final int height = scrollEdgeHeight();
-                if (lp.height != height) {
-                    lp.height = height;
-                    fadeView.requestLayout();
-                }
-            }
-        }
-    }
-
 
     class DockHostLayout extends FrameLayout implements NestedScrollingParent3 {
         DockHostLayout(Context context) {
@@ -281,7 +256,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 super.onLayout(changed, left, top, right, bottom);
                 checkUi_tabsPosition();
-                checkUi_fadeView();
             }
 
             @Override
@@ -296,7 +270,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
                 super.dispatchDraw(canvas);
                 blur3_invalidateBlur();
-                blur3_updateFadeColors();
+                blur3_updateSourceColor();
             }
         };
     }
@@ -329,7 +303,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 //
 //        viewPager.setLayoutParams(lp);
 //        viewPager.setTabletLayout(tabletLayout);
-//        checkUi_fadeView();
     }
 
     @Override
@@ -345,24 +318,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (tabsView != null) {
             tabsView.invalidate();
         }
-        checkContactsTabBadge();
         checkUnreadCount(true);
 
         showAccountChangeHint();
-    }
-
-    private void checkContactsTabBadge() {
-        if (tabsView != null && tabs[INDEX_CONTACTS] != null) {
-            final boolean hasPermission = Build.VERSION.SDK_INT >= 23 && ContactsController.hasContactsPermission();
-            if (hasPermission) {
-                MessagesController.getGlobalNotificationsSettings().edit().putBoolean("askAboutContacts2", true).apply();
-            }
-            if (Build.VERSION.SDK_INT >= 23 && UserConfig.getInstance(currentAccount).syncContacts && !hasPermission && MessagesController.getGlobalNotificationsSettings().getBoolean("askAboutContacts2", true)) {
-                tabs[INDEX_CONTACTS].setCounter("!", true);
-            } else {
-                tabs[INDEX_CONTACTS].setCounter(null, true);
-            }
-        }
     }
 
     @Override
@@ -449,16 +407,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
         tabsViewBackground.setFramed();
         tabsView.setGlass(tabsViewBackground);
-
-        BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
-        iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
-
-        fadeView = new View(context);
-        fadeDrawable = new BlurredBackgroundWithFadeDrawable(iBlur3FactoryFade.create(fadeView, null));
-        updateScrollEdge();
-        fadeView.setBackground(fadeDrawable);
-
-        contentView.addView(fadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM));
 
         tabsViewWrapper = new FrameLayout(context);
         tabsViewWrapper.setOnClickListener(v -> {});
@@ -885,7 +833,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
         }
 
-        checkUi_fadeView();
         blur3_invalidateBlur();
         contentView.invalidate();
     }
@@ -1064,14 +1011,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         ViewGroup.MarginLayoutParams lp;
         {
-            final int height = scrollEdgeHeight();
-            lp = (ViewGroup.MarginLayoutParams) fadeView.getLayoutParams();
-            if (lp.height != height) {
-                lp.height = height;
-                fadeView.setLayoutParams(lp);
-            }
-        }
-        {
             int bottomMargin = isUpdateLayoutVisible ? (navigationBarHeight + updateLayoutHeight) : 0;
             if (tabletLayout) {
                 bottomMargin = Math.max(bottomMargin, navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
@@ -1091,7 +1030,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             insets.inset(0, 0, 0, navigationBarHeight) : insets;
 
         checkUi_tabsPosition();
-        checkUi_fadeView();
 
         return super.onApplyWindowInsets(v, consumed);
     }
@@ -1145,9 +1083,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             if (tabs != null && tabs[INDEX_PROFILE] != null) {
                 tabs[INDEX_PROFILE].updateUserAvatar(currentAccount);
             }
-        } else if (id == NotificationCenter.contactsPermissionBadgeCheck) {
-            checkContactsTabBadge();
-        }
+            }
     }
 
     private NotificationCenter.ObserversGroup observersGroup;
@@ -1163,7 +1099,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             .add(NotificationCenter.updateInterfaces)
             .add(NotificationCenter.callTabsVisibleToggled)
             .add(NotificationCenter.mainUserInfoChanged)
-            .add(NotificationCenter.contactsPermissionBadgeCheck)
             .addGlobal(NotificationCenter.appUpdateAvailable)
             .addGlobal(NotificationCenter.appUpdateLoading)
             .addGlobal(NotificationCenter.needSetDayNightTheme);
@@ -1188,26 +1123,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
         if (id == ANIMATOR_ID_TABS_VISIBLE) {
             checkUi_tabsPosition();
-            checkUi_fadeView();
         }
-    }
-
-    private void checkUi_fadeView() {
-        if (viewPager == null || fadeView == null) {
-            return;
-        }
-
-        final float animatedPosition = viewPager.getPositionAnimated();
-        final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
-        final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
-        float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
-        if (tabletLayout) {
-            alpha = 0.0f;
-        }
-
-        fadeView.setAlpha(alpha);
-        fadeView.setTranslationY(isProfile * dp(48));
-        fadeView.setVisibility(alpha > 0 ? View.VISIBLE : View.GONE);
     }
 
     private void checkUi_tabsPosition() {
@@ -1351,23 +1267,16 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3SourceTabGlass.updateDisplayListIfNeeded();
     }
 
-    private void blur3_updateFadeColors() {
+    private void blur3_updateSourceColor() {
         iBlur3SourceColor.setColor(getEstBackgroundColor());
-        if (fadeView != null) {
-            fadeView.invalidate();
-        }
     }
 
     private void blur3_updateColors() {
-        blur3_updateFadeColors();
-        updateScrollEdge();
+        blur3_updateSourceColor();
         if (tabsViewBackground != null) {
             tabsViewBackground.updateColors();
         }
         blur3_invalidateBlur();
-        if (fadeView != null) {
-            fadeView.invalidate();
-        }
         if (tabsView != null) {
             tabsView.invalidate();
         }

@@ -3272,7 +3272,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                             changeBoundAnimator = null;
                         }
                     });
-                    changeBoundAnimator.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+                    changeBoundAnimator.setDuration(ChatListItemAnimator.duration());
                     changeBoundAnimator.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
                     changeBoundAnimator.start();
                     chatActivityEnterViewAnimateFromTop = 0;
@@ -3286,7 +3286,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                         messageEditTextAnimator.cancel();
                     }
                     messageEditTextAnimator = a;
-                    a.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+                    a.setDuration(ChatListItemAnimator.duration());
                     a.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
                     a.start();
                     shouldAnimateEditTextWithBounds = false;

@@ -995,10 +995,19 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
     }
 
     public void destroy(boolean async, final Runnable beforeDestroyRunnable) {
+        destroy(async, beforeDestroyRunnable, null);
+    }
+
+    public void destroy(boolean async, final Runnable beforeDestroyRunnable, final Runnable afterDestroyRunnable) {
+        Runnable after = afterDestroyRunnable;
         for (int i = 0; i < 2; ++i) {
             if (cameraSession[i] != null) {
-                cameraSession[i].destroy(async, beforeDestroyRunnable, null);
+                cameraSession[i].destroy(async, beforeDestroyRunnable, after);
+                after = null;
             }
+        }
+        if (after != null) {
+            after.run();
         }
         CameraController.getInstance().removeOnErrorListener(this);
     }

@@ -87,6 +87,33 @@ final class BrinaSettingsIndex {
         {CallRecordingSettingsActivity.ID_CAP, R.string.BrinaRecordCap},
     };
 
+    private static final int[][] CAMERA_GENERAL = {
+        {CameraSettingsActivity.ID_GRID, R.string.BrinaCameraGrid},
+        {CameraSettingsActivity.ID_LEVEL, R.string.BrinaCameraLevel},
+        {CameraSettingsActivity.ID_MIRROR, R.string.BrinaCameraMirror},
+        {CameraSettingsActivity.ID_KEEP_MODE, R.string.BrinaCameraKeepMode},
+        {CameraSettingsActivity.ID_SOUND, R.string.BrinaCameraSound},
+        {CameraSettingsActivity.ID_SAVE, R.string.BrinaCameraSave},
+    };
+
+    private static final int[][] CAMERA_PHOTOS = {
+        {CameraSettingsActivity.ID_PHOTO_SIZE, R.string.BrinaCameraPhotoSize},
+        {CameraSettingsActivity.ID_RATIO, R.string.BrinaCameraRatio},
+        {CameraSettingsActivity.ID_HDR, R.string.BrinaCameraHdr},
+        {CameraSettingsActivity.ID_FAST, R.string.BrinaCameraFastShutter},
+        {CameraSettingsActivity.ID_HD, R.string.BrinaCameraHd},
+        {CameraSettingsActivity.ID_WATERMARK, R.string.BrinaCameraWatermark},
+    };
+
+    private static final int[][] CAMERA_VIDEOS = {
+        {CameraSettingsActivity.ID_VIDEO_SIZE, R.string.BrinaCameraSize},
+        {CameraSettingsActivity.ID_FPS, R.string.BrinaCameraRate},
+        {CameraSettingsActivity.ID_CODEC, R.string.BrinaCameraCodec},
+        {CameraSettingsActivity.ID_STEADY, R.string.BrinaCameraSteady},
+        {CameraSettingsActivity.ID_AUDIO, R.string.BrinaCameraAudio},
+        {CameraSettingsActivity.ID_NOTE_REAR, R.string.BrinaCameraNoteRear},
+    };
+
     private final BaseFragment from;
     private final ArrayList<ProfileActivity.SearchAdapter.SearchResult> results = new ArrayList<>();
 
@@ -104,6 +131,9 @@ final class BrinaSettingsIndex {
         index.addPage(5, R.string.BrinaMotionTitle, R.drawable.brina_set_sliders, new int[][] {{MotionSettingsActivity.ID_FIRST_SPEED, R.string.BrinaMotionSpeed}, {MotionSettingsActivity.ID_FIRST_HAPTIC, R.string.BrinaHapticStrength}}, MotionSettingsActivity::new);
         index.addPage(6, R.string.BrinaRecordTitle, R.drawable.brina_set_sliders, CALL_RECORDING, CallRecordingSettingsActivity::new);
         index.addPage(7, R.string.BrinaAbout, R.drawable.brina_set_about, new int[0][], AboutActivity::new);
+        index.addPage(8, R.string.BrinaCameraSettingsTitle, R.drawable.brina_set_sliders, CAMERA_GENERAL, CameraSettingsActivity::new);
+        index.addRows(9, R.string.BrinaCameraSettingsTitle, R.drawable.brina_set_sliders, CAMERA_PHOTOS, () -> new CameraSettingsActivity(CameraSettingsActivity.TAB_PHOTOS));
+        index.addRows(10, R.string.BrinaCameraSettingsTitle, R.drawable.brina_set_sliders, CAMERA_VIDEOS, () -> new CameraSettingsActivity(CameraSettingsActivity.TAB_VIDEOS));
         return index.results;
     }
 
@@ -123,6 +153,12 @@ final class BrinaSettingsIndex {
         final int guid = FIRST_GUID + page * PAGE_SPAN;
         final String name = getString(title);
         results.add(new ProfileActivity.SearchAdapter.SearchResult(guid, name, icon, () -> from.presentFragment(create.run())));
+        addRows(page, title, icon, rows, create);
+    }
+
+    private void addRows(int page, int title, int icon, int[][] rows, Utilities.Callback0Return<UniversalFragment> create) {
+        final int guid = FIRST_GUID + page * PAGE_SPAN;
+        final String name = getString(title);
         for (int[] row : rows) {
             results.add(new ProfileActivity.SearchAdapter.SearchResult(guid + row[0] + 1, getString(row[1]), name, icon,
                 () -> from.presentFragment(create.run().focusOn(row[0]))));

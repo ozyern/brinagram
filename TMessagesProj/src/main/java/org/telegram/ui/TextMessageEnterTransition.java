@@ -3,6 +3,7 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -387,7 +388,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
 
 
         animator.setInterpolator(new LinearInterpolator());
-        animator.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+        animator.setDuration(MotionTokens.MORPH.duration());
 
         container.addTransition(this);
         notificationsLocker.lock();
@@ -468,7 +469,8 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             lastMessageY = messageViewY;
         }
 
-        float progress = ChatListItemAnimator.DEFAULT_INTERPOLATOR.getInterpolation(this.progress);
+        final float rise = MotionTokens.MORPH.interpolator().getInterpolation(this.progress);
+        final float progress = Math.min(1f, rise);
         float alphaProgress = this.progress > 0.4f ? 1f : this.progress / 0.4f;
 
         float p2 = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(this.progress);
@@ -489,9 +491,9 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
         canvas.save();
         float drawableX = messageViewX + messageView.getBackgroundDrawableLeft() + (fromX - (toX - toXOffset)) * (1f - progressX);
         float drawableToTop = messageViewY + messageView.getBackgroundDrawableTop();
-        float drawableTop = (drawableFromTop - container.getY()) * (1f - progress) + (drawableToTop) * progress;
+        float drawableTop = (drawableFromTop - container.getY()) * (1f - rise) + (drawableToTop) * rise;
         float drawableH = messageView.getBackgroundDrawableBottom() - messageView.getBackgroundDrawableTop();
-        float drawableBottom = (drawableFromBottom - container.getY()) * (1f - progress) + (drawableToTop + drawableH) * progress;
+        float drawableBottom = (drawableFromBottom - container.getY()) * (1f - rise) + (drawableToTop + drawableH) * rise;
         int drawableRight = (int) (messageViewX + messageView.getBackgroundDrawableRight() + dp(4) * (1f - progressX));
         MessageDrawable drawable = null;
         if (!currentMessageObject.isAnimatedEmojiStickers()) {
@@ -538,7 +540,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
                 );
             }
         }
-        canvas.translate(messageView.getLeft() + listView.getX() - container.getX(), messageViewY + (fromY - toY) * (1f - progress));
+        canvas.translate(messageView.getLeft() + listView.getX() - container.getX(), messageViewY + (fromY - toY) * (1f - rise));
         messageView.drawTime(canvas, alphaProgress, false);
         messageView.drawNamesLayout(canvas, alphaProgress);
         messageView.drawCommentButton(canvas, alphaProgress);
@@ -640,7 +642,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             );
             AndroidUtilities.rectTmp.offset(0,  + dp(12) * progress);
             messageReplySelectorRect.set(messageView.replySelectorRect);
-            messageReplySelectorRect.offset(messageViewX, messageViewY + (fromY - toY) * (1f - progress));
+            messageReplySelectorRect.offset(messageViewX, messageViewY + (fromY - toY) * (1f - rise));
             lerp(
                 AndroidUtilities.rectTmp,
                 messageReplySelectorRect,
@@ -770,7 +772,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
         }
 
         canvas.save();
-        canvas.translate(fromX * (1f - progressX) + (toX - toXOffset) * progressX, fromY * (1f - progress) + (toY + textLayoutBlock.textYOffset(messageView.getMessageObject().textLayoutBlocks, messageView.transitionParams)) * progress);
+        canvas.translate(fromX * (1f - progressX) + (toX - toXOffset) * progressX, fromY * (1f - rise) + (toY + textLayoutBlock.textYOffset(messageView.getMessageObject().textLayoutBlocks, messageView.transitionParams)) * rise);
         canvas.scale(scale, scale * scale2, 0, 0);
 
         if (drawBitmaps) {
@@ -801,7 +803,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
 
         if (rtlLayout != null) {
             canvas.save();
-            canvas.translate(fromX * (1f - progressX) + (toX - toXOffsetRtl) * progressX, fromY * (1f - progress) + (toY + textLayoutBlock.textYOffset(messageView.getMessageObject().textLayoutBlocks, messageView.transitionParams)) * progress);
+            canvas.translate(fromX * (1f - progressX) + (toX - toXOffsetRtl) * progressX, fromY * (1f - rise) + (toY + textLayoutBlock.textYOffset(messageView.getMessageObject().textLayoutBlocks, messageView.transitionParams)) * rise);
             canvas.scale(scale, scale * scale2, 0, 0);
             if (drawBitmaps) {
                 if (crossfade) {
@@ -829,7 +831,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
 
         if (crossfade) {
             canvas.save();
-            canvas.translate(messageView.getLeft() + listView.getX() - container.getX() + (fromX - toX) * (1f - progressX), messageViewY + (fromY - toY) * (1f - progress));
+            canvas.translate(messageView.getLeft() + listView.getX() - container.getX() + (fromX - toX) * (1f - progressX), messageViewY + (fromY - toY) * (1f - rise));
             canvas.scale(scale, scale * scale2, messageView.getTextX(), messageView.getTextY());
             canvas.translate(0, -crossfadeTextOffset);
 

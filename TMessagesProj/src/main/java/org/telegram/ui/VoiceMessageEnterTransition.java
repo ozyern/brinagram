@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -72,7 +73,7 @@ public class VoiceMessageEnterTransition implements MessageEnterTransitionContai
         });
 
         animator.setInterpolator(new LinearInterpolator());
-        animator.setDuration(220);
+        animator.setDuration(MotionTokens.MORPH.duration());
         animator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -119,7 +120,7 @@ public class VoiceMessageEnterTransition implements MessageEnterTransitionContai
         lastToCx = toCx;
         lastToCy = toCy;
 
-        float progress = CubicBezierInterpolator.DEFAULT.getInterpolation(moveProgress);
+        float progress = MotionTokens.MICRO.interpolator().getInterpolation(moveProgress);
         float xProgress = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(moveProgress);
 
         float cx = fromCx * (1f - xProgress) + toCx * xProgress;

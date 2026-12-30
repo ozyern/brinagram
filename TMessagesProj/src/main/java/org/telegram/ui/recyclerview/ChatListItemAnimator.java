@@ -1,5 +1,6 @@
 package org.telegram.ui.recyclerview;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -43,8 +44,12 @@ import java.util.List;
 
 public class ChatListItemAnimator extends DefaultItemAnimator {
 
-    public static final long DEFAULT_DURATION = 250;
-    public static final Interpolator DEFAULT_INTERPOLATOR = new CubicBezierInterpolator(0.19919472913616398, 0.010644531250000006, 0.27920937042459737, 0.91025390625);
+    public static final Interpolator DEFAULT_INTERPOLATOR = MotionTokens.MICRO.interpolator();
+    private static final float ENTER_SCALE = 0.9f;
+
+    public static long duration() {
+        return MotionTokens.MICRO.duration();
+    }
 
     @Nullable
     private final ChatActivity activity;
@@ -349,6 +354,8 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         if (!(chatMessageCell != null && chatMessageCell.getTransitionParams().ignoreAlpha)) {
             holder.itemView.setAlpha(1);
         }
+        final boolean arriving = chatMessageCell != null && chatMessageCell.getMessageObject() != null && !chatMessageCell.getTransitionParams().ignoreAlpha
+            && chatMessageCell.getCurrentMessagesGroup() == null && (activity == null || !activity.animatingMessageObjects.contains(chatMessageCell.getMessageObject()));
         if (activity != null && chatMessageCell != null && activity.animatingMessageObjects.contains(chatMessageCell.getMessageObject())) {
             activity.animatingMessageObjects.remove(chatMessageCell.getMessageObject());
             if (activity.getChatActivityEnterView().canShowMessageTransition()) {
@@ -366,6 +373,15 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
                 activity.getChatActivityEnterView().startMessageTransition();
             }
         }
+        if (arriving) {
+            final int left = chatMessageCell.getBackgroundDrawableLeft(), right = chatMessageCell.getBackgroundDrawableRight();
+            view.setPivotX(chatMessageCell.getMessageObject().isOutOwner() ? right : left);
+            view.setPivotY(view.getMeasuredHeight());
+            view.setScaleX(ENTER_SCALE);
+            view.setScaleY(ENTER_SCALE);
+            view.setAlpha(0f);
+            animation.scaleX(1f).scaleY(1f).alpha(1f);
+        }
         animation.translationY(0).setDuration(getMoveDuration())
                 .setInterpolator(translationInterpolator)
                 .setListener(new AnimatorListenerAdapter() {
@@ -377,6 +393,11 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
                     @Override
                     public void onAnimationCancel(Animator animator) {
                         view.setTranslationY(0);
+                        if (arriving) {
+                            view.setScaleX(1f);
+                            view.setScaleY(1f);
+                            view.setAlpha(1f);
+                        }
                         if (view instanceof ChatMessageCell) {
                             ((ChatMessageCell) view).getTransitionParams().messageEntering = false;
                         }
@@ -1412,9 +1433,9 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
             }
             float pivotX = cell.getBackgroundDrawableLeft() + (cell.getBackgroundDrawableRight() - cell.getBackgroundDrawableLeft()) / 2f;
             cell.setPivotX(pivotX);
-            view.animate().translationY(0).setDuration(getAddDuration()).start();
+            view.animate().translationY(0).setDuration(duration()).setInterpolator(DEFAULT_INTERPOLATOR).start();
         } else {
-            view.animate().translationX(0).translationY(0).setDuration(getAddDuration()).start();
+            view.animate().translationX(0).translationY(0).setDuration(duration()).setInterpolator(DEFAULT_INTERPOLATOR).start();
         }
 
         boolean useScale = true;
@@ -1509,7 +1530,8 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
             animatorSet.setInterpolator(new OvershootInterpolator());
         } else {
             animatorSet.setStartDelay(currentDelay);
-            animatorSet.setDuration(DEFAULT_DURATION);
+            animatorSet.setDuration(duration());
+            animatorSet.setInterpolator(DEFAULT_INTERPOLATOR);
         }
 
         animatorSet.addListener(new AnimatorListenerAdapter() {
@@ -1628,12 +1650,12 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
 
     @Override
     public long getMoveDuration() {
-        return DEFAULT_DURATION;
+        return duration();
     }
 
     @Override
     public long getChangeDuration() {
-        return DEFAULT_DURATION;
+        return duration();
     }
 
     public void runOnAnimationEnd(Runnable runnable) {

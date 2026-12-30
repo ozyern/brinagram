@@ -1239,9 +1239,9 @@ public class MessagePreviewView extends FrameLayout {
             if (chatListView.computeVerticalScrollRange() > chatListView.computeVerticalScrollExtent()) {
                 postDelayed(() -> {
                     if (messagePreviewParams.webpageTop) {
-                        chatListView.smoothScrollBy(0, - chatListView.computeVerticalScrollOffset(), (int) (ChatListItemAnimator.DEFAULT_DURATION), ChatListItemAnimator.DEFAULT_INTERPOLATOR);
+                        chatListView.smoothScrollBy(0, - chatListView.computeVerticalScrollOffset(), (int) (ChatListItemAnimator.duration()), ChatListItemAnimator.DEFAULT_INTERPOLATOR);
                     } else {
-                        chatListView.smoothScrollBy(0, chatListView.computeVerticalScrollRange() - (chatListView.computeVerticalScrollOffset() + chatListView.computeVerticalScrollExtent()), (int) (ChatListItemAnimator.DEFAULT_DURATION), ChatListItemAnimator.DEFAULT_INTERPOLATOR);
+                        chatListView.smoothScrollBy(0, chatListView.computeVerticalScrollRange() - (chatListView.computeVerticalScrollOffset() + chatListView.computeVerticalScrollExtent()), (int) (ChatListItemAnimator.duration()), ChatListItemAnimator.DEFAULT_INTERPOLATOR);
                     }
                 }, 0);
             }
@@ -1526,7 +1526,7 @@ public class MessagePreviewView extends FrameLayout {
                     currentYOffset = lastYOffset * (1f - p) + yOffset * p;
                     setOffset(currentYOffset, currentTopOffset);
                 });
-                offsetsAnimator.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+                offsetsAnimator.setDuration(ChatListItemAnimator.duration());
                 offsetsAnimator.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
                 offsetsAnimator.addListener(new AnimatorListenerAdapter() {
                     @Override
@@ -1976,7 +1976,7 @@ public class MessagePreviewView extends FrameLayout {
         setAlpha(0);
         setScaleX(0.95f);
         setScaleY(0.95f);
-        animate().alpha(1f).scaleX(1f).setDuration(ChatListItemAnimator.DEFAULT_DURATION).setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR).scaleY(1f);
+        animate().alpha(1f).scaleX(1f).setDuration(ChatListItemAnimator.duration()).setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR).scaleY(1f);
 
         updateColors();
     }
@@ -1988,7 +1988,7 @@ public class MessagePreviewView extends FrameLayout {
     public void dismiss(boolean canShowKeyboard) {
         if (showing) {
             showing = false;
-            animate().alpha(0).scaleX(0.95f).scaleY(0.95f).setDuration(ChatListItemAnimator.DEFAULT_DURATION).setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR).setListener(new AnimatorListenerAdapter() {
+            animate().alpha(0).scaleX(0.95f).scaleY(0.95f).setDuration(ChatListItemAnimator.duration()).setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR).setListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     if (getParent() != null) {

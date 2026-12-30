@@ -1,5 +1,6 @@
 package org.telegram.ui.ActionBar;
 
+import org.telegram.ui.Components.CubicBezierInterpolator;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -39,7 +40,7 @@ public class AdjustPanLayoutHelper {
     public static boolean USE_ANDROID11_INSET_ANIMATOR = false;
     private boolean useInsetsAnimator;
 
-    public final static Interpolator keyboardInterpolator = ChatListItemAnimator.DEFAULT_INTERPOLATOR;
+    public final static Interpolator keyboardInterpolator = new CubicBezierInterpolator(0.19919472913616398, 0.010644531250000006, 0.27920937042459737, 0.91025390625);
     public final static long keyboardDuration = 250;
 
     private final View parent;

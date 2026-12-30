@@ -1,9 +1,8 @@
-package org.telegram.ui.Components.glass;
+package org.telegram.ui.Brinagram.camera;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import org.telegram.messenger.HapticTier;
-import org.telegram.messenger.HapticEngine;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -19,14 +18,13 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
+import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 
 @SuppressLint("ViewConstructor")
-public class CameraModeSwitcher extends View {
+public class CameraModeStripView extends View {
 
     public static final int MODE_VIDEO = 0;
     public static final int MODE_PHOTO = 1;
-
-    private static final int ACCENT = 0xFFF08A3C;
 
     private final String[] labels;
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -41,7 +39,7 @@ public class CameraModeSwitcher extends View {
     private float downX, grip;
     private boolean carrying;
 
-    public CameraModeSwitcher(Context context, Utilities.Callback<Integer> onModeChanged) {
+    public CameraModeStripView(Context context, Utilities.Callback<Integer> onModeChanged) {
         super(context);
         this.onModeChanged = onModeChanged;
         labels = new String[] {
@@ -110,7 +108,7 @@ public class CameraModeSwitcher extends View {
                     thumb.physics.drag(x, lerp(widths[0], widths[1], t) + dp(28));
                     if (Math.round(t) != nearest) {
                         nearest = Math.round(t);
-                        HapticEngine.play(HapticTier.MICRO_TICK);
+                        CameraStyle.feel(HapticTier.MICRO_TICK);
                     }
                     invalidate();
                 }
@@ -123,7 +121,11 @@ public class CameraModeSwitcher extends View {
                     setMode(e.getActionMasked() == MotionEvent.ACTION_UP ? nearest : mode, true);
                 } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                     final float x = e.getX() - getWidth() / 2f + thumb.physics.x();
-                    setMode(Math.abs(x - centers[MODE_VIDEO]) < Math.abs(x - centers[MODE_PHOTO]) ? MODE_VIDEO : MODE_PHOTO, true);
+                    final int next = Math.abs(x - centers[MODE_VIDEO]) < Math.abs(x - centers[MODE_PHOTO]) ? MODE_VIDEO : MODE_PHOTO;
+                    if (next != mode) {
+                        CameraStyle.feel(HapticTier.TOGGLE_FLIP);
+                    }
+                    setMode(next, true);
                 }
                 invalidate();
                 return true;
@@ -155,7 +157,7 @@ public class CameraModeSwitcher extends View {
         final float position = (thumb.physics.x() - centers[MODE_VIDEO]) / Math.max(1f, centers[MODE_PHOTO] - centers[MODE_VIDEO]);
         for (int i = 0; i < 2; i++) {
             final float active = 1f - Math.min(1f, Math.abs(position - i));
-            textPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(0xFFFFFFFF, ACCENT, active));
+            textPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(CameraStyle.QUIET, CameraStyle.STRONG, active));
             canvas.drawText(labels[i], centers[i] - widths[i] / 2f, baseline, textPaint);
         }
     }

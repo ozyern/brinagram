@@ -1515,7 +1515,7 @@ public class MessageSendPreview extends Dialog implements NotificationCenter.Not
 
         chatListView.setX(pos[0] + dp(7) - chatListView.getMeasuredWidth());
         if (layoutDone) {
-            chatListView.animate().translationY(pos[1] + sendButton.getHeight() - chatListView.getMeasuredHeight() - chatListView.getTop()).setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR).setDuration(ChatListItemAnimator.DEFAULT_DURATION).start();
+            chatListView.animate().translationY(pos[1] + sendButton.getHeight() - chatListView.getMeasuredHeight() - chatListView.getTop()).setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR).setDuration(ChatListItemAnimator.duration()).start();
         } else {
             chatListView.setY(pos[1] + sendButton.getHeight() - chatListView.getMeasuredHeight());
         }

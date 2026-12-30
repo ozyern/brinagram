@@ -13,6 +13,7 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.replaceArrows;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import android.graphics.Paint;
 import org.telegram.messenger.HapticTier;
 import org.telegram.messenger.HapticEngine;
@@ -872,16 +873,32 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
     }
 
+    /** The single pill of a group sits right beside the back button. */
+    public boolean isStartAligned() {
+        return glassMode && !brinaStacked && hasVisibleAvatar();
+    }
+
+    private final AnimatedFloat onlineShown = new AnimatedFloat(this, 0, MotionTokens.SQUISH.duration(), MotionTokens.SQUISH.interpolator());
+
     private void drawOnlineDot(Canvas canvas) {
-        if (!isBrinaStacked() || !isPeerOnline()) {
+        final float shown = onlineShown.set(glassMode && hasVisibleAvatar() && isSomeoneOnline());
+        if (shown <= 0.01f) {
             return;
         }
         final float reach = avatarImageView.getWidth() / 2f * 0.72f;
-        final float x = avatarCenterX() + reach, y = avatarCenterY() + reach;
+        final float x = avatarCenterX() + reach, y = avatarCenterY() + reach, scale = shown * avatarImageView.getAlpha();
         ringPaint.setColor(ringColor());
-        canvas.drawCircle(x, y, dpf2(6f), ringPaint);
-        ringPaint.setColor(Theme.getColor(Theme.key_chats_onlineCircle, resourcesProvider));
-        canvas.drawCircle(x, y, dpf2(4.2f), ringPaint);
+        canvas.drawCircle(x, y, dpf2(7f) * scale, ringPaint);
+        ringPaint.setColor(Theme.isCurrentThemeDark() ? 0xFF30D158 : 0xFF28B44B);
+        canvas.drawCircle(x, y, dpf2(5f) * scale, ringPaint);
+    }
+
+    /** In a group the count includes this account, so one alone means nobody else. */
+    private boolean isSomeoneOnline() {
+        if (parentFragment != null && parentFragment.getCurrentChat() != null) {
+            return onlineCount > 1 && !ChatObject.isChannelAndNotMegaGroup(parentFragment.getCurrentChat());
+        }
+        return isPeerOnline();
     }
 
     private boolean isPeerOnline() {
@@ -1359,6 +1376,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private boolean showingSavedMessagesHint;
 
     public void updateSubtitle(boolean animated) {
+        invalidate();
         if (parentFragment == null) {
             return;
         }
@@ -1773,6 +1791,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     }
 
     public void updateOnlineCount() {
+        invalidate();
         if (parentFragment == null) {
             return;
         }

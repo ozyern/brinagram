@@ -1364,7 +1364,7 @@ public class ReactionsLayoutInBubble {
                 Collections.sort(users, usersComparator);
                 if (avatarsDrawable == null) {
                     avatarsDrawable = new AvatarsDrawable(parentView, false);
-                    avatarsDrawable.transitionDuration = ChatListItemAnimator.DEFAULT_DURATION;
+                    avatarsDrawable.transitionDuration = ChatListItemAnimator.duration();
                     avatarsDrawable.transitionInterpolator = ChatListItemAnimator.DEFAULT_INTERPOLATOR;
                     avatarsDrawable.setSize(dp(20));
                     avatarsDrawable.width = dp(100);

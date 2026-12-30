@@ -1,5 +1,11 @@
 package org.telegram.ui.setup;
 
+import org.telegram.ui.LauncherIconController;
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory;
+import androidx.core.graphics.drawable.RoundedBitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.BitmapFactory;
+import android.content.res.Resources;
 import org.telegram.ui.Components.glass.GlassSegmentedControl;
 import android.Manifest;
 import android.animation.Animator;
@@ -442,11 +448,25 @@ public final class SetupWizardActivity extends BaseFragment implements Notificat
         }
     }
 
+    /** The cat of the phone's light or dark setting. Launchers show the middle two thirds of the artwork, and so does the code. */
+    private static Drawable qrLogo() {
+        final Resources resources = ApplicationLoader.applicationContext.getResources();
+        final Bitmap layer = BitmapFactory.decodeResource(resources, LauncherIconController.LauncherIcon.DEFAULT.seen().artwork);
+        final int side = Math.min(layer.getWidth(), layer.getHeight()) * 2 / 3;
+        final RoundedBitmapDrawable logo = RoundedBitmapDrawableFactory.create(resources, Bitmap.createBitmap(layer, (layer.getWidth() - side) / 2, (layer.getHeight() - side) / 2, side, side));
+        logo.setCornerRadius(side * 0.26f);
+        logo.setAntiAlias(true);
+        logo.setFilterBitmap(true);
+        return logo;
+    }
+
     static Bitmap encodeQr(String content) throws Exception {
         final HashMap<EncodeHintType, Object> hints = new HashMap<>();
         hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
         hints.put(EncodeHintType.MARGIN, 0);
-        return new TelegramQRCodeWriter().encode(content, 768, 768, hints, null, 1f, 0xFFFFFFFF, 0xFF000000);
+        final TelegramQRCodeWriter writer = new TelegramQRCodeWriter();
+        writer.setCenterDrawable(qrLogo());
+        return writer.encode(content, 768, 768, hints, null, 1f, 0xFFFFFFFF, 0xFF000000);
     }
 
     static BottomSheet qrSheet(Context context, ImageView image, CharSequence note) {
