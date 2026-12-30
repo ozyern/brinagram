@@ -2,6 +2,7 @@ package org.telegram.ui.Components.glass;
 
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import androidx.core.graphics.ColorUtils;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -78,6 +79,24 @@ public final class ServiceCapsule {
         canvas.clipPath(path);
         canvas.drawPath(path, light);
         canvas.restore();
+    }
+
+    public static int reactionFill(boolean dark, boolean chosen, int accent) {
+        return chosen ? ColorUtils.setAlphaComponent(accent, dark ? 0x57 : 0x2B) : dark ? 0x1FFFFFFF : 0x0F1E2A3C;
+    }
+
+    public static int reactionInk(boolean dark, boolean chosen, int accent) {
+        return chosen ? ColorUtils.blendARGB(accent | 0xFF000000, dark ? 0xFFFFFFFF : 0xFF000000, dark ? 0.6f : 0.4f) : dark ? 0xFFE9EBEF : 0xFF3B424C;
+    }
+
+    /** The rim of a reaction, with a glowing outline once the user has chosen it. */
+    public static void drawReactionRim(Canvas canvas, RectF rect, float radius, boolean dark, boolean chosen, int accent, float alpha) {
+        drawRim(canvas, rect, radius, dark, dark ? alpha * 0.7f : alpha);
+        if (chosen) {
+            edge.setStrokeWidth(dpf2(1f));
+            edge.setColor(Theme.multAlpha(ColorUtils.setAlphaComponent(accent, dark ? 0xB3 : 0x8C), alpha));
+            canvas.drawRoundRect(rect, radius, radius, edge);
+        }
     }
 
     private static void prepareLight(int height, boolean dark, float alpha, float width) {

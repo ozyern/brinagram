@@ -33458,6 +33458,9 @@ public class ChatActivity extends BaseFragment implements
             AccountFrozenAlert.show(currentAccount);
             return;
         }
+        if (fragmentView != null) {
+            Haptics.tick(fragmentView);
+        }
         if (visibleReaction != null && visibleReaction.isStar) {
             closeMenu();
             if (cell == null) {

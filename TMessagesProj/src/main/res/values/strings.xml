@@ -5890,6 +5890,12 @@
     <string name="BrinaGlassReduced">Reduce transparency</string>
     <string name="BrinaGlassContrast">Increase contrast</string>
     <string name="BrinaGlassAccessibilityInfo">Makes bars, menus and the dock nearly solid, or gives them a clear outline.</string>
+    <string name="BrinaEmojiStyle">Emoji style</string>
+    <string name="BrinaEmojiSculpted">Sculpted</string>
+    <string name="BrinaEmojiClassic">Classic</string>
+    <string name="BrinaEmojiSystem">System</string>
+    <string name="BrinaEmojiSample">New release is out</string>
+    <string name="BrinaEmojiInfo">Sculpted uses glossy, high-resolution emoji. Classic keeps the original set. System uses the emoji font of this device.</string>
     <string name="BrinaGlassMore">More controls</string>
     <string name="BrinaGlassAdvanced">Advanced Clear Chem settings</string>
     <string name="BrinaGlassAdvancedInfo">Style, color, highlights and per-component effects</string>

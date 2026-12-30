@@ -9,6 +9,7 @@ import android.text.TextPaint;
 import android.text.style.CharacterStyle;
 import android.view.View;
 
+import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.ui.Components.Reactions.HwEmojis;
 
 import java.util.ArrayList;
@@ -17,6 +18,9 @@ public class EllipsizeSpanAnimator {
 
     private final TextAlphaSpan[] ellSpans = new TextAlphaSpan[]{new TextAlphaSpan(), new TextAlphaSpan(), new TextAlphaSpan()};
     private final AnimatorSet ellAnimator;
+
+    /** A title redraws the bar it sits in, so the dots share the ticks of other looping content. */
+    private final Runnable redraw = this::redraw;
 
     boolean attachedToWindow;
     public ArrayList<View> ellipsizedViews = new ArrayList<>();
@@ -54,6 +58,15 @@ public class EllipsizeSpanAnimator {
         });
     }
 
+    private void redraw() {
+        if (HwEmojis.isHwEnabled()) {
+            return;
+        }
+        for (int i = 0; i < ellipsizedViews.size(); i++) {
+            ellipsizedViews.get(i).invalidate();
+        }
+    }
+
     public void wrap(SpannableString string, int start) {
         string.setSpan(ellSpans[0], start, start + 1, 0);
         string.setSpan(ellSpans[1], start + 1, start + 2, 0);
@@ -82,10 +95,8 @@ public class EllipsizeSpanAnimator {
         ValueAnimator a = ValueAnimator.ofInt(startVal, endVal);
         a.addUpdateListener(valueAnimator -> {
             target.setAlpha((int) valueAnimator.getAnimatedValue());
-            for (int i = 0; i < ellipsizedViews.size(); i++) {
-                if (!HwEmojis.isHwEnabled()) {
-                    ellipsizedViews.get(i).invalidate();
-                }
+            if (!ellipsizedViews.isEmpty()) {
+                Choreographer60FpsContent.getInstance().addFrameCallbackOnce(redraw, 30);
             }
         });
         a.setDuration(duration);

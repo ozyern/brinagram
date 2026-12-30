@@ -51,6 +51,13 @@ public final class BrinaConfig {
     public static boolean expandQuotes;
     public static boolean swipeToAnswer;
     public static int motionSpeed = 1;
+    public static int emojiStyle;
+
+    public static void setEmojiStyle(EmojiStylePreset style) {
+        emojiStyle = style.ordinal();
+        prefs().edit().putInt("emojiStyle", emojiStyle).apply();
+        Emoji.onStyleChanged();
+    }
 
     public static void setMotionSpeed(int preset) {
         motionSpeed = preset;
@@ -111,6 +118,7 @@ public final class BrinaConfig {
             expandQuotes = p.getBoolean("expandQuotes", false);
             swipeToAnswer = p.getBoolean("swipeToAnswer", false);
             motionSpeed = p.getInt("motionSpeed", 1);
+            emojiStyle = p.getInt("emojiStyle", 0);
             for (int i = 0; i < dockGestures.length; i++) {
                 dockGestures[i] = p.getInt("dockGesture" + i, 0);
             }

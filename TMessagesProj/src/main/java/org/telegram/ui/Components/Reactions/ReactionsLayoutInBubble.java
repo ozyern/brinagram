@@ -3,6 +3,11 @@ package org.telegram.ui.Components.Reactions;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import android.os.SystemClock;
+import org.telegram.ui.Brinagram.motion.SpringSolver;
+import org.telegram.ui.Brinagram.motion.MotionTokens;
+import org.telegram.ui.Components.glass.ServiceCapsule;
+import org.telegram.messenger.SculptedEmojiRenderer;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -72,6 +77,9 @@ public class ReactionsLayoutInBubble {
     private final static int ANIMATION_TYPE_IN = 1;
     private final static int ANIMATION_TYPE_OUT = 2;
     private final static int ANIMATION_TYPE_MOVE = 3;
+    private static final int CAPSULE_HEIGHT = 28, CAPSULE_PADDING = 2;
+    private static final float POP_STIFFNESS = 420, POP_RATIO = 0.3f, POP_SPEED = 4.4f, POP_FROM = -0.15f, POP_SECONDS = 0.7f;
+
     public float drawServiceShaderBackground;
 
     private static final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -84,6 +92,7 @@ public class ReactionsLayoutInBubble {
         textPaint.setColor(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider));
         textPaint.setTextSize(dp(12));
         textPaint.setTypeface(AndroidUtilities.bold());
+        textPaint.setFontFeatureSettings("tnum");
         cutTagPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
     }
     public boolean isSmall;
@@ -370,7 +379,7 @@ public class ReactionsLayoutInBubble {
                     int c1 = 1;
                     int c2 = button.users.size() > 1 ? button.users.size() - 1 : 0;
                     button.width += dp(2) + c1 * dp(20) + c2 * dp(20) * 0.8f + dp(1);
-                    button.avatarsDrawable.height = dp(26);
+                    button.avatarsDrawable.height = dp(CAPSULE_HEIGHT);
                 } else if (button.hasName) {
                     button.width += button.textDrawable.getAnimateToWidth() + dp(8);
                 } else if (button.counterDrawable.getCurrentWidth() > 0) {
@@ -378,7 +387,8 @@ public class ReactionsLayoutInBubble {
                 } else {
                     button.width -= dp(1);
                 }
-                button.height = dp(26);
+                button.width += dp(CAPSULE_PADDING) * 2;
+                button.height = dp(CAPSULE_HEIGHT);
             }
 
             if (currentX + button.width > availableWidth) {
@@ -426,7 +436,7 @@ public class ReactionsLayoutInBubble {
         } else {
             width = maxWidth;
         }
-        height = currentY + (reactionButtons.size() == 0 ? 0 : dp(26));
+        height = currentY + (reactionButtons.size() == 0 ? 0 : dp(reactionButtons.get(0).isTag || reactionButtons.get(0).isSmall ? 26 : CAPSULE_HEIGHT));
         drawServiceShaderBackground = 0f;
     }
 
@@ -619,6 +629,9 @@ public class ReactionsLayoutInBubble {
                     button.fromBackgroundColor = lastButton.lastDrawnBackgroundColor;
                     button.fromTagDotColor = lastButton.lastDrawnTagDotColor;
                     button.animationType = ANIMATION_TYPE_MOVE;
+                    if (button.choosen != lastButton.choosen || button.realCount > lastButton.realCount) {
+                        button.pop();
+                    }
 
                     if (button.count != lastButton.count && button.counterDrawable != null) {
                         button.counterDrawable.setCount(lastButton.count, false);
@@ -642,6 +655,7 @@ public class ReactionsLayoutInBubble {
             } else {
                 changed = true;
                 button.animationType = ANIMATION_TYPE_IN;
+                button.pop();
             }
         }
         if (!lastDrawingReactionButtonsTmp.isEmpty()) {
@@ -927,19 +941,13 @@ public class ReactionsLayoutInBubble {
 //                    }
                     particles = reuseFrom != null && reuseFrom.particles != null ? reuseFrom.particles : new StarsReactionsSheet.Particles(StarsReactionsSheet.Particles.TYPE_RADIAL, SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_HIGH ? 18 : 8);
                 } else if (visibleReaction.emojicon != null) {
-                    TLRPC.TL_availableReaction r = MediaDataController.getInstance(currentAccount).getReactionsMap().get(visibleReaction.emojicon);
-                    if (r != null) {
-                        //imageReceiver.setImage(ImageLocation.getForDocument(r.static_icon), "40_40", svgThumb, "webp", r, 1);
-                        imageReceiver.setImage(ImageLocation.getForDocument(r.center_icon), "40_40_lastreactframe", Emoji.getEmojiBigDrawable(visibleReaction.emojicon), "webp", r, 1);
-                    } else {
-                        imageReceiver.setImageBitmap(Emoji.getEmojiBigDrawable(visibleReaction.emojicon));
-                    }
+                    loadEmojiPicture();
                 } else if (visibleReaction.documentId != 0) {
                     animatedEmojiDrawable = new AnimatedEmojiDrawable(getCacheType(), currentAccount, visibleReaction.documentId);
                 }
             }
 
-            counterDrawable.setSize(dp(26), dp(100));
+            counterDrawable.setSize(dp(isTag ? 26 : CAPSULE_HEIGHT), dp(100));
             counterDrawable.textPaint = textPaint;
             if (isTag) {
                 name = MessagesController.getInstance(currentAccount).getSavedTagName(reaction);
@@ -963,6 +971,46 @@ public class ReactionsLayoutInBubble {
             }
             counterDrawable.setType(CounterView.CounterDrawable.TYPE_CHAT_REACTIONS);
             counterDrawable.gravity = Gravity.LEFT;
+        }
+
+        private int emojiGeneration;
+
+        private void loadEmojiPicture() {
+            emojiGeneration = Emoji.generation;
+            final Drawable sculpted = SculptedEmojiRenderer.reaction(visibleReaction.emojicon, parentView);
+            if (sculpted != null) {
+                imageReceiver.setImageBitmap(sculpted);
+                return;
+            }
+            TLRPC.TL_availableReaction r = MediaDataController.getInstance(currentAccount).getReactionsMap().get(visibleReaction.emojicon);
+            if (r != null) {
+                imageReceiver.setImage(ImageLocation.getForDocument(r.center_icon), "40_40_lastreactframe", Emoji.getEmojiBigDrawable(visibleReaction.emojicon), "webp", r, 1);
+            } else {
+                imageReceiver.setImageBitmap(Emoji.getEmojiBigDrawable(visibleReaction.emojicon));
+            }
+        }
+
+        private long poppedAt;
+
+        void pop() {
+            poppedAt = SystemClock.uptimeMillis();
+        }
+
+        private float popScale() {
+            if (poppedAt == 0) {
+                return 1f;
+            }
+            final float t = (SystemClock.uptimeMillis() - poppedAt) / 1000f * MotionTokens.speed();
+            if (t >= POP_SECONDS || MotionTokens.reduced()) {
+                poppedAt = 0;
+                return 1f;
+            }
+            parentView.invalidate();
+            return 1f + SpringSolver.distance(POP_FROM, POP_SPEED, POP_STIFFNESS, POP_RATIO, t);
+        }
+
+        private boolean onDarkSurface() {
+            return AndroidUtilities.computePerceivedBrightness(Theme.getColor(isOutOwner() ? Theme.key_chat_outBubble : Theme.key_chat_inBubble, resourcesProvider)) < 0.72f;
         }
 
         private final RectF bounds = new RectF(), rect2 = new RectF();
@@ -1061,6 +1109,17 @@ public class ReactionsLayoutInBubble {
                 }
             }
 
+            final boolean capsule = !isTag && !paid && !drawBgOnlyIfChosen;
+            final boolean dark = capsule && onDarkSurface();
+            final int accent = capsule ? Theme.getColor(isOutOwner() ? Theme.key_chat_outReactionButtonBackground : Theme.key_chat_inReactionButtonBackground, resourcesProvider) : 0;
+            if (capsule) {
+                backgroundColor = ServiceCapsule.reactionFill(dark, choosen, accent);
+                textColor = ServiceCapsule.reactionInk(dark, choosen, accent);
+            }
+            if (emojiGeneration != Emoji.generation && visibleReaction != null && visibleReaction.emojicon != null) {
+                loadEmojiPicture();
+            }
+
             if (drawBgOnlyIfChosen) {
                 backgroundColor = 0;
                 serviceBackgroundColor = 0;
@@ -1094,11 +1153,11 @@ public class ReactionsLayoutInBubble {
                 lastScrimProgressDirection = scrimProgressDirection;
             }
 
-            final float bounceScale = bounce.getScale(0.1f);
+            final float bounceScale = bounce.getScale(0.1f) * popScale();
             boolean restore = false;
             int w = width;
             if (scrimProgress > 0 && !isTag && scrimPreviewCounterDrawable != null && avatarsDrawable == null) {
-                w = (int) (dp(8) + dp(20) + dp(animatedEmojiDrawable != null ? 6 : 4) + scrimPreviewCounterDrawable.getCurrentWidth() + dp(8));
+                w = (int) (dp(8) + dp(20) + dp(animatedEmojiDrawable != null ? 6 : 4) + scrimPreviewCounterDrawable.getCurrentWidth() + dp(8 + CAPSULE_PADDING * 2));
                 scrimPreviewCounterDrawable.setTextColor(lastDrawnTextColor);
             } else if (progress != 1f && animationType == ANIMATION_TYPE_MOVE) {
                 w = (int) (width * progress + animateFromWidth * (1f - progress));
@@ -1137,6 +1196,13 @@ public class ReactionsLayoutInBubble {
             }
             final boolean particlesEnabled = particles != null && LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS);
             drawRoundRect(canvas, AndroidUtilities.rectTmp, rad, paint);
+            if (capsule) {
+                final boolean service = getDrawServiceShaderBackground() > 0.5f;
+                ServiceCapsule.drawReactionRim(canvas, AndroidUtilities.rectTmp, rad, service ? AndroidUtilities.computePerceivedBrightness(serviceTextColor) > 0.5f : dark, choosen, accent, alpha);
+            }
+            if (!isTag) {
+                x += dp(CAPSULE_PADDING);
+            }
             if (isTag && drawTagDot()) {
                 Paint paint;
                 if (cutTagCircle) {

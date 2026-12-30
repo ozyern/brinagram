@@ -3,6 +3,9 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.EmojiStylePreviewView;
+import org.telegram.messenger.EmojiStylePreset;
+import org.telegram.messenger.BrinaConfig;
 import org.telegram.ui.Components.Haptics;
 import android.view.ViewGroup;
 import android.content.Context;
@@ -59,6 +62,8 @@ public class GlassSettingsActivity extends UniversalFragment {
     static final int ID_CONTRAST = 25;
     static final int ID_REFRACTION = 26;
     static final int ID_GLARE = 27;
+    static final int ID_FIRST_EMOJI = 30;
+    static final int ID_EMOJI_PREVIEW = 40;
     private static final int PREVIEW_HEIGHT = 190;
     private static final int SLIDER_HEIGHT = 104;
     private static final float DETENT = 0.02f;
@@ -66,6 +71,7 @@ public class GlassSettingsActivity extends UniversalFragment {
     private final boolean advanced;
     private GlassPreviewView preview;
     private View intensityView;
+    private EmojiStylePreviewView emojiPreview;
 
     public GlassSettingsActivity() {
         this(false);
@@ -93,6 +99,7 @@ public class GlassSettingsActivity extends UniversalFragment {
 
     @Override
     public View createView(Context context) {
+        emojiPreview = new EmojiStylePreviewView(context);
         intensityView = advanced ? null : createIntensityView(context);
         final FrameLayout content = (FrameLayout) super.createView(context);
         listView.setSections();
@@ -194,6 +201,12 @@ public class GlassSettingsActivity extends UniversalFragment {
             items.add(UItem.asCheck(ID_REFRACTION, getString(R.string.BrinaGlassRefraction)).setChecked(GlassConfig.refraction));
             items.add(UItem.asCheck(ID_GLARE, getString(R.string.BrinaGlassGlare)).setChecked(GlassConfig.glare));
             items.add(UItem.asShadow(getString(GlassConfig.enabled() ? R.string.BrinaLiquidGlassInfo : R.string.BrinaGlassOff)));
+            items.add(UItem.asHeader(getString(R.string.BrinaEmojiStyle)));
+            items.add(UItem.asCustom(ID_EMOJI_PREVIEW, emojiPreview));
+            for (EmojiStylePreset style : EmojiStylePreset.values()) {
+                items.add(UItem.asRadio(ID_FIRST_EMOJI + style.ordinal(), getString(style.title)).setChecked(EmojiStylePreset.current() == style));
+            }
+            items.add(UItem.asShadow(getString(R.string.BrinaEmojiInfo)));
             items.add(UItem.asHeader(getString(R.string.BrinaGlassAccessibility)));
             items.add(UItem.asCheck(ID_REDUCED, getString(R.string.BrinaGlassReduced)).setChecked(GlassConfig.reducedTransparency));
             items.add(UItem.asCheck(ID_CONTRAST, getString(R.string.BrinaGlassContrast)).setChecked(GlassConfig.highContrast));
@@ -248,6 +261,13 @@ public class GlassSettingsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
+        final int emojiStyle = item.id - ID_FIRST_EMOJI;
+        if (emojiStyle >= 0 && emojiStyle < EmojiStylePreset.values().length) {
+            BrinaConfig.setEmojiStyle(EmojiStylePreset.values()[emojiStyle]);
+            Haptics.tick(view);
+            changed();
+            return;
+        }
         final boolean dark = Theme.isCurrentThemeDark();
         switch (item.id) {
             case ID_ADVANCED:

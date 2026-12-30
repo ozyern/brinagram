@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -61,14 +63,28 @@ public class Emoji {
         EmojiData.data[6].length,
         EmojiData.data[7].length
     };
-    private static Bitmap[][] emojiBmp = new Bitmap[8][];
-    private static boolean[][] loadingEmoji = new boolean[8][];
+
+    private static final int SMALL = 0, BIG = 1;
+    private static final int[] TIER_SIDE = {64, 128};
+    private static final int[] TIER_LIMIT = {640, 96};
+    private static final Bitmap[][][] emojiBmp = new Bitmap[2][8][];
+    private static final boolean[][][] loadingEmoji = new boolean[2][8][];
+    private static final int[][][] lastDrawn = new int[2][8][];
+    private static final int[] loadedCount = new int[2];
+    private static int drawTick;
+    private static final HashSet<View> waitingViews = new HashSet<>();
+
+    /** Changes with the emoji style, so pictures chosen earlier can be chosen again. */
+    public static int generation;
 
     public final static HashMap<String, Integer> emojiUseHistory = new HashMap<>();
     public final static ArrayList<String> recentEmoji = new ArrayList<>();
     public final static HashMap<String, String> emojiColor = new HashMap<>();
     private static boolean recentEmojiLoaded;
-    public final static Runnable invalidateUiRunnable = () -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.emojiLoaded);
+    public final static Runnable invalidateUiRunnable = () -> {
+        redrawWaiting();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.emojiLoaded);
+    };
     public static float emojiDrawingYOffset;
     public static boolean emojiDrawingUseAlpha = true;
 
@@ -86,9 +102,12 @@ public class Emoji {
     static {
         drawImgSize = AndroidUtilities.dp(20);
         bigImgSize = AndroidUtilities.dp(AndroidUtilities.isTablet() ? 40 : 34);
-        for (int a = 0; a < emojiBmp.length; a++) {
-            emojiBmp[a] = new Bitmap[emojiCounts[a]];
-            loadingEmoji[a] = new boolean[emojiCounts[a]];
+        for (int a = 0; a < emojiCounts.length; a++) {
+            for (int tier = SMALL; tier <= BIG; tier++) {
+                emojiBmp[tier][a] = new Bitmap[emojiCounts[a]];
+                loadingEmoji[tier][a] = new boolean[emojiCounts[a]];
+                lastDrawn[tier][a] = new int[emojiCounts[a]];
+            }
         }
 
         for (int j = 0; j < EmojiData.data.length; j++) {
@@ -104,34 +123,116 @@ public class Emoji {
     public static void preloadEmoji(CharSequence code) {
         final DrawableInfo info = getDrawableInfo(code);
         if (info != null) {
-            loadEmoji(info.page, info.page2);
+            loadEmoji(info.page, info.page2, SMALL);
         }
     }
 
-    private static int memoryUsage;
+    private static int tierFor(int width) {
+        return width > TIER_SIDE[SMALL] * 1.15f && EmojiStylePreset.current() != EmojiStylePreset.CLASSIC ? BIG : SMALL;
+    }
 
-    private static void loadEmoji(final byte page, final short page2) {
-        if (emojiBmp[page][page2] == null) {
-            if (loadingEmoji[page][page2]) {
-                return;
-            }
-            loadingEmoji[page][page2] = true;
-            Utilities.globalQueue.postRunnable(() -> {
-                Bitmap bitmap = null;
-                try {
-                    final EmojiPack emojiPack = EmojiPack.getInstance();
-                    bitmap = emojiPack.getEmoji(page, page2);
-                } catch (Exception e) {
-                    FileLog.e(e);
+    private static void loadEmoji(final byte page, final short page2, final int tier) {
+        if (emojiBmp[tier][page][page2] != null || loadingEmoji[tier][page][page2]) {
+            return;
+        }
+        loadingEmoji[tier][page][page2] = true;
+        final int from = generation;
+        final EmojiStylePreset style = EmojiStylePreset.current();
+        Utilities.globalQueue.postRunnable(() -> {
+            Bitmap bitmap = null;
+            try {
+                bitmap = SculptedEmojiRenderer.render(style, page, page2, EmojiData.data[page][page2], TIER_SIDE[tier]);
+                if (bitmap == null) {
+                    bitmap = EmojiPack.getInstance().getEmoji(page, page2);
                 }
-                if (bitmap != null) {
-                    emojiBmp[page][page2] = bitmap;
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+            final Bitmap loaded = bitmap;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (from != generation) {
+                    return;
+                }
+                loadingEmoji[tier][page][page2] = false;
+                if (loaded != null) {
+                    emojiBmp[tier][page][page2] = loaded;
+                    lastDrawn[tier][page][page2] = ++drawTick;
+                    if (++loadedCount[tier] > TIER_LIMIT[tier]) {
+                        keepNewest(tier, TIER_LIMIT[tier] * 3 / 4);
+                    }
                     AndroidUtilities.cancelRunOnUIThread(invalidateUiRunnable);
                     AndroidUtilities.runOnUIThread(invalidateUiRunnable);
                 }
-                loadingEmoji[page][page2] = false;
             });
+        });
+    }
+
+    /** Forgets the pictures that were drawn longest ago. Those still on screen stay alive through their recorded frame. */
+    private static void keepNewest(int tier, int keep) {
+        final int total = loadedCount[tier];
+        if (total <= keep) {
+            return;
         }
+        final int[] ticks = new int[total];
+        int n = 0;
+        for (int page = 0; page < emojiCounts.length; page++) {
+            for (int i = 0; i < emojiCounts[page] && n < total; i++) {
+                if (emojiBmp[tier][page][i] != null) {
+                    ticks[n++] = lastDrawn[tier][page][i];
+                }
+            }
+        }
+        Arrays.sort(ticks, 0, n);
+        final int limit = keep == 0 ? Integer.MAX_VALUE : ticks[n - keep];
+        for (int page = 0; page < emojiCounts.length; page++) {
+            for (int i = 0; i < emojiCounts[page]; i++) {
+                if (emojiBmp[tier][page][i] != null && lastDrawn[tier][page][i] < limit) {
+                    emojiBmp[tier][page][i] = null;
+                    loadedCount[tier]--;
+                }
+            }
+        }
+    }
+
+    public static void trimMemory() {
+        keepNewest(SMALL, 64);
+        keepNewest(BIG, 24);
+    }
+
+    public static void onStyleChanged() {
+        generation++;
+        keepNewest(SMALL, 0);
+        keepNewest(BIG, 0);
+        for (int tier = SMALL; tier <= BIG; tier++) {
+            for (int page = 0; page < emojiCounts.length; page++) {
+                Arrays.fill(loadingEmoji[tier][page], false);
+            }
+        }
+        invalidateUiRunnable.run();
+    }
+
+    /** Null until the picture is ready, then {@code owner} is drawn again. */
+    static Bitmap bitmapFor(String code, int width, View owner) {
+        final DrawableInfo info = getDrawableInfo(code);
+        if (info == null) {
+            return null;
+        }
+        final int tier = tierFor(width);
+        final Bitmap bitmap = emojiBmp[tier][info.page][info.page2];
+        if (bitmap == null) {
+            waitingViews.add(owner);
+            loadEmoji(info.page, info.page2, tier);
+        } else {
+            lastDrawn[tier][info.page][info.page2] = ++drawTick;
+        }
+        return bitmap;
+    }
+
+    private static void redrawWaiting() {
+        for (View view : waitingViews) {
+            view.invalidate();
+        }
+        waitingViews.clear();
     }
 
     public static Bitmap loadBitmap(String path) {
@@ -317,8 +418,15 @@ public class Emoji {
 
         @Override
         public void draw(Canvas canvas) {
-            if (!isLoaded()) {
-                loadEmoji(info.page, info.page2);
+            final int tier = tierFor(fullSize ? bigImgSize : getBounds().width());
+            Bitmap bitmap = emojiBmp[tier][info.page][info.page2];
+            if (bitmap == null) {
+                loadEmoji(info.page, info.page2, tier);
+                bitmap = emojiBmp[SMALL + BIG - tier][info.page][info.page2];
+            } else {
+                lastDrawn[tier][info.page][info.page2] = ++drawTick;
+            }
+            if (bitmap == null) {
                 placeholderPaint.setColor(placeholderColor);
                 Rect bounds = getBounds();
                 canvas.drawCircle(bounds.centerX(), bounds.centerY(), bounds.width() * .4f, placeholderPaint);
@@ -337,7 +445,7 @@ public class Emoji {
                     canvas.save();
                     canvas.scale(-1, 1, b.centerX(), b.centerY());
                 }
-                canvas.drawBitmap(emojiBmp[info.page][info.page2], null, b, paint);
+                canvas.drawBitmap(bitmap, null, b, paint);
                 if (invert) {
                     canvas.restore();
                 }
@@ -361,13 +469,13 @@ public class Emoji {
 
         @Override
         public boolean isLoaded() {
-            return emojiBmp[info.page][info.page2] != null;
+            return emojiBmp[SMALL][info.page][info.page2] != null || emojiBmp[BIG][info.page][info.page2] != null;
         }
 
         @Override
         public void preload() {
             if (!isLoaded()) {
-                loadEmoji(info.page, info.page2);
+                loadEmoji(info.page, info.page2, SMALL);
             }
         }
     }

@@ -2,6 +2,10 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.ui.Brinagram.motion.MotionTokens;
+import org.telegram.ui.Components.glass.ServiceCapsule;
+import org.telegram.messenger.EmojiStylePreset;
+import org.telegram.messenger.SculptedEmojiRenderer;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.LayoutTransition;
@@ -646,6 +650,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
     protected void dispatchDraw(Canvas canvas) {
         long dt = Math.min(16, System.currentTimeMillis() - lastUpdate);
         lastUpdate = System.currentTimeMillis();
+        hoverStep = 1f - (float) Math.exp(-dt / 45f);
 
         if (isFlippedVertically && flipVerticalProgress != 1f) {
             flipVerticalProgress = Math.min(1f, flipVerticalProgress + dt / 220f);
@@ -872,7 +877,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         }
 
         boolean showCustomEmojiReaction = showCustomEmojiReaction();
-        if (!showCustomEmojiReaction) {
+        if (!showCustomEmojiReaction && hovered == null) {
             canvas.clipPath(mPath);
         }
         canvas.translate((LocaleController.isRTL || mirrorX ? -1 : 1) * getWidth() * (1f - transitionProgress), 0);
@@ -1066,8 +1071,16 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                 view.setTranslationX(translationX - pullingOffsetX);
             }
             view.setPivotY(view.enterImageView.getY() + view.enterImageView.getMeasuredHeight());
-            view.setScaleX(otherViewsScale);
-            view.setScaleY(otherViewsScale);
+            view.hover += ((view == hovered ? 1f : 0f) - view.hover) * hoverStep;
+            if (view.hover > 0.002f) {
+                view.setPivotX(view.getMeasuredWidth() / 2f);
+            } else {
+                view.hover = 0f;
+            }
+            final float scale = otherViewsScale * (1f + HOVER_SCALE * view.hover);
+            view.setTranslationY(-dp(HOVER_LIFT_DP) * view.hover);
+            view.setScaleX(scale);
+            view.setScaleY(scale);
 //            view.enterImageView.setScaleX(view.sideScale);
 //            view.enterImageView.setScaleY(view.sideScale);
             view.pressedBackupImageView.setVisibility(View.INVISIBLE);
@@ -2036,7 +2049,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             resetAnimation();
             currentReaction = react;
             hasEnterAnimation = currentReaction.isStar || (currentReaction.emojicon != null && (showCustomEmojiReaction() || allReactionsIsDefault)) && LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS);
-            if (type == TYPE_STICKER_SET_EMOJI || currentReaction.isEffect) {
+            if (type == TYPE_STICKER_SET_EMOJI || currentReaction.isEffect || currentReaction.emojicon != null && EmojiStylePreset.current() != EmojiStylePreset.CLASSIC) {
                 hasEnterAnimation = false;
             }
             if (currentReaction.isStar || currentReaction.emojicon != null) {
@@ -2106,10 +2119,13 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
 //                    loopImageView.getImageReceiver().setImage(ImageLocation.getForDocument(document), ReactionsUtils.SELECT_ANIMATION_FILTER, null, null, hasEnterAnimation ? null : svgThumb, 0, "tgs", currentReaction, 0);
 //                }
             } else if (currentReaction.emojicon != null) {
+                final Drawable sculpted = SculptedEmojiRenderer.reaction(currentReaction.emojicon, loopImageView);
                 TLRPC.TL_availableReaction defaultReaction = MediaDataController.getInstance(currentAccount).getReactionsMap().get(currentReaction.emojicon);
                 if (defaultReaction != null) {
                     SvgHelper.SvgDrawable svgThumb = DocumentObject.getSvgThumb(defaultReaction.activate_animation, Theme.key_windowBackgroundWhiteGrayIcon, 0.2f);
-                    if (!LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS) || type == TYPE_STICKER_SET_EMOJI) {
+                    if (sculpted != null) {
+                        loopImageView.getImageReceiver().setImageBitmap(sculpted);
+                    } else if (!LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS) || type == TYPE_STICKER_SET_EMOJI) {
                         if (SharedConfig.getDevicePerformanceClass() <= SharedConfig.PERFORMANCE_CLASS_LOW || type == TYPE_STICKER_SET_EMOJI) {
                             loopImageView.getImageReceiver().setImage(ImageLocation.getForDocument(defaultReaction.select_animation), "60_60_firstframe", null, null, hasEnterAnimation ? null : svgThumb, 0, "tgs", currentReaction, 0);
                         } else {
@@ -2192,8 +2208,8 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                         loopImageView.setScaleY(enterScale * (selected ? 0.76f : 1f));
                         loopImageView.setScaleX(enterScale * (selected ? 0.76f : 1f));
                     });
-                    enterAnimator.setDuration(150);
-                    enterAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+                    enterAnimator.setDuration(MotionTokens.scaled(340));
+                    enterAnimator.setInterpolator(FAN_IN);
                     enterAnimator.setStartDelay((long) (delay * durationScale));
                     enterAnimator.start();
                     isEnter = true;
@@ -2243,6 +2259,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             }
         };
 
+        private float hover;
         float pressedX, pressedY;
         boolean pressed;
         boolean touchable = true;
@@ -2413,6 +2430,75 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         }
     }
 
+    private static final OvershootInterpolator FAN_IN = new OvershootInterpolator(1.7f);
+    private static final long SLIDE_HOLD_MS = 110;
+    private static final float HOVER_SCALE = 0.42f;
+    private static final int HOVER_LIFT_DP = 7, HOVER_REACH_DP = 48;
+
+    private ReactionHolderView hovered;
+    private float hoverStep, slideFromX, slideFromY;
+    private long slideFromTime;
+    private boolean sliding;
+
+    /** A quick swipe scrolls the row. A finger that rests first and then moves picks the reaction under it. */
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            sliding = false;
+            slideFromX = event.getX();
+            slideFromY = event.getY();
+            slideFromTime = event.getEventTime();
+        } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE && !sliding && type == TYPE_DEFAULT && pressedReaction == null && reactionsWindow == null
+            && event.getEventTime() - slideFromTime > SLIDE_HOLD_MS
+            && Math.hypot(event.getX() - slideFromX, event.getY() - slideFromY) > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+            sliding = true;
+            getParent().requestDisallowInterceptTouchEvent(true);
+            hover(event);
+        }
+        return sliding || super.onInterceptTouchEvent(event);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (!sliding) {
+            return super.onTouchEvent(event);
+        }
+        final int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_MOVE) {
+            hover(event);
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            final ReactionHolderView chosen = hovered;
+            hovered = null;
+            sliding = false;
+            if (action == MotionEvent.ACTION_UP && chosen != null && !chosen.isLocked && delegate != null && System.currentTimeMillis() - lastReactionSentTime > 300) {
+                lastReactionSentTime = System.currentTimeMillis();
+                delegate.onReactionClicked(chosen, chosen.currentReaction, false, false);
+            }
+        }
+        return true;
+    }
+
+    private void hover(MotionEvent event) {
+        ReactionHolderView under = null;
+        if (event.getY() > -dp(HOVER_REACH_DP) && event.getY() < getHeight() + dp(HOVER_REACH_DP)) {
+            final float x = event.getX() - recyclerListView.getX();
+            for (int i = 0; i < recyclerListView.getChildCount(); i++) {
+                final View child = recyclerListView.getChildAt(i);
+                if (child instanceof ReactionHolderView && x >= child.getLeft() && x < child.getRight()) {
+                    under = (ReactionHolderView) child;
+                    break;
+                }
+            }
+        }
+        if (under != hovered) {
+            hovered = under;
+            if (under != null) {
+                Haptics.tick(this);
+            }
+            invalidate();
+        }
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
         if (getAlpha() < 0.5f) {
@@ -2502,7 +2588,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             if (type == TYPE_STORY || type == TYPE_STORY_LIKES || type == TYPE_STICKER_SET_EMOJI) {
                 color = ColorUtils.setAlphaComponent(Color.WHITE, 30);
             } else {
-                color = ColorUtils.blendARGB(Theme.getColor(Theme.key_actionBarDefaultSubmenuItemIcon, resourcesProvider), Theme.getColor(Theme.key_dialogBackground, resourcesProvider), 0.7f);
+                color = ServiceCapsule.reactionFill(Theme.isCurrentThemeDark(), false, 0);
             }
             backgroundPaint.setColor(color);
 
@@ -2517,6 +2603,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             canvas.save();
             canvas.scale(child.getScaleX(), child.getScaleY(), cx, cy);
             canvas.drawRoundRect(AndroidUtilities.rectTmp, sizeHalf, sizeHalf, backgroundPaint);
+            ServiceCapsule.drawRim(canvas, AndroidUtilities.rectTmp, sizeHalf, type == TYPE_STORY || type == TYPE_STORY_LIKES || Theme.isCurrentThemeDark(), 1f);
             canvas.restore();
 
             canvas.save();
@@ -2579,7 +2666,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                     if (type == TYPE_STORY || type == TYPE_STORY_LIKES || type == TYPE_STICKER_SET_EMOJI) {
                         customEmojiReactionsIconView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
                     } else {
-                        customEmojiReactionsIconView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_dialogBackground), PorterDuff.Mode.MULTIPLY));
+                        customEmojiReactionsIconView.setColorFilter(new PorterDuffColorFilter(ServiceCapsule.ink(Theme.isCurrentThemeDark()), PorterDuff.Mode.MULTIPLY));
                     }
                     customEmojiReactionsIconView.setBackground(Theme.createSimpleSelectorCircleDrawable(dp(28), Color.TRANSPARENT, ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_listSelector), 40)));
                     customEmojiReactionsIconView.setPadding(dp(2), dp(2), dp(2), dp(2));

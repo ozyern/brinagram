@@ -40,7 +40,9 @@ public final class MemoryTrimmer implements ComponentCallbacks2, ForegroundDetec
 
     @Override
     public void onTrimMemory(int level) {
-        if (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) {
+        if (level == TRIM_MEMORY_UI_HIDDEN) {
+            dropCaches();
+        } else if (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) {
             trim();
         }
     }
@@ -53,9 +55,17 @@ public final class MemoryTrimmer implements ComponentCallbacks2, ForegroundDetec
     @Override
     public void onConfigurationChanged(Configuration configuration) {}
 
-    /** Images that are still on a screen stay loaded, so coming back shows no gaps. */
-    private void trim() {
+    /**
+     * Images that are still on a screen stay loaded, so coming back shows no gaps. The system frees textures right after
+     * the hidden callback, so anything dropped later would keep its graphics memory until the next frame.
+     */
+    private static void dropCaches() {
         ImageLoader.getInstance().clearMemory();
+        Emoji.trimMemory();
+    }
+
+    private void trim() {
+        dropCaches();
         Utilities.globalQueue.cancelRunnable(RETURN_PAGES);
         Utilities.globalQueue.postRunnable(() -> {
             Runtime.getRuntime().gc();

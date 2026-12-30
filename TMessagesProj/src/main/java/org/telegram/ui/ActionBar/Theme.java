@@ -8212,10 +8212,10 @@ public class Theme {
             chat_msgStickerHalfCheckDrawable = resources.getDrawable(R.drawable.msg_halfcheck_s).mutate();
             chat_msgClockDrawable = new MsgClockDrawable();
             chat_msgUnlockDrawable = resources.getDrawable(R.drawable.ic_lock_header).mutate();
-            chat_msgInViewsDrawable = resources.getDrawable(R.drawable.msg_views).mutate();
-            chat_msgInViewsSelectedDrawable = resources.getDrawable(R.drawable.msg_views).mutate();
-            chat_msgOutViewsDrawable = resources.getDrawable(R.drawable.msg_views).mutate();
-            chat_msgOutViewsSelectedDrawable = resources.getDrawable(R.drawable.msg_views).mutate();
+            chat_msgInViewsDrawable = resources.getDrawable(R.drawable.brina_views).mutate();
+            chat_msgInViewsSelectedDrawable = resources.getDrawable(R.drawable.brina_views).mutate();
+            chat_msgOutViewsDrawable = resources.getDrawable(R.drawable.brina_views).mutate();
+            chat_msgOutViewsSelectedDrawable = resources.getDrawable(R.drawable.brina_views).mutate();
             chat_msgInRepliesDrawable = resources.getDrawable(R.drawable.msg_reply_small).mutate();
             chat_msgInRepliesSelectedDrawable = resources.getDrawable(R.drawable.msg_reply_small).mutate();
             chat_msgOutRepliesDrawable = resources.getDrawable(R.drawable.msg_reply_small).mutate();
@@ -8226,9 +8226,9 @@ public class Theme {
             chat_msgOutPinnedSelectedDrawable = resources.getDrawable(R.drawable.msg_pin_mini).mutate();
             chat_msgMediaPinnedDrawable = resources.getDrawable(R.drawable.msg_pin_mini).mutate();
             chat_msgStickerPinnedDrawable = resources.getDrawable(R.drawable.msg_pin_mini).mutate();
-            chat_msgMediaViewsDrawable = resources.getDrawable(R.drawable.msg_views).mutate();
+            chat_msgMediaViewsDrawable = resources.getDrawable(R.drawable.brina_views).mutate();
             chat_msgMediaRepliesDrawable = resources.getDrawable(R.drawable.msg_reply_small).mutate();
-            chat_msgStickerViewsDrawable = resources.getDrawable(R.drawable.msg_views).mutate();
+            chat_msgStickerViewsDrawable = resources.getDrawable(R.drawable.brina_views).mutate();
             chat_msgStickerRepliesDrawable = resources.getDrawable(R.drawable.msg_reply_small).mutate();
             chat_msgInMenuDrawable = resources.getDrawable(R.drawable.msg_actions).mutate();
             chat_msgInMenuSelectedDrawable = resources.getDrawable(R.drawable.msg_actions).mutate();
@@ -8283,7 +8283,7 @@ public class Theme {
             chat_contextResult_shadowUnderSwitchDrawable = resources.getDrawable(R.drawable.header_shadow).mutate();
             chat_attachEmptyDrawable = resources.getDrawable(R.drawable.nophotos3);
 
-            chat_shareIconDrawable = resources.getDrawable(R.drawable.filled_button_share).mutate();
+            chat_shareIconDrawable = resources.getDrawable(R.drawable.brina_forward).mutate();
             chat_replyIconDrawable = resources.getDrawable(R.drawable.filled_button_reply);
             chat_closeIconDrawable = resources.getDrawable(R.drawable.msg_voiceclose).mutate();
             chat_moreIconDrawable = resources.getDrawable(R.drawable.media_more).mutate();
@@ -8418,6 +8418,8 @@ public class Theme {
             chat_ephemeralPaint.setTextSize(dp(12));
             float timeDp = 2 * (SharedConfig.fontSize - 16) / 3f + 12;
             chat_timePaint.setTextSize(dp(12));
+            chat_timePaint.setFontFeatureSettings("tnum");
+            chat_timePaint.setLetterSpacing(0.012f);
             chat_gamePaint.setTextSize(dp(13));
             chat_shipmentPaint.setTextSize(dp(13));
             chat_instantViewPaint.setTextSize(dp(13));
@@ -9034,7 +9036,41 @@ public class Theme {
         return getColor(key, isDefault, false);
     }
 
+    private static final float TIME_CONTRAST = 4f;
+    private static final int[] timeFrom = new int[4], timeBubble = new int[4], timeLegible = new int[4];
+
     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
+        final int color = resolveColor(key, isDefault, ignoreAnimation);
+        if (key == key_chat_inTimeText || key == key_chat_inViews) {
+            return legibleTime(0, color, resolveColor(key_chat_inBubble, null, ignoreAnimation));
+        } else if (key == key_chat_outTimeText || key == key_chat_outViews) {
+            return legibleTime(1, color, resolveColor(key_chat_outBubble, null, ignoreAnimation));
+        } else if (key == key_chat_inTimeSelectedText || key == key_chat_inViewsSelected) {
+            return legibleTime(2, color, resolveColor(key_chat_inBubbleSelected, null, ignoreAnimation));
+        } else if (key == key_chat_outTimeSelectedText || key == key_chat_outViewsSelected) {
+            return legibleTime(3, color, resolveColor(key_chat_outBubbleSelected, null, ignoreAnimation));
+        }
+        return color;
+    }
+
+    /** Time and views stay quiet, but never fainter than a 4:1 contrast with their bubble. */
+    private static int legibleTime(int side, int color, int bubble) {
+        bubble |= 0xFF000000;
+        if (timeFrom[side] != color || timeBubble[side] != bubble) {
+            timeFrom[side] = color;
+            timeBubble[side] = bubble;
+            final int solid = ColorUtils.compositeColors(color, bubble);
+            final int toward = ColorUtils.calculateLuminance(bubble) > 0.35 ? 0xFF000000 : 0xFFFFFFFF;
+            int result = solid;
+            for (float mix = 0.06f; mix <= 1f && ColorUtils.calculateContrast(result, bubble) < TIME_CONTRAST; mix += 0.06f) {
+                result = ColorUtils.blendARGB(solid, toward, mix);
+            }
+            timeLegible[side] = result;
+        }
+        return timeLegible[side];
+    }
+
+    private static int resolveColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
         if (!ignoreAnimation && animatingColors != null) {
             int index = animatingColors.indexOfKey(key);
             if (index >= 0) {

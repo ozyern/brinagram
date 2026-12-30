@@ -19,6 +19,7 @@ import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.messenger.MessageObject.getMedia;
 import static org.telegram.messenger.MessageObject.replaceWithLink;
 
+import org.telegram.ui.Components.glass.MediaFrost;
 import org.telegram.ui.Components.glass.ServiceCapsule;
 import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
@@ -18603,7 +18604,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             currentViewsString = String.format("%s", LocaleController.formatShortNumber(Math.max(1, messageObject.messageOwner.views), null));
             viewsTextWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentViewsString));
             float drawableWidth = Theme.chat_msgInViewsDrawable.getIntrinsicWidth() * (Theme.chat_timePaint.getTextSize() - dp(2)) / Theme.chat_msgInViewsDrawable.getIntrinsicHeight();
-            timeWidth += viewsTextWidth + drawableWidth + dp(10);
+            timeWidth += viewsTextWidth + drawableWidth + dp(13);
         }
         if (messageObject.type == MessageObject.TYPE_EXTENDED_MEDIA_PREVIEW) {
             String str = formatString(R.string.PaymentCheckoutPay, LocaleController.getInstance().formatCurrencyString(messageObject.messageOwner.media.total_amount, messageObject.messageOwner.media.currency).toUpperCase(Locale.ROOT));
@@ -21682,6 +21683,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
+    private ButtonBounce sideBounce;
+
     public void drawSideButton(Canvas canvas) {
         drawSideButton(canvas, false);
     }
@@ -21776,6 +21779,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 restoreToSponosoredAlpha = canvas.saveLayerAlpha(sideStartX, sideStartY, sideStartX + dp(32), sideStartY + dp(64), sponosoredAlpha);
             }
 
+            if (sideBounce == null) {
+                sideBounce = new ButtonBounce(this);
+            }
+            sideBounce.setPressed(sideButtonPressed);
+            final float sideScale = sideBounce.getScale(0.05f);
+            final int sideSave = canvas.save();
+            canvas.scale(sideScale, sideScale, rect.centerX(), rect.centerY());
+            final boolean sideDark = ColorUtils.calculateLuminance(getThemedColor(Theme.key_chat_serviceText) | 0xFF000000) > 0.5f;
+            if (!hasGradientService()) {
+                ServiceCapsule.drawShadow(canvas, rect, dp(16), sideDark, 1f);
+            }
             applyServiceShaderMatrix();
             if (drawSideButton == SIDE_BUTTON_SPONSORED_CLOSE && drawSideButton2 == SIDE_BUTTON_SPONSORED_MORE && sideButtonPressed) {
                 if (sideButtonPath1 == null) {
@@ -21814,6 +21828,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (hasGradientService()) {
                 canvas.drawRoundRect(rect, dp(16), dp(16), Theme.chat_actionBackgroundGradientDarkenPaint);
             }
+            ServiceCapsule.drawRim(canvas, rect, dp(16), sideDark, 1f);
 
             if (drawSideButton == 2) {
                 Drawable goIconDrawable = getThemedDrawable(Theme.key_drawable_goIcon);
@@ -21847,6 +21862,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 drawable.draw(canvas);
             }
 
+            canvas.restoreToCount(sideSave);
             if (restoreToSponosoredAlpha != -1) {
                 canvas.restoreToCount(restoreToSponosoredAlpha);
             }
@@ -24143,10 +24159,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             float timeHeight = Math.max(dp(17), Theme.chat_timePaint.getTextSize() + dp(5));
             rect.set(x1 - offsetX, y1, offsetX + x1 + timeWidth + dp((bigRadius ? 12 : 8) + (currentMessageObject.isOutOwner() ? 20 + (currentMessageObject.type == MessageObject.TYPE_EMOJIS ? 4 : 0) : 0)), y1 + timeHeight);
 
+            rect.inset(-dp(1.5f), -dp(1));
+            r = (int) (rect.height() / 2f);
+            final boolean overMedia = !currentMessageObject.shouldDrawWithoutBackground();
             if (groupMedia != null) {
                 groupMedia.drawBlurRect(canvas, rect, r, .5f * timeAlpha * alpha);
             } else if (!currentMessageObject.isQuickReply()) {
-                if (currentMessageObject.hasMediaSpoilers() && currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO) {
+                if (overMedia && !currentMessageObject.hasMediaSpoilers() && currentMessageObject.type != MessageObject.TYPE_GEO && timeFrost(canvas, r, timeAlpha * alpha)) {
+                    ServiceCapsule.drawRim(canvas, rect, r, true, timeAlpha * alpha);
+                } else if (currentMessageObject.hasMediaSpoilers() && currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO) {
                     rectPath.rewind();
                     rectPath.addRoundRect(rect, r, r, Path.Direction.CW);
                     canvas.save();
@@ -24600,6 +24621,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return timeY;
     }
 
+    private MediaFrost mediaFrost;
+
+    private boolean timeFrost(Canvas canvas, float radius, float alpha) {
+        if (mediaFrost == null) {
+            mediaFrost = new MediaFrost();
+        }
+        return mediaFrost.draw(canvas, photoImage, rect, radius, alpha);
+    }
+
     private void drawViewsAndRepliesLayout(Canvas canvas, float layoutHeight, float alpha, float timeYOffset, float timeX, float progress, boolean drawSelectionBackground) {
         boolean useScale = progress != 1f;
         float scale = 0.5f + 0.5f * progress;
@@ -24722,7 +24752,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
             }
             float y = timeY;
-            float w = setDrawableBounds(viewsDrawable, viewsX, y + dp(1.5f), Theme.chat_timePaint.getTextSize() - dp(2));
+            final float eyeHeight = Theme.chat_timePaint.getTextSize() - dp(2);
+            final float digitsMiddle = viewsLayout.getLineBaseline(0) - Theme.chat_timePaint.getTextSize() * 0.36f;
+            float w = setDrawableBounds(viewsDrawable, viewsX, y + digitsMiddle - eyeHeight / 2f, eyeHeight);
             if (useScale) {
                 canvas.save();
                 float cx = viewsX + (viewsDrawable.getIntrinsicWidth() + dp(3) + viewsTextWidth) / 2f;
@@ -24744,12 +24776,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             canvas.save();
             canvas.translate(viewsX + w + dp(3), y);
             SpoilerEffect.layoutDrawMaybe(viewsLayout, canvas);
+            canvas.drawCircle(viewsTextWidth + dp(5), digitsMiddle, dpf2(0.9f), Theme.chat_timePaint);
             canvas.restore();
             if (useScale) {
                 canvas.restore();
             }
 
-            offsetX += viewsTextWidth + w + dp(10);
+            offsetX += viewsTextWidth + w + dp(13);
 
             if (transitionParams.animateViewsLayout != null) {
                 Theme.chat_timePaint.setAlpha(timeAlpha);

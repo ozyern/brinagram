@@ -53,6 +53,7 @@ final class BrinaSettingsIndex {
     private static final int[][] GLASS = {
         {GlassSettingsActivity.ID_REFRACTION, R.string.BrinaGlassRefraction},
         {GlassSettingsActivity.ID_GLARE, R.string.BrinaGlassGlare},
+        {GlassSettingsActivity.ID_FIRST_EMOJI, R.string.BrinaEmojiStyle},
         {GlassSettingsActivity.ID_REDUCED, R.string.BrinaGlassReduced},
         {GlassSettingsActivity.ID_CONTRAST, R.string.BrinaGlassContrast},
     };
