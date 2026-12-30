@@ -183,6 +183,20 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         });
     }
 
+    private boolean badgeAbove;
+
+    /** While a lens passes over the tabs the bar draws their badges itself, after the lens. */
+    public void setBadgeAbove(boolean above) {
+        if (badgeAbove != above) {
+            badgeAbove = above;
+            invalidate();
+        }
+    }
+
+    public void drawBadge(Canvas canvas) {
+        paintBadge(canvas, hasVisualWidth ? visualWidth : getWidth());
+    }
+
     public void drawLit(Canvas canvas, Paint accent) {
         final long time = getDrawingTime();
         final float viewWidth = hasVisualWidth ? visualWidth : getWidth();
@@ -409,6 +423,12 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     private void drawCounter(Canvas canvas, float viewWidth) {
+        if (!badgeAbove) {
+            paintBadge(canvas, viewWidth);
+        }
+    }
+
+    private void paintBadge(Canvas canvas, float viewWidth) {
         final float hasCounter = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
         if (hasCounter <= 0 && attentionDot) {
             paintCounterBackground.setColor(isGlassDark(resourcesProvider) ? DOT_DARK : DOT_LIGHT);

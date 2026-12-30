@@ -790,7 +790,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
 
         items.add(SettingCell.Factory.of(17, 0xFFFF7700, 0xFFFF7700, R.drawable.brina_set_ask, getString(R.string.AskAQuestion)));
-        items.add(SettingCell.Factory.of(18, 0xFF0080FF, 0xFF0080FF, R.drawable.brina_set_about, getString(R.string.BrinaFaq)));
+        items.add(SettingCell.Factory.of(18, 0xFF0080FF, 0xFF0080FF, R.drawable.brina_set_about, getString(R.string.BrinaAbout)));
         items.add(SettingCell.Factory.of(23, 0xFFFFB200, 0xFFFFB200, R.drawable.brina_set_features, getString(R.string.BrinaFeatures)));
         items.add(SettingCell.Factory.of(19, 0xFFFF7700, 0xFFFF7700, R.drawable.brina_set_policy, getString(R.string.PrivacyPolicy)));
         items.add(UItem.asShadow(null));
@@ -930,7 +930,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 showDialog(AlertsCreator.createSupportAlert(this, resourceProvider));
                 break;
             case 18:
-                Browser.openUrl(getParentActivity(), LocaleController.getString(R.string.TelegramFaqUrl));
+                presentFragment(new AboutActivity());
                 break;
             case 19:
                 Browser.openUrl(getParentActivity(), LocaleController.getString(R.string.PrivacyPolicyUrl));
@@ -996,6 +996,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     public String getVersionName() {
+        return buildDetails();
+    }
+
+    static String buildDetails() {
         try {
             PackageInfo pInfo = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
             int code = pInfo.versionCode / 10;

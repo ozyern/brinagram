@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brina_splash_background">#FF1C1310</color>
+    <color name="brina_splash_start">#FF76B5F3</color>
     <color name="brina_splash_powder">#FF76B5F3</color>
     <color name="brina_gold">#FFD4AE7C</color>
 </resources>

@@ -24,9 +24,9 @@ import org.telegram.ui.Brinagram.motion.ThumbDragPhysics;
 /** The one selection thumb of the app: a quiet fill at rest, a clear bright-rimmed lens standing off its track while it moves. */
 public final class RefractiveThumbRenderer {
 
-    public static final float OVER_TRACK = 1.13f;
-    private static final float WIDEN = 0.14f, WIDEN_DP = 14f, STRETCH = 0.5f, STRETCH_DP = 46f, FLATTEN = 0.08f;
-    private static final float MAGNIFY = 1.06f, EDGE_DP = 10f, BEND_DP = 12f;
+    public static final float LIFTED_HEIGHT = 1.10f;
+    private static final float WIDEN = 0.05f, WIDEN_DP = 6f, STRETCH = 0.2f, STRETCH_DP = 18f, FLATTEN = 0.04f, OVERHANG_DP = 7f;
+    private static final float MAGNIFY = 1.03f, EDGE_DP = 8f, BEND_DP = 4f, LIFTED_BODY = 0.42f;
     private static final float MAX_FRAME = 1f / 30f, FADE_SECONDS = 0.12f;
     private static final int NOWHERE = Integer.MIN_VALUE;
     private static final int REST_DARK = 0x21FFFFFF, REST_LIGHT = 0xF5FFFFFF, EDGE_LIGHT = 0x1F000000;
@@ -43,29 +43,26 @@ public final class RefractiveThumbRenderer {
     private final Matrix matrix = new Matrix();
     private final Paint body = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Shader rimShader = new LinearGradient(0, 0, 0, 1,
-        new int[] {0xF2FFFFFF, 0x73FFFFFF, 0x4DFFFFFF, 0x80FFFFFF, 0xD9FFFFFF}, new float[] {0f, 0.24f, 0.5f, 0.78f, 1f}, Shader.TileMode.CLAMP);
+        new int[] {0x2EFFFFFF, 0x0AFFFFFF, 0x0AFFFFFF, 0x1FFFFFFF}, new float[] {0f, 0.3f, 0.7f, 1f}, Shader.TileMode.CLAMP);
     private final GlassDrop drop = new GlassDrop();
     private final Runnable lensBackdrop = this::drawBackdrop;
     private Content lensContent;
     private Path trackClip;
-    private float trackHeight, radius, lensScale, corner = Float.MAX_VALUE;
+    private boolean refracted;
+    private float radius, lensScale, corner = Float.MAX_VALUE;
     private int place = NOWHERE;
     private float visibility = 1f, targetVisibility = 1f;
     private long lastNanos;
 
     public RefractiveThumbRenderer(@NonNull View host) {
         this.host = host;
+        physics.setOverhang(dpf2(OVERHANG_DP));
         rim.setStyle(Paint.Style.STROKE);
         rim.setShader(rimShader);
         edge.setStyle(Paint.Style.STROKE);
     }
 
     /** Height of the bar the thumb lies in. The lifted thumb stands out above and below it. */
-    public RefractiveThumbRenderer setTrackHeight(float trackHeight) {
-        this.trackHeight = trackHeight;
-        return this;
-    }
-
     /** What of the content shows outside the lens. The lens itself stands out over the track and is never cut. */
     public void setTrackClip(Path trackClip) {
         this.trackClip = trackClip;
@@ -120,9 +117,8 @@ public final class RefractiveThumbRenderer {
         return width + Math.min(width * WIDEN, dpf2(WIDEN_DP)) * lift + Math.min(width * STRETCH, dpf2(STRETCH_DP)) * stretch * Math.min(1f, lift);
     }
 
-    public static float liftedHeight(float height, float trackHeight, float lift, float stretch) {
-        final float lifted = Math.max(height, trackHeight * OVER_TRACK) * (1f - FLATTEN * stretch);
-        return height + (lifted - height) * lift;
+    public static float liftedHeight(float height, float lift, float stretch) {
+        return height * (1f + (LIFTED_HEIGHT * (1f - FLATTEN * stretch) - 1f) * lift);
     }
 
     private void place(float left, float top, float right, float bottom) {
@@ -190,7 +186,7 @@ public final class RefractiveThumbRenderer {
             visibility = visibility < targetVisibility ? Math.min(targetVisibility, visibility + by) : Math.max(targetVisibility, visibility - by);
         }
         final float w = liftedWidth(physics.width(), physics.rawLift(), physics.stretch());
-        final float h = liftedHeight(rest.height(), trackHeight, physics.rawLift(), physics.stretch());
+        final float h = liftedHeight(rest.height(), physics.rawLift(), physics.stretch());
         rect.set(physics.x() - w / 2f, rest.centerY() - h / 2f, physics.x() + w / 2f, rest.centerY() + h / 2f);
         radius = Math.min(corner, Math.min(w, h) / 2f);
         path.rewind();
@@ -214,13 +210,14 @@ public final class RefractiveThumbRenderer {
 
     public void drawRest(Canvas canvas, boolean dark, float alpha) {
         final float strength = visibility * alpha * (1f - physics.lift());
-        if (strength <= 0.004f || rect.isEmpty()) {
+        final float solid = visibility * alpha * (1f - (1f - LIFTED_BODY) * physics.lift());
+        if (solid <= 0.004f || rect.isEmpty()) {
             return;
         }
         if (!dark) {
             SoftShadow.draw(canvas, rect, radius, dp(5), 0, dp(1), Theme.multAlpha(0xFF000000, 0.14f * strength));
         }
-        body.setColor(Theme.multAlpha(dark ? REST_DARK : REST_LIGHT, strength));
+        body.setColor(Theme.multAlpha(dark ? REST_DARK : REST_LIGHT, solid));
         canvas.drawRoundRect(rect, radius, radius, body);
         if (!dark) {
             outline(canvas, rect, radius, strength);
@@ -228,7 +225,7 @@ public final class RefractiveThumbRenderer {
     }
 
     public void drawRest(Canvas canvas, int color) {
-        final float strength = visibility * (1f - physics.lift());
+        final float strength = visibility * (1f - (1f - LIFTED_BODY) * physics.lift());
         if (strength > 0.004f && !rect.isEmpty()) {
             body.setColor(Theme.multAlpha(color, strength));
             canvas.drawRoundRect(rect, radius, radius, body);
@@ -249,7 +246,8 @@ public final class RefractiveThumbRenderer {
         final float scale = 1f + (MAGNIFY - 1f) * lift;
         lensScale = scale;
         lensContent = content;
-        final boolean bent = drop.drawLens(canvas, rect, radius, lift, visibility, dp(EDGE_DP), dp(BEND_DP), 0, 0f, lensBackdrop);
+        final boolean bent = drop.drawLens(canvas, rect, radius, lift, visibility, dp(EDGE_DP), dp(BEND_DP), 0, lensBackdrop);
+        refracted = bent;
         if (!bent || visibility < 1f) {
             canvas.save();
             canvas.clipPath(path);
@@ -276,21 +274,24 @@ public final class RefractiveThumbRenderer {
         if (strength <= 0.01f || rect.isEmpty()) {
             return;
         }
-        paintRim(canvas, rect, radius, dark, strength);
+        paintSurround(canvas, rect, radius, dark, strength, refracted);
     }
 
-    /** The rim alone, for a lens that something else has drawn. */
-    public void paintRim(Canvas canvas, RectF shape, float corner, boolean dark, float strength) {
+    /** The shadow under a lifted lens. The light on it comes from the shader, or from here where there is none. */
+    public void paintSurround(Canvas canvas, RectF shape, float corner, boolean dark, float strength, boolean lit) {
         path.rewind();
         path.addRoundRect(shape, corner, corner, Path.Direction.CW);
         canvas.save();
         GlassMetrics.clipOut(canvas, path);
-        SoftShadow.draw(canvas, shape, corner, dp(6), 0, dp(1.5f), Theme.multAlpha(0xFF000000, (dark ? 0.16f : 0.13f) * strength));
+        SoftShadow.draw(canvas, shape, corner, dp(9), 0, dp(2), Theme.multAlpha(0xFF000000, (dark ? 0.30f : 0.15f) * strength));
         canvas.restore();
-        if (!dark) {
-            outline(canvas, shape, corner, strength * 1.5f);
+        if (GlassConfig.highContrast) {
+            outline(canvas, shape, corner, 2f * strength);
         }
-        final float width = dpf2(dark ? 1f : 1.4f), inset = width / 2f;
+        if (lit) {
+            return;
+        }
+        final float width = dpf2(2f), inset = width / 2f;
         matrix.setScale(1f, shape.height());
         matrix.postTranslate(0, shape.top);
         rimShader.setLocalMatrix(matrix);

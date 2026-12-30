@@ -30,16 +30,14 @@ public final class SoftShadow {
 
     private final float radius, dx, dy;
     private final int color;
-    private final boolean ring;
     private final int left, top, right, bottom;
     private final NinePatchDrawable picture;
 
-    private SoftShadow(float radius, float dx, float dy, int color, boolean ring) {
+    private SoftShadow(float radius, float dx, float dy, int color) {
         this.radius = radius;
         this.dx = dx;
         this.dy = dy;
         this.color = color;
-        this.ring = ring;
         final int pad = (int) Math.ceil(2f * BLUR);
         left = pad + (int) Math.ceil(Math.max(0f, -dx));
         right = pad + (int) Math.ceil(Math.max(0f, dx));
@@ -52,32 +50,19 @@ public final class SoftShadow {
             final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             paint.setColor(color);
             paint.setMaskFilter(new BlurMaskFilter(BLUR, BlurMaskFilter.Blur.NORMAL));
-            if (ring) {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(BLUR);
-            }
             rect.offset(dx, dy);
             canvas.drawRoundRect(rect, radius, radius, paint);
         });
         picture.setFilterBitmap(true);
     }
 
-    public static void draw(Canvas canvas, RectF rect, float radius, float blur, float dx, float dy, int color) {
-        draw(canvas, rect, radius, blur, dx, dy, color, false);
-    }
-
-    /** A blurred outline as thick as its blur. */
-    public static void drawRing(Canvas canvas, RectF rect, float radius, float blur, int color) {
-        draw(canvas, rect, radius, blur, 0f, 0f, color, true);
-    }
-
-    private static synchronized void draw(Canvas canvas, RectF rect, float radius, float blur, float dx, float dy, int color, boolean ring) {
+    public static synchronized void draw(Canvas canvas, RectF rect, float radius, float blur, float dx, float dy, int color) {
         final float r = Math.min(radius, Math.min(rect.width(), rect.height()) / 2f);
         if (r <= 0f || blur <= 0f || Color.alpha(color) == 0) {
             return;
         }
         final float scale = blur / BLUR;
-        final SoftShadow s = obtain(Math.max(1f, r / scale), dx / scale, dy / scale, color | 0xFF000000, ring);
+        final SoftShadow s = obtain(Math.max(1f, r / scale), dx / scale, dy / scale, color | 0xFF000000);
         final float k = r / s.radius;
         final int w = Math.max(1, Math.round(rect.width() / k)), h = Math.max(1, Math.round(rect.height() / k));
         canvas.save();
@@ -89,11 +74,11 @@ public final class SoftShadow {
         canvas.restore();
     }
 
-    private static SoftShadow obtain(float radius, float dx, float dy, int color, boolean ring) {
+    private static SoftShadow obtain(float radius, float dx, float dy, int color) {
         final int last = CACHE.size() - 1;
-        SoftShadow found = find(radius, dx, dy, color, ring);
+        SoftShadow found = find(radius, dx, dy, color);
         if (found == null) {
-            found = new SoftShadow(radius, dx, dy, color, ring);
+            found = new SoftShadow(radius, dx, dy, color);
             if (last + 1 >= LIMIT) {
                 CACHE.remove(0);
             }
@@ -106,12 +91,12 @@ public final class SoftShadow {
     }
 
     @Nullable
-    private static SoftShadow find(float radius, float dx, float dy, int color, boolean ring) {
+    private static SoftShadow find(float radius, float dx, float dy, int color) {
         SoftShadow best = null;
         float gap = TOLERANCE * radius;
         for (int i = CACHE.size() - 1; i >= 0; i--) {
             final SoftShadow s = CACHE.get(i);
-            if (s.color == color && s.ring == ring && Math.abs(s.dx - dx) < 0.1f && Math.abs(s.dy - dy) < 0.1f && Math.abs(s.radius - radius) <= gap) {
+            if (s.color == color && Math.abs(s.dx - dx) < 0.1f && Math.abs(s.dy - dy) < 0.1f && Math.abs(s.radius - radius) <= gap) {
                 best = s;
                 gap = Math.abs(s.radius - radius);
             }

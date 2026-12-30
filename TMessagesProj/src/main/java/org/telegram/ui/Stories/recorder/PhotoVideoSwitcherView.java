@@ -28,7 +28,7 @@ import org.telegram.ui.Components.Text;
 
 public class PhotoVideoSwitcherView extends View implements FlashViews.Invertable {
 
-    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(30));
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private final RefractiveThumbRenderer.Content content = this::drawLabels;
     private int restColor;
     private boolean overDark = true;

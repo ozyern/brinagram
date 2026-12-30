@@ -3,6 +3,7 @@ package org.telegram.ui;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.ComposerPreview;
 import org.telegram.ui.Brinagram.calls.CallSummarySheet;
 import org.telegram.ui.Brinagram.calls.CallSummaryCheck;
 import org.telegram.ui.Brinagram.calls.CallRecorderCheck;
@@ -40,11 +41,11 @@ public class PopupPreviewActivity extends UniversalFragment {
 
     public static final String EXTRA_TYPE = "brinagram_preview_popup";
 
-    private static final String[] TYPES = {"add_birthday", "friend_birthday", "birthday_picker", "bulletin", "bulletin_undo", "context_menu", "alert_dialog", "alert_destructive", "typing_bubble", "call_recording", "call_recorder_test", "call_log_recording", "call_incoming", "call_summary"};
+    private static final String[] TYPES = {"add_birthday", "friend_birthday", "birthday_picker", "bulletin", "bulletin_undo", "context_menu", "alert_dialog", "alert_destructive", "typing_bubble", "call_recording", "call_recorder_test", "call_log_recording", "call_incoming", "call_summary", "channel_composer"};
     private static final int[] TITLES = {
         R.string.BrinaPreviewAddBirthday, R.string.BrinaPreviewFriendBirthday, R.string.BrinaPreviewBirthdayPicker, R.string.BrinaPreviewBulletin,
         R.string.BrinaPreviewUndo, R.string.BrinaPreviewMenu, R.string.BrinaPreviewDialog, R.string.BrinaPreviewDestructive, R.string.BrinaPreviewTyping,
-        R.string.BrinaPreviewCall, R.string.BrinaPreviewRecorder, R.string.BrinaPreviewCallLog, R.string.BrinaPreviewIncoming, R.string.BrinaPreviewSummary
+        R.string.BrinaPreviewCall, R.string.BrinaPreviewRecorder, R.string.BrinaPreviewCallLog, R.string.BrinaPreviewIncoming, R.string.BrinaPreviewSummary, R.string.BrinaPreviewComposer
     };
 
     private String pendingType;
@@ -155,6 +156,9 @@ public class PopupPreviewActivity extends UniversalFragment {
                 break;
             case "birthday_picker":
                 showDialog(AlertsCreator.createBirthdayPickerDialog(context, getString(R.string.EditProfileBirthdayTitle), getString(R.string.EditProfileBirthdayButton), null, birthday -> {}, nothing, false, false, getResourceProvider()).create());
+                break;
+            case "channel_composer":
+                ComposerPreview.show(getParentActivity(), currentAccount, (FrameLayout) fragmentView);
                 break;
             case "typing_bubble":
                 final Bundle chat = new Bundle();

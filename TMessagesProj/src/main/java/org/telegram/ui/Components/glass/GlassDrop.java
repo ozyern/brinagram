@@ -18,13 +18,15 @@ import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 
 public final class GlassDrop {
 
+    /** Share of the half height that bends; the middle of a lens stays clear. */
+    public static final float MENISCUS = 0.36f;
+
     private RenderNode node;
     private LiquidGlassEffect effect;
     private LiquidGlassEffect.Optics optics;
 
     private final Path path = new Path();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final GlassRim rim = new GlassRim();
 
     public static boolean refracts(Canvas canvas) {
         return GlassConfig.shaders() && GlassConfig.enabled() && GlassConfig.barsEnabled
@@ -44,11 +46,10 @@ public final class GlassDrop {
 
         if (amount > 0.001f) {
             final int film = Theme.multAlpha(0xFFFFFFFF, (dark ? 0.06f : 0.12f) * amount);
-            if (!drawLens(canvas, rect, amount, opacity, dpf2(10), dpf2(14), film, backdrop)) {
+            if (!drawLens(canvas, rect, amount, opacity, dpf2(8), dpf2(7), film, backdrop)) {
                 fill.setColor(film);
                 canvas.drawRoundRect(rect, r, r, fill);
             }
-            rim.draw(canvas, rect, Theme.multAlpha(GlassConfig.rimColor(), 0.7f * amount * opacity), dpf2(1));
         }
         if (amount < 0.999f) {
             fill.setColor(Theme.multAlpha(solid, 1f - amount));
@@ -57,19 +58,19 @@ public final class GlassDrop {
     }
 
     public boolean drawLens(Canvas canvas, RectF rect, float amount, float alpha, float edge, float bend, int film, Runnable backdrop) {
-        return drawLens(canvas, rect, Math.min(rect.width(), rect.height()) / 2f, amount, alpha, edge, bend, film, 0.5f, backdrop);
+        return drawLens(canvas, rect, Math.min(rect.width(), rect.height()) / 2f, amount, alpha, edge, bend, film, backdrop);
     }
 
-    public boolean drawLens(Canvas canvas, RectF rect, float corner, float amount, float alpha, float edge, float bend, int film, float rimStrength, Runnable backdrop) {
+    public boolean drawLens(Canvas canvas, RectF rect, float corner, float amount, float alpha, float edge, float bend, int film, Runnable backdrop) {
         if (Build.VERSION.SDK_INT < 33 || !refracts(canvas) || rect.isEmpty()) {
             return false;
         }
-        drawLensImpl(canvas, rect, corner, amount, alpha, edge, bend, film, rimStrength, backdrop);
+        drawLensImpl(canvas, rect, corner, amount, alpha, edge, bend, film, backdrop);
         return true;
     }
 
     @RequiresApi(api = 33)
-    private void drawLensImpl(Canvas canvas, RectF rect, float corner, float amount, float alpha, float edge, float bend, int film, float rimStrength, Runnable backdrop) {
+    private void drawLensImpl(Canvas canvas, RectF rect, float corner, float amount, float alpha, float edge, float bend, int film, Runnable backdrop) {
         if (node == null) {
             node = new RenderNode("glassDrop");
             effect = new LiquidGlassEffect(node);
@@ -94,12 +95,11 @@ public final class GlassDrop {
         node.setAlpha(alpha);
 
         final float half = Math.min(rect.width(), rect.height()) / 2f;
-        optics.lensHeight = Math.min(edge * GlassConfig.lensHeightRatio(), half * 0.85f) * amount;
+        optics.lensHeight = Math.min(edge * GlassConfig.lensHeightRatio(), half * MENISCUS) * amount;
         optics.lensAmount = bend * GlassConfig.lensAmountRatio() * amount;
-        optics.dispersion = GlassConfig.chromaticAberration ? 0.8f : 0.25f;
+        optics.dispersion = GlassConfig.chromaticAberration ? 0.35f : 0.1f;
         optics.film = film;
-        optics.rim = Theme.multAlpha(GlassConfig.rimColor(), rimStrength * Math.min(1f, GlassConfig.rimRatio()) * amount);
-        optics.rimWidth = dpf2(0.75f);
+        optics.setSheen(rect.width(), rect.height(), Math.min(1.1f, GlassConfig.rimRatio()) * amount);
         effect.update(rect.centerX() - left, rect.centerY() - top, rect.width(), rect.height(), corner, corner, corner, corner, optics, null);
 
         path.rewind();

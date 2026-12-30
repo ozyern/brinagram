@@ -13,6 +13,8 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.replaceArrows;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.messenger.HapticTier;
+import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -239,6 +241,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
             @Override
             public boolean onTouchEvent(MotionEvent event) {
+                if (isBrinaStacked()) {
+                    return false;
+                }
                 if (allowDrawStories) {
                     if (params.checkOnTouchEvent(event, this)) {
                         return true;
@@ -402,7 +407,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             if (pressed) {
                 bounce.setPressed(false);
                 pressed = false;
-                if (isClickable()) {
+                if (isClickable() && ev.getAction() == MotionEvent.ACTION_UP) {
+                    HapticEngine.play(HapticTier.SOFT_TAP);
                     openProfile(false);
                 }
                 AndroidUtilities.cancelRunOnUIThread(this.onLongClick);
@@ -420,7 +426,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     @Override
     protected void dispatchDraw(Canvas canvas) {
         canvas.save();
-        final float s = bounce.getScale(.02f);
+        final float s = bounce.getScale(isBrinaStacked() ? PRESS_DEPTH : .02f);
         canvas.scale(s, s, getPivotX(), getHeight() - ActionBar.getCurrentActionBarHeight() / 2f);
         super.dispatchDraw(canvas);
         drawStackedChevron(canvas);
@@ -667,14 +673,14 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         final int width = MeasureSpec.getSize(widthMeasureSpec);
         final int availableWidth = width - dp((avatarImageView.getVisibility() == VISIBLE ? 54 : 0) + 16);
-        final int avatarPx = isBrinaStacked() ? dp(STACKED_AVATAR_DP) : dp(avatarSizeInDp) - 2;
+        final int avatarPx = isBrinaStacked() ? dp(PILL_AVATAR_DP) : dp(avatarSizeInDp) - 2;
         avatarImageView.measure(MeasureSpec.makeMeasureSpec(avatarPx, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(avatarPx, MeasureSpec.EXACTLY));
-        final int textWidth = isBrinaStacked() ? Math.min(availableWidth, AndroidUtilities.displaySize.x - dp(190)) : availableWidth;
-        titleTextView.measure(MeasureSpec.makeMeasureSpec(textWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
+        final int textWidth = isBrinaStacked() ? pillTextRoom(availableWidth) : availableWidth;
+        titleTextView.measure(MeasureSpec.makeMeasureSpec(isBrinaStacked() ? textWidth - dp(PILL_CHEVRON_DP) : textWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
         if (subtitleTextView != null) {
             subtitleTextView.measure(MeasureSpec.makeMeasureSpec(textWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
         } else if (animatedSubtitleTextView != null) {
-            animatedSubtitleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
+            animatedSubtitleTextView.measure(MeasureSpec.makeMeasureSpec(textWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
         }
         if (communityItem != null) {
             communityItem.measure(MeasureSpec.makeMeasureSpec(dp(14), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(14), MeasureSpec.EXACTLY));
@@ -760,53 +766,46 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private boolean glassMode;
 
     public boolean brinaStacked = true;
-    public static final int STACKED_AVATAR_DP = 36;
-    public static final int STACKED_PILL_TOP_DP = 6;
-    public static final int STACKED_PILL_HEIGHT_DP = 24;
-    private static final int STACKED_OVERLAP_DP = -2;
-    private static final int STACKED_CHEVRON_DP = 12;
-    private static final int STACKED_PILL_PADDING_DP = 12;
+    private static final int PILL_AVATAR_DP = 34, PILL_INSET_DP = 6, PILL_GAP_DP = 9, PILL_END_DP = 15, PILL_CHEVRON_DP = 12;
+    private static final int PILL_TEXT_START_DP = PILL_INSET_DP + PILL_AVATAR_DP + PILL_GAP_DP;
     private float stackedChevronX;
-    private float stackedStatus;
-    private boolean stackedStatusTarget;
-    private boolean stackedStatusApplied;
-    private android.animation.ValueAnimator stackedStatusAnimator;
+    private int pillRoom;
 
-    private void updateStackedStatus() {
-        final boolean target = isBrinaStacked() && currentTypingDrawable != null;
-        if (target != stackedStatusTarget) {
-            stackedStatusTarget = target;
-            if (stackedStatusAnimator != null) {
-                stackedStatusAnimator.cancel();
-            }
-            stackedStatusAnimator = android.animation.ValueAnimator.ofFloat(stackedStatus, target ? 1f : 0f);
-            stackedStatusAnimator.setDuration(200);
-            stackedStatusAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT);
-            stackedStatusAnimator.addUpdateListener(a -> {
-                stackedStatus = (float) a.getAnimatedValue();
-                applyStackedStatus();
-            });
-            stackedStatusAnimator.start();
-            requestLayout();
+    /** The widest this pill may get between its neighbours in the bar. */
+    public void setPillRoom(int room) {
+        if (pillRoom != room) {
+            pillRoom = room;
+            post(this::requestLayout);
         }
-        applyStackedStatus();
     }
 
-    private void applyStackedStatus() {
-        final View subtitle = subtitleTextView != null ? subtitleTextView : animatedSubtitleTextView;
-        final boolean stacked = isBrinaStacked();
-        if (!stacked && !stackedStatusApplied) {
-            return;
-        }
-        stackedStatusApplied = stacked;
-        if (titleTextView != null) {
-            titleTextView.setAlpha(stacked ? 1f - stackedStatus : 1f);
-        }
-        if (subtitle != null) {
-            subtitle.setAlpha(stacked ? stackedStatus : 1f);
-        }
-        invalidate();
+    private int pillTextRoom(int availableWidth) {
+        final int room = pillRoom > 0 ? pillRoom : AndroidUtilities.displaySize.x - dp(150);
+        return Math.max(dp(40), Math.min(availableWidth, room - dp(PILL_TEXT_START_DP + PILL_END_DP)));
     }
+
+    private boolean hasStackedSubtitle() {
+        final View subtitle = getSubtitleTextView();
+        if (subtitle == null || subtitle.getVisibility() == GONE) {
+            return false;
+        }
+        return subtitleTextView != null ? subtitleTextView.getExactWidthIncludeDrawables() > 0 : !TextUtils.isEmpty(animatedSubtitleTextView.getText());
+    }
+
+    public float getPressScale() {
+        return bounce.getScale(PRESS_DEPTH);
+    }
+
+    private static final float PRESS_DEPTH = 0.04f;
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        if (actionBar != null && isBrinaStacked()) {
+            actionBar.invalidate();
+        }
+    }
+
     private final android.graphics.Paint chevronPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Path chevronPath = new android.graphics.Path();
 
@@ -816,7 +815,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
     public void setGlassMode() {
         if (titleTextView != null) {
-            titleTextView.setTextSizePx(dp(brinaStacked ? 14f : 17.5f));
+            titleTextView.setTextSizePx(dp(brinaStacked ? 15f : 17.5f));
         }
         if (subtitleTextView != null) {
             subtitleTextView.setTextSizePx(dp(brinaStacked ? 12f : 13.5f));
@@ -830,7 +829,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private void drawStackedChevron(android.graphics.Canvas canvas) {
         if (isBrinaStacked() && titleTextView != null && titleTextView.getAlpha() > 0.01f) {
             final float x = stackedChevronX;
-            final float cy = titleTextView.getTop() + titleTextView.getMeasuredHeight() / 2f;
+            final float cy = titleTextView.getTop() + titleTextView.getPaddingTop() + titleTextView.getTextHeight() / 2f;
             chevronPaint.setStyle(android.graphics.Paint.Style.STROKE);
             chevronPaint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
             chevronPaint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
@@ -847,35 +846,27 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private void layoutStacked() {
         final int barTop = occupyStatusBar ? AndroidUtilities.statusBarHeight : 0;
         final int cy = barTop + ActionBar.getCurrentActionBarHeight() / 2;
-        final int visualWidth = getVisualWidth();
-        final float pillLeft = leftPadding - dp(3);
-        final float center = pillLeft + visualWidth / 2f;
+        final int pillLeft = leftPadding - dp(3);
         final int aw = avatarImageView.getMeasuredWidth();
-        final int ax = (int) (center - aw / 2f);
-        final int pillTop = cy + dp(STACKED_PILL_TOP_DP);
-        final int ay = pillTop + dp(STACKED_OVERLAP_DP) - aw;
+        final int ax = pillLeft + dp(PILL_INSET_DP), ay = cy - aw / 2;
         avatarImageView.layout(ax, ay, ax + aw, ay + aw);
 
-        final int pillCenter = pillTop + dp(STACKED_PILL_HEIGHT_DP) / 2;
-        final int tw = titleTextView.getMeasuredWidth();
-        final float titleWidth = titleTextView.getExactWidthIncludeDrawables();
-        final int tx = (int) (center - (titleWidth + dp(STACKED_CHEVRON_DP)) / 2f);
-        stackedChevronX = tx + titleWidth + dp(4);
-        final int ty = pillCenter - titleTextView.getTextHeight() / 2 - titleTextView.getPaddingTop();
-        titleTextView.layout(tx, ty, tx + tw, ty + titleTextView.getTextHeight() + titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
-        SimpleTextView larger = this.titleTextLargerCopyView.get();
+        final boolean twoLines = twoLinesLaidOut = hasStackedSubtitle();
+        final int tx = pillLeft + dp(PILL_TEXT_START_DP);
+        final int titleCenter = twoLines ? cy - dp(8) : cy;
+        stackedChevronX = tx + Math.min(titleTextView.getMeasuredWidth(), titleTextView.getExactWidthIncludeDrawables()) + dp(4);
+        final int ty = titleCenter - titleTextView.getTextHeight() / 2 - titleTextView.getPaddingTop();
+        titleTextView.layout(tx, ty, tx + titleTextView.getMeasuredWidth(), ty + titleTextView.getTextHeight() + titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+        final SimpleTextView larger = this.titleTextLargerCopyView.get();
         if (larger != null) {
             larger.layout(tx, ty, tx + larger.getMeasuredWidth(), ty + larger.getTextHeight());
         }
         final View subtitle = subtitleTextView != null ? subtitleTextView : animatedSubtitleTextView;
         if (subtitle != null) {
-            final int sw = subtitle.getMeasuredWidth();
-            final float subtitleWidth = subtitleTextView != null ? subtitleTextView.getExactWidthIncludeDrawables() : animatedSubtitleTextView.getDrawable().getCurrentWidth();
-            final int sx = (int) (center - subtitleWidth / 2f);
-            final int sy = pillCenter - subtitle.getMeasuredHeight() / 2;
-            subtitle.layout(sx, sy, sx + sw, sy + subtitle.getMeasuredHeight());
+            final int height = subtitleTextView != null ? subtitleTextView.getTextHeight() : subtitle.getMeasuredHeight();
+            final int sy = cy + dp(10) - height / 2;
+            subtitle.layout(tx, sy, tx + subtitle.getMeasuredWidth(), sy + height);
         }
-        updateStackedStatus();
         SimpleTextView largerSub = this.subtitleTextLargerCopyView.get();
         if (largerSub != null) {
             largerSub.layout(0, 0, 0, 0);
@@ -1208,7 +1199,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 }
             }
         }
-        updateStackedStatus();
     }
 
     public void updateSubtitle() {
@@ -1840,7 +1830,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         this.actionBar = actionBar;
     }
 
+    private boolean twoLinesLaidOut;
+
     private void checkActionBar(boolean animated) {
+        if (isBrinaStacked() && twoLinesLaidOut != hasStackedSubtitle()) {
+            requestLayout();
+        }
         if (actionBar != null) {
             actionBar.checkAvatarContainerWidth(animated);
         }
@@ -1860,11 +1855,13 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             width = Math.max(width, subtitleTextView.getExactWidthIncludeDrawables());
         }
         if (isBrinaStacked()) {
-            float stackedWidth = (titleTextView != null ? titleTextView.getExactWidthIncludeDrawables() : 0) + dp(STACKED_CHEVRON_DP);
-            if (subtitleTextView != null && currentTypingDrawable != null) {
-                stackedWidth = Math.max(stackedWidth, subtitleTextView.getExactWidthIncludeDrawables());
+            float text = titleTextView != null ? titleTextView.getExactWidthIncludeDrawables() + dp(PILL_CHEVRON_DP) : 0;
+            if (subtitleTextView != null) {
+                text = Math.max(text, subtitleTextView.getExactWidthIncludeDrawables());
+            } else if (animatedSubtitleTextView != null) {
+                text = Math.max(text, animatedSubtitleTextView.getDrawable().getCurrentWidth());
             }
-            return (int) (stackedWidth + dp(STACKED_PILL_PADDING_DP) * 2);
+            return (int) Math.ceil(text) + dp(PILL_TEXT_START_DP + PILL_END_DP);
         }
         if (hasVisibleAvatar()) {
             width += dp(52 + 18);

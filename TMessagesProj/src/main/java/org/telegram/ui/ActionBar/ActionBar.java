@@ -204,7 +204,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean glassMode;
     private boolean glassOnlyBack;
     private boolean glassModeIsForum;
-    private boolean glassPillStacked;
 
     private String backCounterText;
     private final android.text.TextPaint backCounterPaint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -418,6 +417,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
         return interceptTouchEventListener != null && interceptTouchEventListener.onTouch(this, ev) || super.onInterceptTouchEvent(ev);
+    }
+
+    private boolean hasBackDisc() {
+        return glassMode || backButtonImageView instanceof org.telegram.ui.Components.glass.GlassButtonView;
     }
 
     private boolean isBackButtonPulled() {
@@ -1510,7 +1513,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         int textLeft;
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
             backButtonImageView.measure(MeasureSpec.makeMeasureSpec(dp(54), MeasureSpec.EXACTLY), actionBarHeightSpec);
-            textLeft = dp(glassMode ? GLASS_TITLE_LEFT_DP : AndroidUtilities.isTablet() ? 80 : 72);
+            textLeft = dp(hasBackDisc() ? GLASS_TITLE_LEFT_DP : AndroidUtilities.isTablet() ? 80 : 72);
         } else {
             textLeft = dp(AndroidUtilities.isTablet() ? 26 : 18);
         }
@@ -1641,7 +1644,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         int textLeft;
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
             backButtonImageView.layout(0, additionalTop, backButtonImageView.getMeasuredWidth(), additionalTop + backButtonImageView.getMeasuredHeight());
-            textLeft = glassMode ? dp(GLASS_TITLE_LEFT_DP) : dp(AndroidUtilities.isTablet() ? 80 : 72);
+            textLeft = dp(hasBackDisc() ? GLASS_TITLE_LEFT_DP : AndroidUtilities.isTablet() ? 80 : 72);
         } else {
             textLeft = glassMode ? dp(24) : dp(AndroidUtilities.isTablet() ? 26 : 18);
         }
@@ -2368,6 +2371,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private int scrollEdgeHeight;
     private boolean scrollEdgeDark;
 
+    /** Added to the 6dp that neighbouring pills already leave between them. */
+    private final int PILL_SPACING = dp(2);
+
     private void drawScrollEdge(Canvas canvas) {
         final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         if (scrollEdgeHeight != getHeight() || scrollEdgeDark != dark || scrollEdgePaint.getShader() == null) {
@@ -2409,9 +2415,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             final boolean stacked = chatAvatarContainer != null && chatAvatarContainer.isBrinaStacked()
                 && searchFactor <= 0f && actionModeFactor <= 0f;
             if (chatAvatarContainer != null) {
-                final int width = lerp(Math.min(widthDefault, (int) animatorAvatarContainerWidth.getFactor() + p * 2), widthDefault, Math.max(searchFactor, actionModeFactor));
+                final int settledMenu = hasForcedMenuWidth || hasForcedMenuMinWidth ? menuWidthWithPadding : (int) animatorMenuItemsWidth.getToFactor() + (animatorHasMenuItems.getValue() ? p : 0);
+                chatAvatarContainer.setPillRoom(getWidth() - settledMenu - leftDefault - (p + PILL_SPACING) * 2);
+                final int width = lerp(Math.min(stacked ? widthDefault - PILL_SPACING * 2 : widthDefault, (int) animatorAvatarContainerWidth.getFactor() + p * 2), widthDefault, Math.max(searchFactor, actionModeFactor));
                 if (stacked) {
-                    left = Math.max(leftDefault, Math.min(rightDefault - width, (getWidth() - width) / 2));
+                    left = Math.max(leftDefault + PILL_SPACING, Math.min(rightDefault - PILL_SPACING - width, (getWidth() - width) / 2));
                 } else {
                     left = (rightDefault + leftDefault - width) / 2;
                 }
@@ -2422,28 +2430,22 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     - chatAvatarContainer.getLeftPadding()
                     + p + dp(3);
                 chatAvatarContainer.setTranslationX(translationX);
-                chatAvatarContainer.setPivotX((chatAvatarContainer.getMeasuredWidth()) / 2f - translationX );
+                chatAvatarContainer.setPivotX(stacked ? (left + right) / 2f - chatAvatarContainer.getLeft() - translationX : chatAvatarContainer.getMeasuredWidth() / 2f - translationX);
             } else {
                 left = leftDefault;
                 right = rightDefault;
             }
 
-            if (stacked != glassPillStacked) {
-                glassPillStacked = stacked;
-                if (stacked) {
-                    glassDrawable.setRadius(dp(ChatAvatarContainer.STACKED_PILL_HEIGHT_DP / 2f));
-                } else {
-                    glassDrawable.setRadius(dp(23));
-                }
-            }
+            glassDrawable.setBounds(left, t, right, b);
             if (stacked) {
-                final int cy = getHeight() - getCurrentActionBarHeight() / 2;
-                final int pillTop = cy + dp(ChatAvatarContainer.STACKED_PILL_TOP_DP);
-                glassDrawable.setBounds(left, pillTop - p, right, pillTop + dp(ChatAvatarContainer.STACKED_PILL_HEIGHT_DP) + p);
+                final float press = chatAvatarContainer.getPressScale();
+                canvas.save();
+                canvas.scale(press, press, (left + right) / 2f, (t + b) / 2f);
+                glassDrawable.draw(canvas);
+                canvas.restore();
             } else {
-                glassDrawable.setBounds(left, t, right, b);
+                glassDrawable.draw(canvas);
             }
-            glassDrawable.draw(canvas);
         }
         if (glassDrawableBack != null && hasBackButton) {
             final int extra = (int) (backCounterExtra() * (1f - actionModeFactor));

@@ -103,6 +103,7 @@ final class BrinaSettingsIndex {
         index.addPage(4, R.string.BrinaDeclutterTitle, R.drawable.brina_set_chats, declutterRows(), ChatDeclutterActivity::new);
         index.addPage(5, R.string.BrinaMotionTitle, R.drawable.brina_set_sliders, new int[][] {{MotionSettingsActivity.ID_FIRST_SPEED, R.string.BrinaMotionSpeed}, {MotionSettingsActivity.ID_FIRST_HAPTIC, R.string.BrinaHapticStrength}}, MotionSettingsActivity::new);
         index.addPage(6, R.string.BrinaRecordTitle, R.drawable.brina_set_sliders, CALL_RECORDING, CallRecordingSettingsActivity::new);
+        index.addPage(7, R.string.BrinaAbout, R.drawable.brina_set_about, new int[0][], AboutActivity::new);
         return index.results;
     }
 

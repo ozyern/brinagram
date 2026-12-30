@@ -254,7 +254,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
 
                 getChildBounds(selected, rect);
                 if (thumb == null) {
-                    thumb = new RefractiveThumbRenderer(this).setTrackHeight(AndroidUtilities.dp(30));
+                    thumb = new RefractiveThumbRenderer(this);
                 }
                 thumb.setVisible(showSelected, true);
                 thumb.aim(selected, rect);

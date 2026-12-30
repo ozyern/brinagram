@@ -16,7 +16,7 @@ public final class GlassFrame {
 
     private static final int[] LIGHT_RIM = {0xFFFFFFFF, 0x99FFFFFF, 0xE6FFFFFF};
     private static final float[] STOPS = {0f, 0.55f, 1f};
-    private static final int LIGHT_EDGE = 0x21000000;
+    private static final int LIGHT_EDGE = 0x12000000;
 
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);

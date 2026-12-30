@@ -13,6 +13,7 @@ uniform float legibility;       // > 0 dims glare (dark glass), < 0 lifts shade 
 uniform float4 film;            // premultiplied tint
 uniform float4 rim;             // alpha is not premultiplied
 uniform float2 rim_shape;       // width px, falloff; < 0 lights the rim from above
+uniform float3 sheen;           // reach px, opacity at the poles, opacity at the sides
 
 float radiusAt(float2 p) {
     if (p.x >= 0.0) return p.y <= 0.0 ? radius.y : radius.z;
@@ -72,7 +73,7 @@ half4 main(float2 coord) {
         float side = dot(grad, float2(0.7071, 0.7071));
         bool overhead = rim_shape.y < 0.0;
         float facing = rim_shape.y > 0.0 ? pow(abs(side), rim_shape.y) * (side < 0.0 ? 1.0 : 0.7) : 1.0;
-        if (overhead) facing = 0.2 + 0.8 * smoothstep(0.1, 1.0, -grad.y - 0.12 * grad.x) + 0.1 * max(grad.y, 0.0);
+        if (overhead) facing = 0.06 + 0.8 * smoothstep(0.1, 1.0, -grad.y - 0.12 * grad.x) + 0.1 * max(grad.y, 0.0);
         float outer = 1.0 - smoothstep(0.0, rim_shape.x * 1.4, inside);
         float inner = 1.0 - smoothstep(0.0, rim_shape.x * 7.0, inside);
         c.rgb *= half(1.0 - (overhead ? 0.35 : 0.10) * outer - 0.07 * max(side, 0.0) * inner);
@@ -80,6 +81,14 @@ half4 main(float2 coord) {
         float line = rim_shape.y != 0.0 ? exp(-at_line * at_line) : 1.0 - smoothstep(rim_shape.x * 0.4, rim_shape.x * 1.6, inside);
         half a = half(rim.a * facing * line);
         c = half4(mix(c.rgb, half3(rim.rgb), a), max(c.a, a));
+    }
+
+    if (sheen.x > 0.0) {
+        float fade = 1.0 - smoothstep(0.0, sheen.x, inside);
+        float pole = grad.y * grad.y;
+        half a = half(mix(sheen.z, sheen.y * (grad.y < 0.0 ? 1.0 : 0.7), pole) * fade * fade);
+        half3 lit = mix(half3(1.0), c.rgb / max(c.a, half(0.001)), half(0.4) * c.a);
+        c = half4(mix(c.rgb, lit, a), max(c.a, a));
     }
     return c;
 }

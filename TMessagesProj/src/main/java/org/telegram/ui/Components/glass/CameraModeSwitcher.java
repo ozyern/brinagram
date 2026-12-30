@@ -30,7 +30,7 @@ public class CameraModeSwitcher extends View {
 
     private final String[] labels;
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(28));
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private final RefractiveThumbRenderer.Content content = this::drawLabels;
     private final RectF segment = new RectF();
     private final float[] centers = new float[2];

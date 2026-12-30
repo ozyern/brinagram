@@ -93,7 +93,6 @@ public class AttachTabRail extends RecyclerListView {
         bar.rewind();
         bar.addRoundRect(inset, inset, w - inset, h - inset, dp(RADIUS_DP), dp(RADIUS_DP), Path.Direction.CW);
         thumb.setTrackClip(bar);
-        thumb.setTrackHeight(h - inset * 2);
     }
 
     @Override

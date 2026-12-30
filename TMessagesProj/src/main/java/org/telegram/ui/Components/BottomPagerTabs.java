@@ -121,7 +121,7 @@ public class BottomPagerTabs extends View {
         }
     }
 
-    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(36));
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private final RefractiveThumbRenderer.Content content = this::drawTabs;
     private final RectF segment = new RectF(), nextSegment = new RectF();
     private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {

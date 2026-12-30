@@ -3109,7 +3109,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             setClipToPadding(false);
             setClipChildren(false);
 
-            thumb = new RefractiveThumbRenderer(layout).setTrackHeight(dp(30));
+            thumb = new RefractiveThumbRenderer(layout);
         }
 
         public void setSelected(int selected, boolean animated) {

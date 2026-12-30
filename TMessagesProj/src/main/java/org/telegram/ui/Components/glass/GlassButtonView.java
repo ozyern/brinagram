@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import android.graphics.Paint;
 import android.view.ViewParent;
 import android.view.ViewGroup;
 import android.annotation.SuppressLint;
@@ -88,10 +89,28 @@ public class GlassButtonView extends ImageView {
         super.setBackgroundDrawable(null);
     }
 
+    private int restingLayer = -1;
+
+    @Override
+    public void setLayerType(int layerType, Paint paint) {
+        if (restingLayer >= 0) {
+            restingLayer = layerType;
+        } else {
+            super.setLayerType(layerType, paint);
+        }
+    }
+
     private final ViewGroup[] loosened = new ViewGroup[2];
 
-    /** While it is pulled the disc leaves its own box and the bar, so neither may cut it. */
+    /** While it is pulled the disc leaves its own box and the bar, so neither those nor a layer of its own size may cut it. */
     private void setLoose(boolean loose) {
+        if (loose && restingLayer < 0) {
+            restingLayer = getLayerType();
+            super.setLayerType(LAYER_TYPE_NONE, null);
+        } else if (!loose && restingLayer >= 0) {
+            super.setLayerType(restingLayer, null);
+            restingLayer = -1;
+        }
         if (!loose) {
             for (int i = 0; i < loosened.length; i++) {
                 if (loosened[i] != null) {

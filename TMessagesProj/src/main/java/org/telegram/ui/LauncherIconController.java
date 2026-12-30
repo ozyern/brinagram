@@ -1,5 +1,7 @@
 package org.telegram.ui;
 
+import android.content.res.Resources;
+import android.content.res.Configuration;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
@@ -49,12 +51,12 @@ public class LauncherIconController {
     /** The system draws the first frame of the next start by itself; it has to be in the colour the splash begins with. */
     public static void matchSplash(Activity activity, LauncherIcon icon) {
         if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            activity.getSplashScreen().setSplashScreenTheme(icon.powder ? R.style.Theme_TMessages_Start_Powder : R.style.Theme_TMessages_Start);
+            activity.getSplashScreen().setSplashScreenTheme(icon == LauncherIcon.DEFAULT ? R.style.Theme_TMessages_Start : icon.powder ? R.style.Theme_TMessages_Start_Powder : R.style.Theme_TMessages_Start_Espresso);
         }
     }
 
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.brina_logo_cat_glam_espresso, R.string.AppIconCat, LogoMotion.Shape.CAT, false, 0xFFF8E8CF),
+        DEFAULT("DefaultIcon", R.drawable.brina_logo_cat_glam_espresso, R.string.AppIconCatAuto, LogoMotion.Shape.CAT, false, 0xFFF8E8CF),
         CAT_POWDER("PowderCatIcon", R.drawable.brina_logo_cat_glam_powder_blue, R.string.AppIconCatBlue, LogoMotion.Shape.CAT, true, 0xFFFFFFFF),
         KISS("KissIcon", R.drawable.brina_logo_kiss_espresso, R.string.AppIconKiss, LogoMotion.Shape.KISS, false, 0xFFF8E8CF),
         KISS_POWDER("PowderKissIcon", R.drawable.brina_logo_kiss_powder_blue, R.string.AppIconKissBlue, LogoMotion.Shape.KISS, true, 0xFFD2243F),
@@ -70,6 +72,12 @@ public class LauncherIconController {
         public final int ink;
 
         private ComponentName componentName;
+
+        /** The default icon follows the light or dark setting of the phone, not the theme of the app. */
+        public LauncherIcon seen() {
+            final int night = Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return this == DEFAULT && night != Configuration.UI_MODE_NIGHT_YES ? CAT_POWDER : this;
+        }
 
         public ComponentName getComponentName(Context ctx) {
             if (componentName == null) {

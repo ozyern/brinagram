@@ -262,6 +262,7 @@ public class AboutLinkCell extends FrameLayout {
         final int layer = canvas.saveLayer(area.getLeft(), area.getTop(), area.getRight(), area.getBottom(), fadePaint);
         mask.setBounds(area.getLeft(), area.getTop(), area.getRight(), area.getBottom());
         mask.draw(canvas);
+        mask.draw(canvas);
         canvas.restoreToCount(layer);
     }
 
@@ -275,6 +276,12 @@ public class AboutLinkCell extends FrameLayout {
             fadeOut(canvas, bottomFade, bottomShadow);
             fadeOut(canvas, showMoreBackgroundDrawable, showMoreTextBackgroundView);
             canvas.restoreToCount(layer);
+
+            final int more = canvas.saveLayerAlpha(showMoreTextBackgroundView.getLeft(), showMoreTextBackgroundView.getTop(),
+                showMoreTextBackgroundView.getRight(), showMoreTextBackgroundView.getBottom(), Math.round(255 * showMoreTextBackgroundView.getAlpha()));
+            canvas.translate(showMoreTextBackgroundView.getLeft(), showMoreTextBackgroundView.getTop());
+            showMoreTextBackgroundView.draw(canvas);
+            canvas.restoreToCount(more);
         } else {
             drawText(canvas);
         }

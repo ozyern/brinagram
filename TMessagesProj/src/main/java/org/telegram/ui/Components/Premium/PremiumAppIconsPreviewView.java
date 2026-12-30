@@ -46,7 +46,7 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
 
         AdaptiveIconImageView iconImageView = new AdaptiveIconImageView(ctx, i);
         iconImageView.setLayoutParams(LayoutHelper.createFrame(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER, 0, 52, 0, 0));
-        iconImageView.setArtwork(icon.artwork);
+        iconImageView.setArtwork(icon.seen().artwork);
         addView(iconImageView);
         return iconImageView;
     }

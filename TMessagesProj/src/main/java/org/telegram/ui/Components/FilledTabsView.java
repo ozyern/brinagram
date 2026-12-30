@@ -21,7 +21,7 @@ public class FilledTabsView extends View {
     private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint selectedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path selectedPath = new Path();
-    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(36));
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private float textLeft;
     private final RefractiveThumbRenderer.Content content = canvas -> {
         drawTabsText(canvas, textLeft, getHeight(), this.textColor);

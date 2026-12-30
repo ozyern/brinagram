@@ -698,7 +698,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
     }
 
 
-    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(34));
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private final RefractiveThumbRenderer.Content tabs = this::drawTabs;
     private int landing;
     private final PagerScrub pager = new PagerScrub(new PagerScrub.Pages() {
@@ -814,7 +814,6 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         final boolean moving = animatingIndicator || pager.isActive();
         final View current = tabsContainer.getChildAt(pager.isActive() ? landing : currentPosition);
         final float top = getPaddingTop() + dp(4), bottom = getMeasuredHeight() - getPaddingBottom() - dp(4);
-        thumb.setTrackHeight(getMeasuredHeight() - getPaddingTop() - getPaddingBottom());
         if (current != null && (moving || indicatorX == current.getLeft())) {
             final float l = getPaddingLeft() + current.getLeft() + indicatorXAnimationDx + (reordering ? current.getTranslationX() : 0f);
             final float r = l + current.getMeasuredWidth() + indicatorWidthAnimationDx;

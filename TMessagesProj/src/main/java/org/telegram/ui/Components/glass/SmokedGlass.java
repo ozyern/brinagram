@@ -6,13 +6,13 @@ public final class SmokedGlass {
     public static final int FILM = 0xFF1A1A1E;
     public static final int CARD = 0xFF1B1B1F;
 
-    static final float BAR_ALPHA = 0.74f, CALM_ALPHA = 0.80f, MENU_ALPHA = 0.72f;
+    static final float BAR_ALPHA = 0.79f, CALM_ALPHA = 0.86f, MENU_ALPHA = 0.72f;
 
-    static final int[] SHEEN = {0x38FFFFFF, 0x0BFFFFFF, 0x0AFFFFFF, 0x0FFFFFFF};
+    static final int[] SHEEN = {0x2CFFFFFF, 0x07FFFFFF, 0x04FFFFFF, 0x0CFFFFFF};
     static final float[] SHEEN_STOPS = {0f, 0.42f, 0.8f, 1f};
     /** Share of the height by which the light falls off from left to right. */
     static final float SHEEN_TILT = 0.16f;
-    static final int INNER_SHADE = 0x73000000;
+    static final int INNER_SHADE = 0x40000000;
     /** The shade follows the lit part only; all the way round it reads as an outline. */
     static final float SHADE_REACH = 0.45f;
 

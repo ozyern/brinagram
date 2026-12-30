@@ -26,7 +26,7 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 
 public final class SetupAmbientDrawable extends Drawable {
 
-    private final Paint paint = new Paint(Paint.DITHER_FLAG);
+    private final Paint paint = new Paint(Paint.DITHER_FLAG), flat = new Paint(Paint.DITHER_FLAG);
     private final boolean dark;
     private @Nullable Object shader;
     private float glow, phase;
@@ -79,11 +79,9 @@ public final class SetupAmbientDrawable extends Drawable {
 
     @Override
     protected void onBoundsChange(@NonNull Rect b) {
-        if (shader == null) {
-            paint.setShader(new LinearGradient(0, b.top, 0, b.top + b.height() * 0.42f,
-                dark ? new int[] {0xFF0B1A2C, 0xFF1E1710, 0xFF1A0F14, 0xFF000000} : new int[] {0xFFE0ECF7, 0xFFF1E8DE, 0xFFECE1E4, 0xFFF1F0F3},
-                new float[] {0f, 0.35f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-        }
+        flat.setShader(new LinearGradient(0, b.top, 0, b.top + b.height() * 0.42f,
+            dark ? new int[] {0xFF0B1A2C, 0xFF1E1710, 0xFF1A0F14, 0xFF000000} : new int[] {0xFFE0ECF7, 0xFFF1E8DE, 0xFFECE1E4, 0xFFF1F0F3},
+            new float[] {0f, 0.35f, 0.5f, 1f}, Shader.TileMode.CLAMP));
     }
 
     @Override
@@ -92,15 +90,13 @@ public final class SetupAmbientDrawable extends Drawable {
         if (b.isEmpty() || alpha == 0) {
             return;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
-            if (canvas.isHardwareAccelerated()) {
-                Shaders.drawLayer((Shaders) shader, canvas, b, paint, glow, phase, alpha);
-                return;
-            }
-            ((Shaders) shader).update(paint, b.width(), b.height(), glow, phase);
+        // Software canvases, such as the blurred page behind a dialog, reject runtime shaders.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null && canvas.isHardwareAccelerated()) {
+            Shaders.drawLayer((Shaders) shader, canvas, b, paint, glow, phase, alpha);
+            return;
         }
-        paint.setAlpha(alpha);
-        canvas.drawRect(b, paint);
+        flat.setAlpha(alpha);
+        canvas.drawRect(b, flat);
     }
 
     @Override

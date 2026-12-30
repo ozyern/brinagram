@@ -1505,7 +1505,7 @@ public class SelfStoryViewsPage extends FrameLayout implements NotificationCente
     private class HeaderView extends FrameLayout {
 
         private final LinearLayout buttonContainer;
-        private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(AndroidUtilities.dp(34));
+        private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
         private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
         private final RectF segment = new RectF();
         private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {

@@ -3921,7 +3921,6 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                         return;
                     }
 
-                    thumb.setTrackHeight(getHeight());
                     thumb.aim(selected, selectedRect);
                     thumb.step();
                     thumb.drawRest(canvas, selectedColor);

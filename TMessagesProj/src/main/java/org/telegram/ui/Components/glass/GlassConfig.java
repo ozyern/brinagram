@@ -310,7 +310,7 @@ public final class GlassConfig {
         return ColorUtils.setAlphaComponent(color, Math.round(smokeAlpha(share) * 255f));
     }
 
-    private static final float CALM_FROST = 16f;
+    private static final float CALM_FROST = 20f;
 
     /** Extra blur for the bars that float over the chat list, in dp. */
     public static float calmFrostDp() {
@@ -326,7 +326,7 @@ public final class GlassConfig {
         }
         final int color = surfaceTint != 0 ? surfaceTint : 0xFFF6F6F8;
         final float strength = 0.55f + 0.45f * curve().tintScale;
-        final float alpha = Math.max(leastTintAlpha(), clamp((dark ? 0.68f : 0.66f) * strength * surfaceOpacity / DEFAULT_SURFACE_OPACITY, 0f, 0.94f));
+        final float alpha = Math.max(leastTintAlpha(), clamp((dark ? 0.68f : 0.74f) * strength * surfaceOpacity / DEFAULT_SURFACE_OPACITY, 0f, 0.94f));
         return ColorUtils.setAlphaComponent(color, Math.round(alpha * 255f));
     }
 

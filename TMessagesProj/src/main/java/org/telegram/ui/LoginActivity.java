@@ -16,6 +16,7 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.messenger.MessagesController.findUpdatesAndRemove;
 
+import org.telegram.ui.Cells.AppIconsSelectorCell;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -841,6 +842,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }
         }
         restoringState = false;
+        updateSetupBar(false);
 
         updateColors();
 
@@ -2062,16 +2064,38 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 .show();
         }
 
+        private static final long NUMBER_SETTLE_MS = 350;
+
+        private final Runnable continueWhenComplete = () -> {
+            if (currentViewNum == VIEW_PHONE_INPUT && phoneNumberConfirmView == null && isNumberComplete()) {
+                onNextPressed(null);
+            }
+        };
+
+        /** Only for countries whose numbers all have one length; elsewhere a shorter number may still be growing. */
+        private boolean isNumberComplete() {
+            final List<String> formats = phoneFormatMap.get(codeField.getText().toString());
+            if (formats == null || formats.isEmpty() || phoneField.getSelectionEnd() != phoneField.length()) {
+                return false;
+            }
+            final int typed = phoneField.getText().toString().replace(" ", "").length();
+            for (String format : formats) {
+                if (format.replace(" ", "").length() != typed) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         public PhoneView(Context context) {
             super(context);
 
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER);
 
-            final ImageView emblem = new ImageView(context);
-            emblem.setImageResource(R.drawable.brina_mark_mono);
-            emblem.setColorFilter(new PorterDuffColorFilter(org.telegram.ui.setup.SetupStyle.accent(), PorterDuff.Mode.SRC_IN));
-            addView(emblem, LayoutHelper.createLinear(44, 44, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 8));
+            final AppIconsSelectorCell.AdaptiveIconImageView emblem = new AppIconsSelectorCell.AdaptiveIconImageView(context);
+            emblem.setArtwork(LauncherIconController.LauncherIcon.DEFAULT.seen().artwork);
+            addView(emblem, LayoutHelper.createLinear(64, 64, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 12));
 
             titleView = new TextView(context);
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
@@ -2398,6 +2422,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
                 private int characterAction = -1;
                 private int actionPosition;
+                private int digits;
 
                 @Override
                 public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -2503,6 +2528,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     phoneField.onTextChange();
                     invalidateCountryHint();
                     ignoreOnPhoneChange = false;
+                    final int had = digits;
+                    digits = PhoneFormat.stripExceptNumbers(phoneField.getText().toString()).length();
+                    removeCallbacks(continueWhenComplete);
+                    if (digits == had + 1 && isNumberComplete()) {
+                        postDelayed(continueWhenComplete, NUMBER_SETTLE_MS);
+                    }
                 }
             });
             phoneField.setOnEditorActionListener((textView, i, keyEvent) -> {
@@ -2884,7 +2915,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
             CharSequence prevText = countryButton.getCurrentView().getText();
             countryButton.setText(cs, !(TextUtils.isEmpty(cs) && TextUtils.isEmpty(prevText)) && !Objects.equals(prevText, cs));
-            countryOutlineView.animateSelection(cs != null ? 1f : 0f);
+            countryOutlineView.animateSelection(countryOutlineView.isFocused() ? 1f : 0f, cs != null ? 1f : 0f);
         }
 
         private void setCountry(HashMap<String, String> languageMap, String country) {

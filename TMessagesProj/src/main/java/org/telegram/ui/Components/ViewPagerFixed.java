@@ -1992,7 +1992,7 @@ public class ViewPagerFixed extends FrameLayout {
         private final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         private int landing;
-        private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(36));
+        private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
         private long tabsDrawingTime;
         private final RefractiveThumbRenderer.Content tabsContent = this::drawTabs;
 

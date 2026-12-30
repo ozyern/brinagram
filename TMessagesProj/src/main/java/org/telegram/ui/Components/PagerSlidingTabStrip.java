@@ -252,7 +252,7 @@ public class PagerSlidingTabStrip extends HorizontalScrollView {
     }
 
     private static final int THUMB_SIDE_DP = 11, TRACK_DP = 36;
-    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(AndroidUtilities.dp(TRACK_DP));
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private final RefractiveThumbRenderer.Content content = super::dispatchDraw;
     private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
         @Override

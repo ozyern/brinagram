@@ -9,7 +9,7 @@ public final class ThumbDragPhysics {
     private static final float GIVE = 0.3f, REST = 0.4f, REST_SPEED = 6f, REST_SHAPE = 0.002f, REST_SHAPE_SPEED = 0.02f;
 
     private float x, vx, width, vw, lift, vLift, stretch, vStretch;
-    private float targetX, targetWidth, min = Float.NEGATIVE_INFINITY, max = Float.POSITIVE_INFINITY;
+    private float targetX, targetWidth, min = Float.NEGATIVE_INFINITY, max = Float.POSITIVE_INFINITY, overhang = Float.POSITIVE_INFINITY;
     private boolean placed, held, following, resting = true;
 
     public boolean isPlaced() {
@@ -53,6 +53,11 @@ public final class ThumbDragPhysics {
     public void setRange(float min, float max) {
         this.min = min;
         this.max = max;
+    }
+
+    /** The furthest a held thumb may be pulled past the track. */
+    public void setOverhang(float overhang) {
+        this.overhang = overhang;
     }
 
     public void snap(float x, float width) {
@@ -112,7 +117,7 @@ public final class ThumbDragPhysics {
     }
 
     private float give(float over) {
-        final float limit = GIVE * targetWidth;
+        final float limit = Math.min(overhang, GIVE * targetWidth);
         return limit <= 0f ? 0f : limit * over / (over + limit);
     }
 

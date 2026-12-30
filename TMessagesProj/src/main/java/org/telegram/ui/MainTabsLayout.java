@@ -4,13 +4,13 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import org.telegram.ui.Components.glass.GlassDrop;
 import org.telegram.ui.Components.glass.RefractiveThumbRenderer;
 import org.telegram.ui.Brinagram.motion.ThumbDragPhysics;
 import org.telegram.messenger.HapticEngine;
 import org.telegram.messenger.HapticTier;
 import org.telegram.ui.Components.glass.ActiveTabFill;
 import org.telegram.ui.Components.glass.GlassFrame;
-import org.telegram.ui.Components.glass.SoftShadow;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
 import org.telegram.messenger.Utilities;
 import android.animation.TimeInterpolator;
@@ -61,10 +61,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private static final int INSET_DP = 4;
     private static final int FOLDED_HEIGHT_DP = 48;
 
-    private static final float SLOT = 100f;
+    private static final float SLOT = 100f, OVERHANG_DP = 7f;
     private static final float LANDED_WITHIN = 0.05f;
-    private static final float LENS_ROOM = 1.7f, LENS_HEADROOM = 1.3f, LENS_MAGNIFY = 1.1f;
-    private static final float LENS_EDGE_DP = 16f, LENS_BEND_DP = 18f, GLYPH_BEND_DP = 5f;
+    private static final float LENS_ROOM = 1.7f, LENS_HEADROOM = 1.3f, LENS_MAGNIFY = 1.04f, LENS_ASPECT = 1.26f, LENS_OUTSIDE_DP = 5f;
+    private static final float LENS_EDGE_DP = 9f, LENS_BEND_DP = 9f, GLYPH_BEND_DP = 1.5f;
 
     private static final long COLLAPSE_MS = 560, EXPAND_MS = 470;
     private static final float FOLD_AFTER_DP = 40f, UNFOLD_AFTER_DP = 64f;
@@ -205,6 +205,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         target = to;
         if (physics.isHeld()) {
             physics.setRange(0, lastIndex() * SLOT);
+            physics.setOverhang(dpf2(OVERHANG_DP) / Math.max(1f, tabWidth()) * SLOT);
             physics.drag(to * SLOT, SLOT);
         } else {
             physics.glide(to * SLOT, SLOT);
@@ -599,6 +600,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         final float held = physics.lift();
         for (int i = 0; i < shown.size(); i++) {
             shown.get(i).setEmphasis(1f - held);
+            shown.get(i).setBadgeAbove(held > 0.001f && fold <= 0f);
         }
 
         final float m = dp(DialogsActivity.MAIN_TABS_MARGIN);
@@ -649,7 +651,8 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         final boolean dark = GlassTabView.isGlassDark(resourcesProvider);
         final float tabWidth = tabWidth();
         final float slotHeight = getHeight() - getPaddingTop() - getPaddingBottom();
-        final float cx = slotCenter(), cy = getPaddingTop() + slotHeight / 2f;
+        final float cy = getPaddingTop() + slotHeight / 2f;
+        float cx = slotCenter();
         final float held = physics.lift();
 
         if (held <= 0.001f) {
@@ -665,9 +668,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             return;
         }
 
-        final float barHeight = getHeight() - dp(DialogsActivity.MAIN_TABS_MARGIN) * 2f;
-        final float w = RefractiveThumbRenderer.liftedWidth(tabWidth, physics.rawLift(), physics.stretch());
-        final float h = RefractiveThumbRenderer.liftedHeight(slotHeight, barHeight, physics.rawLift(), physics.stretch());
+        final float h = RefractiveThumbRenderer.liftedHeight(slotHeight, physics.rawLift(), physics.stretch());
+        final float w = Math.max(RefractiveThumbRenderer.liftedWidth(tabWidth, physics.rawLift(), physics.stretch()), lerp(tabWidth, h * LENS_ASPECT, held));
+        final float edge = dp(DialogsActivity.MAIN_TABS_MARGIN) - dpf2(LENS_OUTSIDE_DP) + w / 2f;
+        cx = clamp(cx, edge, getWidth() - edge);
         final float r = Math.min(w, h) / 2f;
         lens.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
         lensPath.rewind();
@@ -702,17 +706,27 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             canvas.restore();
         }
 
-        canvas.save();
-        canvas.clipPath(lensPath);
-        SoftShadow.drawRing(canvas, lens, r, dp(8), Theme.multAlpha(0xFF000000, 0.09f * held));
-        canvas.restore();
-        thumb.paintRim(canvas, lens, r, dark, held);
+        thumb.paintSurround(canvas, lens, r, dark, held, refracts);
+        if (fold <= 0f) {
+            drawBadges(canvas);
+        }
+    }
+
+    private void drawBadges(Canvas canvas) {
+        for (int i = 0; i < shown.size(); i++) {
+            final GlassTabView tab = shown.get(i);
+            canvas.save();
+            canvas.translate(tab.getX(), tab.getY());
+            canvas.scale(tab.getScaleX(), tab.getScaleY(), tab.getWidth() / 2f, tab.getHeight() / 2f);
+            tab.drawBadge(canvas);
+            canvas.restore();
+        }
     }
 
     private void drawFilms(Canvas canvas, float held, boolean dark) {
         fillPaint.setColor(Theme.multAlpha(GlassConfig.lensFill(dark), 1f - held));
         canvas.drawRect(lens, fillPaint);
-        fillPaint.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.04f : 0.10f) * held));
+        fillPaint.setColor(Theme.multAlpha(0xFFFFFFFF, (dark ? 0.05f : 0.16f) * held));
         canvas.drawRect(lens, fillPaint);
     }
 
@@ -750,7 +764,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
         // Fixed for the whole gesture, so that a drag does not reallocate the buffers.
         final int nodeWidth = (int) Math.ceil(tabWidth() * LENS_ROOM);
-        final int nodeHeight = (int) Math.ceil((getHeight() - getPaddingTop() - getPaddingBottom()) * LENS_HEADROOM * RefractiveThumbRenderer.OVER_TRACK);
+        final int nodeHeight = (int) Math.ceil((getHeight() - getPaddingTop() - getPaddingBottom()) * LENS_HEADROOM * RefractiveThumbRenderer.LIFTED_HEIGHT);
         final int left = (int) Math.floor(cx - nodeWidth / 2f), top = (int) Math.floor(cy - nodeHeight / 2f);
 
         lensNode.setPosition(0, 0, nodeWidth, nodeHeight);
@@ -765,10 +779,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         lensNode.endRecording();
 
         final float depth = GlassConfig.lensHeightRatio(), pull = GlassConfig.lensAmountRatio();
-        lensOptics.lensHeight = dpf2(LENS_EDGE_DP) * depth * held;
+        lensOptics.lensHeight = Math.min(dpf2(LENS_EDGE_DP) * depth, h / 2f * GlassDrop.MENISCUS) * held;
+        lensOptics.setSheen(w, h, Math.min(1.1f, GlassConfig.rimRatio()) * held);
         lensOptics.lensAmount = dpf2(LENS_BEND_DP) * pull * held;
-        lensOptics.dispersion = GlassConfig.chromaticAberration ? 0.8f : 0.25f;
-        lensOptics.saturation = 1.5f;
+        lensOptics.dispersion = GlassConfig.chromaticAberration ? 0.35f : 0.1f;
+        lensOptics.saturation = 1.1f;
         final float blur = Math.round(dpf2(8f) * (1f - held));
         if (blur != lensBlurRadius) {
             lensBlurRadius = blur;

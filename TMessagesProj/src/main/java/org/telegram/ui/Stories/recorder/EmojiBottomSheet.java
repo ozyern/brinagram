@@ -2691,7 +2691,7 @@ public class EmojiBottomSheet extends BottomSheet implements NotificationCenter.
     private static class TabsView extends View {
 
         private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(32));
+        private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
         private final RefractiveThumbRenderer.Content content = this::drawLabels;
         private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, new ThumbScrubber.Track() {
             @Override

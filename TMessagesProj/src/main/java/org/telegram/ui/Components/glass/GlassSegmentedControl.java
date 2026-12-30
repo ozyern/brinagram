@@ -44,7 +44,7 @@ public class GlassSegmentedControl extends View implements ThumbScrubber.Track {
     private static final int LABEL_DP = 14, LABEL_LEAST_DP = 11;
 
     private final Theme.ResourcesProvider resourcesProvider;
-    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(TRACK_DP));
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private final ThumbScrubber scrubber = new ThumbScrubber(this, thumb.physics, this);
     private final RefractiveThumbRenderer.Content content = this::drawLabels;
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

@@ -211,7 +211,7 @@ public class AppIconsSelectorCell extends RecyclerListView {
         }
 
         private void bind(LauncherIconController.LauncherIcon icon) {
-            iconView.setArtwork(icon.artwork);
+            iconView.setArtwork(icon.seen().artwork);
             titleView.setText(LocaleController.getString(icon.title));
             setSelected(LauncherIconController.isEnabled(icon), false);
         }

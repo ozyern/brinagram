@@ -64,6 +64,9 @@ public class CallSummaryButtonView extends CallControlButtonView {
 
     @Override
     protected void drawOnGlass(Canvas canvas, float strength) {
+        if (shaded && !canvas.isHardwareAccelerated()) {
+            return;
+        }
         paint.setAlpha(Math.round(255 * strength));
         canvas.drawCircle(circle.centerX(), circle.centerY(), circle.width() / 2f - (shaded ? 0f : paint.getStrokeWidth() / 2f), paint);
     }

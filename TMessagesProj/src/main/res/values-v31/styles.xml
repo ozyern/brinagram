@@ -30,6 +30,10 @@
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/brina_splash_empty</item>
         <item name="android:windowSplashScreenAnimationDuration">@integer/splash_screen_duration</item>
+        <item name="android:windowSplashScreenBackground">@color/brina_splash_start</item>
+    </style>
+
+    <style name="Theme.TMessages.Start.Espresso">
         <item name="android:windowSplashScreenBackground">@color/brina_splash_background</item>
     </style>
 

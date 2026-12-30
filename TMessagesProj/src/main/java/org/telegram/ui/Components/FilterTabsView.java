@@ -1459,7 +1459,7 @@ public class FilterTabsView extends FrameLayout {
     }
 
     private int landing;
-    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this).setTrackHeight(dp(36));
+    private final RefractiveThumbRenderer thumb = new RefractiveThumbRenderer(this);
     private long tabsDrawingTime;
     private final RefractiveThumbRenderer.Content tabsContent = this::drawTabs;
 

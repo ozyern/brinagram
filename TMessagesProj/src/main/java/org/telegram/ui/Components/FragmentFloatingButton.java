@@ -246,6 +246,12 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
     public void setStandIn(boolean value) {
         standIn = value;
+        if (value) {
+            setStateListAnimator(null);
+            setElevation(0);
+            setTranslationZ(0);
+            setOutlineProvider(null);
+        }
         invalidate();
     }
 

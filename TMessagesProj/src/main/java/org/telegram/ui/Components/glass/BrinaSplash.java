@@ -75,7 +75,7 @@ public final class BrinaSplash {
             super(activity);
             this.content = content;
             this.icon = icon;
-            base = LogoDots.baseOf(icon);
+            base = LogoDots.baseOf(icon.seen());
             still = Settings.Global.getFloat(activity.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
             setContentScale(CONTENT_SCALE);
         }
@@ -87,7 +87,7 @@ public final class BrinaSplash {
                 Object madeLens = null;
                 LogoDots madeLogo = null;
                 try {
-                    final LogoDots dots = new LogoDots(getContext(), icon);
+                    final LogoDots dots = new LogoDots(getContext(), icon.seen());
                     if (GlassConfig.shaders()) {
                         madeLens = new LensFilmRenderer(dots);
                     } else {

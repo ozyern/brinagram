@@ -26,6 +26,14 @@ public class LiquidGlassEffect {
         public int film;
         public int rim;
         public float rimWidth, rimFalloff = 1f;
+        public float sheenReach, sheenPole, sheenSide;
+
+        /** Light that gathers softly at the top and bottom of a lifted lens, never a line around it. */
+        public void setSheen(float width, float height, float strength) {
+            sheenReach = Math.min(AndroidUtilities.dpf2(7f), Math.min(width, height) * 0.5f * 0.36f);
+            sheenPole = 0.24f * strength;
+            sheenSide = 0.04f * strength;
+        }
 
         public static Optics forBar(int width, int height, boolean dark) {
             final Optics o = new Optics();
@@ -46,8 +54,8 @@ public class LiquidGlassEffect {
 
     private final RenderNode node;
     private final RuntimeShader shader = new RuntimeShader(AndroidUtilities.readRes(R.raw.liquid_glass_shader));
-    private float[] state = new float[24];
-    private float[] next = new float[24];
+    private float[] state = new float[27];
+    private float[] next = new float[27];
     private @Nullable RenderEffect appliedInner;
     private boolean applied;
 
@@ -99,6 +107,9 @@ public class LiquidGlassEffect {
         n[21] = o.rimFalloff;
         n[22] = centerX;
         n[23] = centerY;
+        n[24] = o.sheenPole <= 0f ? 0f : o.sheenReach;
+        n[25] = o.sheenPole;
+        n[26] = o.sheenSide;
         if (applied && inner == appliedInner && Arrays.equals(state, n)) {
             return;
         }
@@ -115,6 +126,7 @@ public class LiquidGlassEffect {
         shader.setFloatUniform("film", n[12], n[13], n[14], n[15]);
         shader.setFloatUniform("rim", n[16], n[17], n[18], n[19]);
         shader.setFloatUniform("rim_shape", n[20], n[21]);
+        shader.setFloatUniform("sheen", n[24], n[25], n[26]);
         applied = true;
         appliedInner = inner;
         final RenderEffect effect = RenderEffect.createRuntimeShaderEffect(shader, "img");
