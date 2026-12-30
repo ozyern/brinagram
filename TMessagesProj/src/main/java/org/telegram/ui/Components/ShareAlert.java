@@ -10,6 +10,7 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import org.telegram.ui.Components.glass.GlassConfig;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -1427,7 +1428,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 linkCopyButton = new TextView(context);
                 linkCopyButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
                 linkCopyButton.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-                linkCopyButton.setText(LocaleController.getString(R.string.Copy).toUpperCase());
+                linkCopyButton.setText(LocaleController.getString(R.string.Copy));
                 linkCopyButton.setPadding(dp(9), 0, dp(9), 0);
                 linkCopyButton.setTypeface(AndroidUtilities.bold());
                 linkCopyButton.setGravity(Gravity.CENTER);
@@ -1502,9 +1503,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 pickerTextView.setTypeface(AndroidUtilities.bold());
                 pickerTextView.setGravity(Gravity.CENTER);
                 if (darkTheme && linkToCopy[1] != null) {
-                    pickerTextView.setText(LocaleController.getString(R.string.VoipGroupCopySpeakerLinkNoCaps).toUpperCase());
+                    pickerTextView.setText(LocaleController.getString(R.string.VoipGroupCopySpeakerLinkNoCaps));
                 } else {
-                    pickerTextView.setText(LocaleController.getString(R.string.CopyLink).toUpperCase());
+                    pickerTextView.setText(LocaleController.getString(R.string.CopyLink));
                 }
                 // ScaleStateListAnimator.apply(pickerTextView, 0.015f, 1.2f);
                 pickerTextView.setOnClickListener(v -> {
@@ -1843,9 +1844,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
         fadeDrawable = new BlurredBackgroundWithFadeDrawable(
                 iBlur3FactoryFade.create(bottomFadeView, null));
-        if (!SharedConfig.chatBlurEnabled() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) || true) {
-            fadeDrawable.setFadeHeight(dp(72), true);
-        }
+        fadeDrawable.setFadeHeight(dp(72), true);
 
 
         emojiViewChildBg = iBlur3FactoryFrostedLiquidGlass.create(sizeNotifierFrameLayout, BlurredBackgroundProviderImpl.inputFieldShareAlert(resourcesProvider));
@@ -1857,12 +1856,16 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         captionContainerBg = iBlur3FactoryLiquidGlass.create(frameLayout2, BlurredBackgroundProviderImpl.inputFieldShareAlert(resourcesProvider));
         captionContainerBg.setRadius(dp(22));
         captionContainerBg.setPadding(dp(9));
+        captionContainerBg.setFramed();
+        captionContainerBg.setLeastFilm(GlassConfig.DENSE_FILM);
         frameLayout2.setPadding(dp(9), dp(7), dp(9), dp(7));
 
         if (pickerBottomLayout != null) {
             BlurredBackgroundDrawable d = iBlur3FactoryLiquidGlass.create(pickerBottomLayout, BlurredBackgroundProviderImpl.inputFieldShareAlert(resourcesProvider));
             d.setPadding(dp(9));
             d.setRadius(dp(22));
+            d.setFramed();
+            d.setLeastFilm(GlassConfig.DENSE_FILM);
             pickerBottomLayout.setBackground(d);
             pickerBottomLayout.setPadding(dp(9), dp(9), dp(9), dp(9));
         }
@@ -1871,6 +1874,8 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             BlurredBackgroundDrawable d = iBlur3FactoryLiquidGlass.create(timestampFrameLayout, BlurredBackgroundProviderImpl.inputFieldShareAlert(resourcesProvider));
             d.setPadding(dp(9));
             d.setRadius(dp(22));
+            d.setFramed();
+            d.setLeastFilm(GlassConfig.DENSE_FILM);
             timestampFrameLayout.setBackground(d);
             timestampFrameLayout.setPadding(dp(9), dp(9), dp(9), dp(9));
         }

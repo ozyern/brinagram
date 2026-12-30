@@ -278,6 +278,9 @@ public final class GlassConfig {
         return Math.min(CALM_FROST * curve().blurScale, MAX_BLUR_DP);
     }
 
+    /** Least film for bars that float over photos and avatars. */
+    public static final float DENSE_FILM = 0.88f;
+
     public static int calmTint(boolean dark) {
         if (dark && surfaceTint == 0) {
             return smoke(SmokedGlass.CALM_ALPHA);

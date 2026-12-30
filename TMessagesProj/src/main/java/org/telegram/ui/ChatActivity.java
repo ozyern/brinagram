@@ -503,6 +503,7 @@ public class ChatActivity extends BaseFragment implements
     private HintView2 bottomGiftHintView;
     private HintView2 guestBotHintView;
     private HintView2 bottomSuggestHintView;
+    private static final int TOP_PANEL_GAP_DP = 6;
     private ChatActivityTopPanelLayout topPanelLayout;
 
     private boolean ignoreItemAnimation;
@@ -12249,7 +12250,7 @@ public class ChatActivity extends BaseFragment implements
         if (!invalidateChatListViewTopPadding || chatListView == null || (fixedKeyboardHeight > 0 && searchExpandProgress == 0)) {
             return;
         }
-        float pinnedViewH = getTopPanelHeightWithPadding(dp(7))
+        float pinnedViewH = getTopPanelHeightWithPadding(dp(7 + TOP_PANEL_GAP_DP))
             + (actionBarSearchTags != null ? dp((28 + 7) * actionBarSearchTags.shownT) : 0)
             + (dp(36 + 7) * getHashtagTabsShownT());
 
@@ -12437,7 +12438,7 @@ public class ChatActivity extends BaseFragment implements
         ty += dp(36 + 7) * getHashtagTabsShownT();
 
         if (topicsTabs != null) {
-            topicsTabs.setSideMenuBackgroundMarginTop(ty   + getTopPanelHeightWithPadding(dp(7)) * getHashtagTabsShownT());
+            topicsTabs.setSideMenuBackgroundMarginTop(ty   + getTopPanelHeightWithPadding(dp(7 + TOP_PANEL_GAP_DP)) * getHashtagTabsShownT());
             ty += getTopicTabsSideSize(TopicsTabsView.Position.TOP) * FBool.or(
                 FBool.not(animatorSearchResultAsListVisibility.getFloatValue()),
                 getHashtagTabsShownT()
@@ -12445,7 +12446,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         if (topPanelLayout != null) {
-            topPanelLayout.setTranslationY(ty - dp(5) - getTopicTabsSideSize(TopicsTabsView.Position.TOP) * getHashtagTabsShownT());
+            topPanelLayout.setTranslationY(ty + dp(TOP_PANEL_GAP_DP - 5) - getTopicTabsSideSize(TopicsTabsView.Position.TOP) * getHashtagTabsShownT());
         }
     }
 
@@ -47268,7 +47269,7 @@ public class ChatActivity extends BaseFragment implements
 
         float fadeHeight = actionBar.getMeasuredHeight();
         fadeHeight += dp(7 - 6);
-        fadeHeight += getTopPanelHeightWithPadding(dp(7));
+        fadeHeight += getTopPanelHeightWithPadding(dp(7 + TOP_PANEL_GAP_DP));
         if (topicsTabs != null) {
             fadeHeight += getTopicTabsSideSize(TopicsTabsView.Position.TOP);
         }
@@ -47286,7 +47287,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         final int top = AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight() + dp(2)
-            + ((int) getTopPanelHeightWithPadding(dp(7)))
+            + ((int) getTopPanelHeightWithPadding(dp(7 + TOP_PANEL_GAP_DP)))
             + (actionBarSearchTags != null ? dp((28 + 7) * actionBarSearchTags.shownT) : 0)
             + dp((36 + 7) * getHashtagTabsShownT());
 

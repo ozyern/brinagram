@@ -282,7 +282,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     public AudioPlayerAlert(final Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context, true, resourcesProvider);
         doNotOverlayNavigationBar = true;
-        fixNavigationBar();
+        fixNavigationBar(getThemedColor(Theme.key_player_background));
 
         MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();
         if (messageObject != null) {
@@ -330,7 +330,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 }
                 ignoreLayout = true;
                 playerLayout.setVisibility(searchWas || keyboardVisible ? INVISIBLE : VISIBLE);
-                playerShadow.setVisibility(playerLayout.getVisibility());
+                playerShadow.setVisibility(playlist.size() > 1 ? playerLayout.getVisibility() : GONE);
                 int availableHeight = totalHeight - getPaddingTop();
 
                 LayoutParams layoutParams = (LayoutParams) listView.getLayoutParams();
@@ -2494,8 +2494,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 playerShadow.setVisibility(View.VISIBLE);
                 listView.setPadding(0, listView.getPaddingTop(), 0, dp(179 + 52));
             } else {
-                playerLayout.setBackgroundColor(getThemedColor(Theme.key_player_background));
-                playerShadow.setVisibility(View.VISIBLE);
+                playerLayout.setBackground(null);
+                playerShadow.setVisibility(View.GONE);
                 listView.setPadding(0, listView.getPaddingTop(), 0, 0);
             }
             updateEmptyView();

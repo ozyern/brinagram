@@ -10,6 +10,7 @@ package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.view.HapticFeedbackConstants;
 import org.telegram.ui.Components.glass.GlassCircleDrawable;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -338,6 +339,7 @@ public class ActionBarMenuItem extends FrameLayout {
                 popupLayout.getLocationOnScreen(location);
                 x -= location[0];
                 y -= location[1];
+                final View previousRow = selectedMenuView;
                 selectedMenuView = null;
                 for (int a = 0; a < popupLayout.getItemsCount(); a++) {
                     View child = popupLayout.getItemAt(a);
@@ -359,6 +361,12 @@ public class ActionBarMenuItem extends FrameLayout {
                             child.drawableHotspotChanged(x, y - child.getTop());
                             selectedMenuView = child;
                         }
+                    }
+                }
+                if (selectedMenuView != previousRow) {
+                    popupLayout.invalidate();
+                    if (selectedMenuView != null) {
+                        performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE);
                     }
                 }
             }

@@ -45,7 +45,11 @@ public class ProxyRotationController implements NotificationCenter.NotificationC
         probing = true;
         this.onlyIfFaster = onlyIfFaster;
         for (SharedConfig.ProxyInfo proxy : new ArrayList<>(SharedConfig.proxyList)) {
-            if (proxy.checking || proxy.available && SystemClock.elapsedRealtime() - proxy.availableCheckTime < FRESH_MS) {
+            final boolean failed = !onlyIfFaster && !direct && proxy == SharedConfig.currentProxy;
+            if (failed) {
+                proxy.available = false;
+            }
+            if (proxy.checking || !failed && proxy.available && SystemClock.elapsedRealtime() - proxy.availableCheckTime < FRESH_MS) {
                 continue;
             }
             proxy.checking = true;
@@ -104,6 +108,9 @@ public class ProxyRotationController implements NotificationCenter.NotificationC
             return;
         }
         if (best == current && !direct) {
+            if (!onlyIfFaster && ConnectionsManager.getInstance(UserConfig.selectedAccount).getConnectionState() == ConnectionsManager.ConnectionStateConnectingToProxy) {
+                schedule(ROTATION_TIMEOUTS.get(SharedConfig.proxyRotationTimeout) * 1000L);
+            }
             return;
         }
         if (onlyIfFaster && current != null && current.available && current.ping - best.ping < CLEARLY_FASTER_MS) {

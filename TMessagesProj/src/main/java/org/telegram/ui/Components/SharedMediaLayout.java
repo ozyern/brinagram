@@ -11825,6 +11825,8 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
             } else {
                 optionsSearchImageView.getAnimatedDrawable().setCustomEndFrame(animatingToOptions ? 50 : 100);
             }
+            final float rotation = toOptions ? 90f : 0f;
+            optionsSearchImageView.animate().rotation(rotation).setDuration(animated ? 320 : 0).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
             if (animated) {
                 optionsSearchImageView.getAnimatedDrawable().start();
             } else {

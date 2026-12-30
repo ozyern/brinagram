@@ -41,7 +41,9 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable {
 
     private Theme.ResourcesProvider resourcesProvider;
 
-    private int radiusDp = 8;
+    private static final int CAPSULE_RADIUS_DP = 24;
+
+    private int radiusDp = CAPSULE_RADIUS_DP;
 
     private final Paint paint;
     public final AnimatedTextView.AnimatedTextDrawable text;
@@ -65,7 +67,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable {
     }
 
     public ButtonWithCounterView setRound() {
-        setRoundRadius(24);
+        setRoundRadius(CAPSULE_RADIUS_DP);
         return this;
     }
 
@@ -112,7 +114,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable {
         addView(rippleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         if (filled) {
-            setBackground(Theme.createRoundRectDrawable(dp(8), backgroundColor = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)));
+            setBackground(Theme.createRoundRectDrawable(dp(radiusDp), backgroundColor = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)));
         }
 
         paint = new Paint(Paint.ANTI_ALIAS_FLAG);

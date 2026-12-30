@@ -14,6 +14,7 @@ import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.glass.GlassConfig;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -1107,7 +1108,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
     private ChatActivityFadeView fadeView;
 
     private static final int ATTACH_SCRIM_DP = 104, ATTACH_SCRIM_RISE_DP = 76;
-    private static final float ATTACH_BAR_FILM = 0.88f;
     private View bottomFadeView;
     protected FrameLayout buttonsRecyclerViewWrapper;
     protected AttachTabRail buttonsRecyclerView;
@@ -2664,7 +2664,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         tabsViewBackground.setRadius(dp(56 / 2f));
         tabsViewBackground.setPadding(dp(7));
         tabsViewBackground.setFramed();
-        tabsViewBackground.setLeastFilm(ATTACH_BAR_FILM);
+        tabsViewBackground.setLeastFilm(GlassConfig.DENSE_FILM);
         buttonsRecyclerViewWrapper.setBackground(tabsViewBackground);
 
         buttonsRecyclerView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
