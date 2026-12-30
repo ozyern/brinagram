@@ -141,6 +141,8 @@ public class GlassSettingsActivity extends UniversalFragment {
         final LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(dp(20), dp(6), dp(20), dp(8));
+        layout.setClipToPadding(false);
+        layout.setClipChildren(false);
 
         final FrameLayout top = new FrameLayout(context);
         final TextView title = label(context, 16, Theme.key_windowBackgroundWhiteBlackText);
