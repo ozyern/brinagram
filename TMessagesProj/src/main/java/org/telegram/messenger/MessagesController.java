@@ -21850,6 +21850,12 @@ public class MessagesController extends BaseController implements NotificationCe
         return threads.get(threadId);
     }
 
+    public TLRPC.User getFirstTypingUser(long dialogId, long threadId) {
+        final ConcurrentHashMap<Integer, ArrayList<PrintingUser>> threads = printingUsers.get(dialogId);
+        final ArrayList<PrintingUser> users = threads == null ? null : threads.get((int) threadId);
+        return users == null || users.isEmpty() ? null : getUser(users.get(0).userId);
+    }
+
     public Integer getPrintingStringType(long dialogId, long threadId) {
         LongSparseArray<Integer> threads = printingStringsTypes.get(dialogId);
         if (threads == null) {

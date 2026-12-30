@@ -3,18 +3,25 @@ package org.telegram.ui.Cells;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.PorterDuff;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.SpringAnimation;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -24,31 +31,47 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedEmojiSpan;
+import org.telegram.ui.Components.AnimatedLinearLayout;
 import org.telegram.ui.Components.AvatarsImageView;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LinkSpanDrawable;
+import org.telegram.ui.Components.ScaleStateListAnimator;
+import org.telegram.ui.Components.glass.TouchGlow;
 
 import java.util.ArrayList;
 
 public class DialogsHintCell extends FrameLayout {
 
+    private static final int BADGE_DP = 40;
+    private static final int MIN_HEIGHT_DP = 64;
+
     private final LinearLayout parentView;
-    private final LinearLayout contentView;
     public final AnimatedEmojiSpan.TextViewEmojis titleView;
     public final LinkSpanDrawable.LinksTextView messageView;
     private final ImageView chevronView;
     private final ImageView closeView;
+    private final ImageView iconView;
+    private final TextView actionView;
     public final BackupImageView imageView;
     private final AvatarsImageView avatarsImageView;
+    private final TouchGlow glow;
+    private final int touchSlop;
+
+    private OnClickListener closeListener;
+    private SpringAnimation swipeSpring;
+    private VelocityTracker velocityTracker;
+    private float downX, downY, dragStart;
+    private boolean dragging;
 
     public boolean titleIsError;
 
     public DialogsHintCell(@NonNull Context context) {
         super(context);
-
         setWillNotDraw(false);
-        setPadding(dp(9), dp(5), dp(9), dp(7));
+        setPadding(dp(14), dp(10), dp(10), dp(10));
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        glow = new TouchGlow(this, 0xFFFFFFFF, false);
 
         avatarsImageView = new AvatarsImageView(context, false);
         avatarsImageView.setStepFactor(46f / 81f);
@@ -58,68 +81,102 @@ public class DialogsHintCell extends FrameLayout {
         imageView = new BackupImageView(context);
         imageView.setVisibility(View.GONE);
 
-        contentView = new LinearLayout(context);
+        iconView = new ImageView(context);
+        iconView.setScaleType(ImageView.ScaleType.CENTER);
+        iconView.setVisibility(View.GONE);
+
+        final int side = LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT;
+        final LinearLayout contentView = new LinearLayout(context);
         contentView.setOrientation(LinearLayout.VERTICAL);
-        contentView.setPadding(LocaleController.isRTL ? dp(24) : 0, 0, LocaleController.isRTL ? 0 : dp(24), 0);
 
         titleView = new AnimatedEmojiSpan.TextViewEmojis(context);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         titleView.setTypeface(AndroidUtilities.bold());
-        titleView.setMaxLines(5);
-
-        contentView.addView(titleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP));
+        titleView.setMaxLines(2);
+        titleView.setGravity(side);
+        contentView.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         messageView = new LinkSpanDrawable.LinksTextView(context);
         messageView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         messageView.setEllipsize(TextUtils.TruncateAt.END);
-        messageView.setMaxLines(5);
-        contentView.addView(messageView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, Gravity.TOP));
+        messageView.setMaxLines(3);
+        messageView.setGravity(side);
+        contentView.addView(messageView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 1, 0, 0));
 
         NotificationCenter.listenEmojiLoading(titleView);
         NotificationCenter.listenEmojiLoading(messageView);
 
-        parentView = new LinearLayout(context);
-        parentView.setOrientation(LinearLayout.HORIZONTAL);
-        if (LocaleController.isRTL) {
-            parentView.addView(contentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER_VERTICAL, 7, 0, 7, 0));
-            parentView.addView(avatarsImageView, LayoutHelper.createFrame(0, LayoutHelper.MATCH_PARENT, Gravity.CENTER_VERTICAL, 0, 0, -2, 0));
-            parentView.addView(imageView, LayoutHelper.createFrame(36, 36, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, -2, 0));
-        } else {
-            parentView.addView(imageView, LayoutHelper.createFrame(36, 36, Gravity.CENTER_VERTICAL | Gravity.LEFT, -2, 0, 0, 0));
-            parentView.addView(avatarsImageView, LayoutHelper.createFrame(0, LayoutHelper.MATCH_PARENT, Gravity.CENTER_VERTICAL, -2, 0, 0, 0));
-            parentView.addView(contentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER_VERTICAL, 7, 0, 7, 0));
-        }
-        addView(parentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        parentView.setClipChildren(false);
-        parentView.setClipToPadding(false);
+        actionView = new TextView(context);
+        actionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        actionView.setTypeface(AndroidUtilities.bold());
+        actionView.setGravity(Gravity.CENTER);
+        actionView.setSingleLine(true);
+        actionView.setPadding(dp(14), 0, dp(14), 0);
+        actionView.setVisibility(View.GONE);
+        ScaleStateListAnimator.apply(actionView, 0.04f, 1.4f);
 
         chevronView = new ImageView(context);
-        chevronView.setImageResource(R.drawable.arrow_newchat);
-        addView(chevronView, LayoutHelper.createFrame(16, 16, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 4, 0, 4, 0));
+        chevronView.setImageResource(R.drawable.brina_chevron);
+        chevronView.setScaleType(ImageView.ScaleType.CENTER);
+        chevronView.setScaleX(LocaleController.isRTL ? -1 : 1);
 
         closeView = new ImageView(context);
-        closeView.setImageResource(R.drawable.msg_close);
-        closeView.setPadding(dp(6), dp(6), dp(6), dp(6));
-        addView(closeView, LayoutHelper.createFrame(36, 36, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, -4, 0, -4, 0));
+        closeView.setImageResource(R.drawable.ic_close_white);
+        closeView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        closeView.setPadding(dp(7), dp(7), dp(7), dp(7));
+        closeView.setContentDescription(LocaleController.getString(R.string.Close));
         closeView.setVisibility(GONE);
+        ScaleStateListAnimator.apply(closeView, 0.08f, 1.4f);
+
+        parentView = new LinearLayout(context);
+        parentView.setOrientation(LinearLayout.HORIZONTAL);
+        parentView.setGravity(Gravity.CENTER_VERTICAL);
+        parentView.setClipChildren(false);
+        addItem(iconView, BADGE_DP, BADGE_DP, 0, 12);
+        addItem(imageView, BADGE_DP, BADGE_DP, 0, 12);
+        addItem(avatarsImageView, 0, BADGE_DP, 0, 12);
+        final LinearLayout.LayoutParams contentParams = LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 0, 0);
+        parentView.addView(contentView, LocaleController.isRTL ? 0 : -1, contentParams);
+        addItem(actionView, LayoutHelper.WRAP_CONTENT, 32, 10, 0);
+        addItem(chevronView, 24, 24, 6, 0);
+        addItem(closeView, 28, 28, 8, 2);
+        addView(parentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+
         setClipToPadding(false);
         setClipChildren(false);
         updateColors();
     }
 
-    public void setCompact(boolean compact) {
-
+    private void addItem(View view, int width, int height, int start, int end) {
+        final boolean rtl = LocaleController.isRTL;
+        parentView.addView(view, rtl ? 0 : -1, LayoutHelper.createLinear(width, height, Gravity.CENTER_VERTICAL, rtl ? end : start, 0, rtl ? start : end, 0));
     }
 
     public void updateColors() {
-        titleView.setTextColor(Theme.getColor(titleIsError ? Theme.key_text_RedBold : Theme.key_windowBackgroundWhiteBlackText));
-        messageView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        final int text = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), gray = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText);
+        titleView.setTextColor(titleIsError ? Theme.getColor(Theme.key_text_RedBold) : text);
+        messageView.setTextColor(gray);
         messageView.setLinkTextColor(Theme.getColor(Theme.key_chat_messageLinkIn));
-        chevronView.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText), PorterDuff.Mode.SRC_IN);
-        closeView.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText), PorterDuff.Mode.SRC_IN);
-        closeView.setBackground(Theme.AdaptiveRipple.filledCircle());
-        // setBackground(Theme.AdaptiveRipple.filledRect());
+        chevronView.setColorFilter(gray, PorterDuff.Mode.SRC_IN);
+        closeView.setColorFilter(gray, PorterDuff.Mode.SRC_IN);
+        closeView.setBackground(Theme.createRoundRectDrawable(dp(14), Theme.multAlpha(text, 0.07f)));
+        actionView.setTextColor(0xFFFFFFFF);
+        actionView.setBackground(Theme.createRoundRectDrawable(dp(16), Theme.getColor(Theme.key_windowBackgroundWhiteBlueIcon)));
+    }
+
+    public void setIcon(int resId, int color) {
+        iconView.setImageResource(resId);
+        iconView.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+        iconView.setBackground(Theme.createRoundRectDrawable(dp(BADGE_DP / 2f), Theme.multAlpha(color, 0.14f)));
+        iconView.setVisibility(View.VISIBLE);
+    }
+
+    public void setAction(CharSequence text) {
+        actionView.setText(text);
+        actionView.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+        actionView.setOnClickListener(v -> performClick());
+        chevronView.setVisibility(View.GONE);
     }
 
     public void setAvatars(int currentAccount, ArrayList<TLRPC.User> users) {
@@ -127,14 +184,14 @@ public class DialogsHintCell extends FrameLayout {
         final boolean updated = count != avatarsImageView.avatarsDrawable.count;
         if (count <= 1) {
             avatarsImageView.setAvatarsTextSize(dp(22));
-            avatarsImageView.setSize(dp(36));
+            avatarsImageView.setSize(dp(BADGE_DP));
         } else {
             avatarsImageView.setAvatarsTextSize(dp(20));
             avatarsImageView.setSize(dp(30));
         }
         avatarsImageView.setCount(count);
         avatarsImageView.setVisibility(count <= 0 ? View.GONE : View.VISIBLE);
-        avatarsImageView.getLayoutParams().width = count <= 1 ? dp(36) : dp(30 + 18 * (count - 1));
+        avatarsImageView.getLayoutParams().width = count <= 1 ? dp(BADGE_DP) : dp(30 + 18 * (count - 1));
         if (updated) parentView.requestLayout();
         if (users != null) {
             for (int i = 0; i < 3; ++i) {
@@ -145,8 +202,9 @@ public class DialogsHintCell extends FrameLayout {
     }
 
     public void clear() {
-        setCompact(false);
         setAvatars(UserConfig.selectedAccount, null);
+        iconView.setVisibility(View.GONE);
+        actionView.setVisibility(View.GONE);
         imageView.setVisibility(View.GONE);
         imageView.clearImage();
     }
@@ -158,6 +216,7 @@ public class DialogsHintCell extends FrameLayout {
     public void setText(CharSequence title, CharSequence subtitle) {
         setText(title, subtitle, true, false);
     }
+
     public void setText(CharSequence title, CharSequence subtitle, boolean showChevron, boolean error) {
         titleIsError = error;
         titleView.setVisibility(TextUtils.isEmpty(title) ? GONE : VISIBLE);
@@ -166,13 +225,13 @@ public class DialogsHintCell extends FrameLayout {
         messageView.setText(subtitle);
         chevronView.setVisibility(showChevron ? VISIBLE : GONE);
         closeView.setVisibility(GONE);
-        final int padding = showChevron ? dp(24) : 0;
-        contentView.setPadding(LocaleController.isRTL ? padding : 0, 0, LocaleController.isRTL ? 0 : padding, 0);
+        closeListener = null;
         updateColors();
     }
 
     public void setOnCloseListener(OnClickListener closeListener) {
-        chevronView.setVisibility(INVISIBLE);
+        this.closeListener = closeListener;
+        chevronView.setVisibility(GONE);
         closeView.setVisibility(VISIBLE);
         closeView.setOnClickListener(closeListener);
     }
@@ -185,29 +244,130 @@ public class DialogsHintCell extends FrameLayout {
         });
     }
 
+    private View swipeTarget() {
+        final ViewParent parent = getParent();
+        return parent instanceof AnimatedLinearLayout && ((AnimatedLinearLayout) parent).getEntriesCount() == 1 ? (View) parent : this;
+    }
+
+    private boolean trackDrag(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downX = event.getRawX();
+                downY = event.getRawY();
+                dragging = false;
+                if (velocityTracker != null) {
+                    velocityTracker.recycle();
+                }
+                velocityTracker = VelocityTracker.obtain();
+                if (closeListener != null) {
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                break;
+            case MotionEvent.ACTION_MOVE:
+                final float dx = event.getRawX() - downX, dy = event.getRawY() - downY;
+                if (!dragging && closeListener != null) {
+                    if (Math.abs(dy) > touchSlop && Math.abs(dy) > Math.abs(dx)) {
+                        getParent().requestDisallowInterceptTouchEvent(false);
+                    } else if (Math.abs(dx) > touchSlop) {
+                        dragging = true;
+                        if (swipeSpring != null) {
+                            swipeSpring.cancel();
+                        }
+                        dragStart = swipeTarget().getTranslationX() - dx;
+                    }
+                }
+                break;
+        }
+        if (velocityTracker != null) {
+            final MotionEvent raw = MotionEvent.obtain(event);
+            raw.setLocation(event.getRawX(), event.getRawY());
+            velocityTracker.addMovement(raw);
+            raw.recycle();
+        }
+        return dragging;
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        return trackDrag(event) || super.onInterceptTouchEvent(event);
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (getAlpha() < .5f) {
             return false;
         }
-        return super.onTouchEvent(event);
+        final boolean wasDragging = dragging;
+        if (event.getActionMasked() != MotionEvent.ACTION_DOWN || velocityTracker == null) {
+            trackDrag(event);
+        }
+        if (!dragging) {
+            glow.onTouch(event);
+            return super.onTouchEvent(event);
+        }
+        if (!wasDragging) {
+            final MotionEvent cancel = MotionEvent.obtain(event);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            glow.onTouch(cancel);
+            super.onTouchEvent(cancel);
+            cancel.recycle();
+        }
+        final View target = swipeTarget();
+        final int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_MOVE) {
+            target.setTranslationX(dragStart + event.getRawX() - downX);
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            velocityTracker.computeCurrentVelocity(1000);
+            settle(target, velocityTracker.getXVelocity(), action == MotionEvent.ACTION_CANCEL);
+            dragging = false;
+        }
+        return true;
     }
 
-    private int height;
+    private void settle(View target, float velocity, boolean cancelled) {
+        final float x = target.getTranslationX();
+        final boolean away = !cancelled && (Math.abs(x) > target.getWidth() * 0.35f || Math.abs(velocity) > dp(700) && velocity * x > 0);
+        final float end = away ? Math.signum(x) * target.getWidth() : 0;
+        swipeSpring = new SpringAnimation(target, DynamicAnimation.TRANSLATION_X, end);
+        swipeSpring.getSpring().setStiffness(420f).setDampingRatio(away ? 1f : 0.78f);
+        swipeSpring.setStartVelocity(velocity);
+        final OnClickListener listener = closeListener;
+        swipeSpring.addEndListener((animation, canceled, value, v) -> {
+            if (away && !canceled) {
+                if (listener != null) {
+                    listener.onClick(closeView);
+                }
+                // The parent keeps drawing the row until its collapse animation ends.
+                AndroidUtilities.runOnUIThread(() -> target.setTranslationX(0), 400);
+            }
+        });
+        swipeSpring.start();
+    }
+
+    @Override
+    protected void dispatchDraw(@NonNull Canvas canvas) {
+        glow.draw(canvas, dp(22));
+        super.dispatchDraw(canvas);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (swipeSpring != null) {
+            swipeSpring.cancel();
+        }
+        if (velocityTracker != null) {
+            velocityTracker.recycle();
+            velocityTracker = null;
+        }
+        glow.release();
+    }
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(AndroidUtilities.displaySize.y, MeasureSpec.AT_MOST));
-        contentView.measure(
-            MeasureSpec.makeMeasureSpec(contentView.getMeasuredWidth(), MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(AndroidUtilities.displaySize.y, MeasureSpec.AT_MOST)
-        );
-        this.height = contentView.getMeasuredHeight() + getPaddingTop() + getPaddingBottom();
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
-
-        closeView.setTranslationY((getPaddingBottom() - getPaddingTop()) / 2f);
-        avatarsImageView.setTranslationY((getPaddingBottom() - getPaddingTop()) / 2f);
-        imageView.setTranslationY((getPaddingBottom() - getPaddingTop()) / 2f);
-        chevronView.setTranslationY((getPaddingBottom() - getPaddingTop()) / 2f);
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        if (getMeasuredHeight() < dp(MIN_HEIGHT_DP)) {
+            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(MIN_HEIGHT_DP), MeasureSpec.EXACTLY));
+        }
     }
 }

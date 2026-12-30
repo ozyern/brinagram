@@ -34,6 +34,7 @@ import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.RLottieImageView;
 
 import java.util.ArrayList;
@@ -366,7 +367,8 @@ public class TextSettingsCell extends FrameLayout {
 
         if (needDivider) {
             int offset = AndroidUtilities.dp(imageView.getVisibility() == View.VISIBLE ? 58 : 20);
-            canvas.drawLine(LocaleController.isRTL ? 0 : offset, getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? offset : 0), getMeasuredHeight() - 1, Theme.dividerPaint);
+            final int dividerEnd = RecyclerListView.getDividerEndInset(this);
+            canvas.drawLine(LocaleController.isRTL ? dividerEnd : offset, getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? offset : dividerEnd), getMeasuredHeight() - 1, Theme.dividerPaint);
         }
     }
 

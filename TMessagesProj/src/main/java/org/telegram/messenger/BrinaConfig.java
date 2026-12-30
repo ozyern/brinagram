@@ -25,6 +25,13 @@ public final class BrinaConfig {
 
     public static boolean preferIPv6;
 
+    public static final int DOWNLOAD_STOCK = 0, DOWNLOAD_FAST = 1, DOWNLOAD_EXTREME = 2;
+    public static int downloadProfile = DOWNLOAD_FAST;
+    public static boolean uploadBoost = true;
+    public static boolean prioritizeManualDownloads = true;
+    public static boolean keepTransfersAlive = true;
+    public static boolean fastIpv4Fallback = true;
+
     private BrinaConfig() {}
 
     private static SharedPreferences prefs() {
@@ -53,6 +60,11 @@ public final class BrinaConfig {
             dockFolds = p.getBoolean("dockFolds", true);
             disableNumberRounding = p.getBoolean("disableNumberRounding", false);
             preferIPv6 = p.getBoolean("preferIPv6", false);
+            downloadProfile = Math.max(DOWNLOAD_STOCK, Math.min(DOWNLOAD_EXTREME, p.getInt("downloadProfile", DOWNLOAD_FAST)));
+            uploadBoost = p.getBoolean("uploadBoost", true);
+            prioritizeManualDownloads = p.getBoolean("prioritizeManualDownloads", true);
+            keepTransfersAlive = p.getBoolean("keepTransfersAlive", true);
+            fastIpv4Fallback = p.getBoolean("fastIpv4Fallback", true);
             loaded = true;
         }
     }
@@ -73,6 +85,10 @@ public final class BrinaConfig {
             case "askBeforeCall": value = askBeforeCall = !askBeforeCall; break;
             case "hideStories": value = hideStories = !hideStories; break;
             case "disableNumberRounding": value = disableNumberRounding = !disableNumberRounding; break;
+            case "uploadBoost": value = uploadBoost = !uploadBoost; break;
+            case "prioritizeManualDownloads": value = prioritizeManualDownloads = !prioritizeManualDownloads; break;
+            case "keepTransfersAlive": value = keepTransfersAlive = !keepTransfersAlive; break;
+            case "fastIpv4Fallback": value = fastIpv4Fallback = !fastIpv4Fallback; break;
             case "preferIPv6": value = preferIPv6 = !preferIPv6; break;
             default: throw new IllegalArgumentException("Unknown setting " + key);
         }
@@ -94,8 +110,24 @@ public final class BrinaConfig {
             case "askBeforeCall": return askBeforeCall;
             case "hideStories": return hideStories;
             case "disableNumberRounding": return disableNumberRounding;
+            case "uploadBoost": return uploadBoost;
+            case "prioritizeManualDownloads": return prioritizeManualDownloads;
+            case "keepTransfersAlive": return keepTransfersAlive;
+            case "fastIpv4Fallback": return fastIpv4Fallback;
             case "preferIPv6": return preferIPv6;
             default: throw new IllegalArgumentException("Unknown setting " + key);
         }
+    }
+
+    public static void setDownloadProfile(int value) {
+        load();
+        downloadProfile = value;
+        prefs().edit().putInt("downloadProfile", value).apply();
+    }
+
+    /** Bytes in flight per data center, in MB. Values at or below Telegram's own window change nothing. */
+    public static int downloadWindowMb() {
+        load();
+        return downloadProfile == DOWNLOAD_EXTREME ? 8 : downloadProfile == DOWNLOAD_FAST ? 4 : 0;
     }
 }

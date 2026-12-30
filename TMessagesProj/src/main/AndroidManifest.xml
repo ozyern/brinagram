@@ -523,6 +523,11 @@
             android:foregroundServiceType="dataSync"
         />
         <service
+            android:name=".TransferService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service
             android:name=".ImportingService"
             android:enabled="true"
             android:exported="true"

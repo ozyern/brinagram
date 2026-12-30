@@ -67,6 +67,8 @@ public:
     void pauseNetwork();
     void setNetworkAvailable(bool value, int32_t type, bool slow);
     void setIpStrategy(uint8_t value);
+    void setNetworkTuning(int32_t downloadWindowMb, bool ipv4Fallback);
+    void resetConnections();
     void init(uint32_t version, int32_t layer, int32_t apiId, std::string deviceModel, std::string systemVersion, std::string appVersion, std::string langCode, std::string systemLangCode, std::string configPath, std::string logPath, std::string regId, std::string cFingerprint, std::string installerId, std::string packageId, int32_t timezoneOffset, int64_t userId, bool userPremium, bool isPaused, bool enablePushConnection, bool hasNetwork, int32_t networkType, int32_t performanceClass);
     void setProxySettings(std::string address, uint16_t port, std::string username, std::string password, std::string secret);
     void setLangCode(std::string langCode);
@@ -205,6 +207,18 @@ private:
     bool networkAvailable = true;
     bool networkSlow = false;
     uint8_t ipStrategy = USE_IPV4_ONLY;
+    struct DownloadStepDown {
+        uint32_t shift = 0;
+        int64_t recoverTime = 0;
+    };
+    std::map<uint32_t, DownloadStepDown> downloadStepDowns;
+    uint32_t downloadWindowBytes = 0;
+    bool fastIpv4Fallback = false;
+    int64_t ipv4FallbackUntil = 0;
+    int64_t lastReceiveTime = 0;
+    int64_t wakeProbeTime = 0;
+    void resetConnectionsInternal();
+    void stepDownDownloads(uint32_t datacenterId);
     bool lastProtocolIsIpv6 = false;
     bool lastProtocolUsefullData = false;
     std::vector<ConnectionSocket *> activeConnections;

@@ -316,6 +316,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             sizeBar = new SeekBarView(context);
             sizeBar.setReportChanges(true);
             sizeBar.setSeparatorsCount(endFontSize - startFontSize + 1);
+            sizeBar.setPillStyle();
             sizeBar.setDelegate(new SeekBarView.SeekBarViewDelegate() {
                 @Override
                 public void onSeekBarDrag(boolean stop, float progress) {
@@ -400,6 +401,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             sizeBar = new SeekBarView(context);
             sizeBar.setReportChanges(true);
             sizeBar.setSeparatorsCount(endRadius - startRadius + 1);
+            sizeBar.setPillStyle();
             sizeBar.setDelegate(new SeekBarView.SeekBarViewDelegate() {
                 @Override
                 public void onSeekBarDrag(boolean stop, float progress) {

@@ -2,14 +2,13 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.content.Context;
 import android.view.View;
 
 import org.telegram.messenger.BrinaConfig;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
-import org.telegram.messenger.UserConfig;
-import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
@@ -29,11 +28,31 @@ public class BrinaSettingsActivity extends UniversalFragment {
     private static final int ID_INSTANT_CAMERA = 8;
     private static final int ID_VOICE_AUTOPLAY = 9;
     private static final int ID_PROXIMITY = 10;
-    private static final int ID_PREFER_IPV6 = 11;
+    private static final int ID_NETWORK = 11;
     private static final int ID_PLAIN_CHAT_BACKGROUND = 12;
     private static final int ID_SHOW_MESSAGE_TIME = 13;
     private static final int ID_GLASS_SETTINGS = 14;
     private static final int ID_REPLAY_SETUP = 15;
+    private static final int ID_PREVIEW_POPUPS = 16;
+
+    @Override
+    public boolean isSupportEdgeToEdge() {
+        return true;
+    }
+
+    @Override
+    public void onInsets(int left, int top, int right, int bottom) {
+        listView.setPadding(0, 0, 0, bottom);
+        listView.setClipToPadding(false);
+    }
+
+    @Override
+    public View createView(Context context) {
+        super.createView(context);
+        listView.setSections();
+        actionBar.setAdaptiveBackground(listView);
+        return fragmentView;
+    }
 
     @Override
     protected CharSequence getTitle() {
@@ -70,9 +89,11 @@ public class BrinaSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.BrinaSettingsConnection)));
-        items.add(UItem.asCheck(ID_PREFER_IPV6, getString(R.string.BrinaPreferIPv6)).setChecked(BrinaConfig.preferIPv6));
-        items.add(UItem.asShadow(getString(R.string.BrinaPreferIPv6Info)));
+        items.add(UItem.asButton(ID_NETWORK, getString(R.string.BrinaNetworkTitle)));
+        items.add(UItem.asShadow(null));
 
+        items.add(UItem.asHeader(getString(R.string.BrinaSettingsLabs)));
+        items.add(UItem.asButton(ID_PREVIEW_POPUPS, getString(R.string.BrinaPreviewTitle)));
         items.add(UItem.asButton(ID_REPLAY_SETUP, getString(R.string.BrinaSetupReplay)));
         items.add(UItem.asShadow(getString(R.string.BrinaSetupReplayInfo)));
     }
@@ -86,6 +107,9 @@ public class BrinaSettingsActivity extends UniversalFragment {
                 break;
             case ID_REPLAY_SETUP:
                 presentFragment(org.telegram.ui.setup.SetupWizardActivity.preview());
+                return;
+            case ID_PREVIEW_POPUPS:
+                presentFragment(new PopupPreviewActivity());
                 return;
             case ID_GLASS_SETTINGS:
                 presentFragment(new GlassSettingsActivity());
@@ -124,14 +148,9 @@ public class BrinaSettingsActivity extends UniversalFragment {
             case ID_PROXIMITY:
                 BrinaConfig.toggle("disableProximityEvents");
                 break;
-            case ID_PREFER_IPV6:
-                BrinaConfig.toggle("preferIPv6");
-                for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                    if (UserConfig.getInstance(a).isClientActivated()) {
-                        ConnectionsManager.getInstance(a).checkConnection();
-                    }
-                }
-                break;
+            case ID_NETWORK:
+                presentFragment(new NetworkSettingsActivity());
+                return;
             default:
                 return;
         }

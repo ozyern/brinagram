@@ -850,6 +850,9 @@ public class FileLoader extends BaseController {
         final String finalFileName = fileName;
         FileLoadOperation operation = loadOperationPaths.get(finalFileName);
 
+        if (priority == PRIORITY_NORMAL && BrinaConfig.prioritizeManualDownloads && parentObject instanceof MessageObject && ((MessageObject) parentObject).putInDownloadsStore) {
+            priority = PRIORITY_NORMAL_UP;
+        }
         priority = getPriorityValue(priority);
 
         if (operation != null) {

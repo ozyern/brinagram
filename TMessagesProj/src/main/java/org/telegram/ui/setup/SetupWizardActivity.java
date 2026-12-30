@@ -26,6 +26,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -415,6 +416,11 @@ public final class SetupWizardActivity extends BaseFragment implements Notificat
         passwordField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         passwordField.setTransformationMethod(PasswordTransformationMethod.getInstance());
         passwordField.setPadding(AndroidUtilities.dp(16), 0, AndroidUtilities.dp(16), 0);
+        passwordField.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        passwordField.setOnEditorActionListener((v, action, event) -> {
+            next();
+            return true;
+        });
         passwordCard = new SetupCardDrawable(SetupStyle.CARD_RADIUS);
         passwordField.setBackground(passwordCard);
         passwordField.setOnFocusChangeListener((v, focused) -> passwordCard.setFocus(focused ? 1f : 0f));
@@ -574,7 +580,7 @@ public final class SetupWizardActivity extends BaseFragment implements Notificat
         final LinearLayout motion = card(context);
         final SetupRow flow = new SetupRow(context, R.drawable.brina_set_glass, SetupStyle.accent(), LocaleController.getString(R.string.BrinaSetupFlow), LocaleController.getString(R.string.BrinaSetupFlowText), true, true);
         final SetupRow saver = new SetupRow(context, R.drawable.brina_set_power, 0xFF00BD13, LocaleController.getString(R.string.BrinaSetupSaver), LocaleController.getString(R.string.BrinaSetupSaverText), true, false);
-        final boolean full = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        final boolean full = LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS);
         flow.setChecked(full, false);
         saver.setChecked(!full, false);
         final View.OnClickListener chooseMotion = v -> {

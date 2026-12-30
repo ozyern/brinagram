@@ -731,6 +731,7 @@ public class LiteModeSettingsActivity extends BaseFragment {
 
             seekBarView = new SeekBarView(context, true, null);
             seekBarView.setReportChanges(true);
+            seekBarView.setPillStyle();
             seekBarView.setDelegate(new SeekBarView.SeekBarViewDelegate() {
                 @Override
                 public void onSeekBarDrag(boolean stop, float progress) {

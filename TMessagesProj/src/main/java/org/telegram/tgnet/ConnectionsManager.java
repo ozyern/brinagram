@@ -29,6 +29,7 @@ import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BaseController;
+import org.telegram.messenger.BrinaConfig;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.CaptchaController;
 import org.telegram.messenger.EmuDetector;
@@ -638,7 +639,17 @@ public class ConnectionsManager extends BaseController {
             FileLog.d("selected ip strategy " + selectedStrategy);
         }
         native_setIpStrategy(currentAccount, selectedStrategy);
+        applyNetworkTuning();
         native_setNetworkAvailable(currentAccount, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), ApplicationLoader.isConnectionSlow());
+    }
+
+    public void applyNetworkTuning() {
+        BrinaConfig.load();
+        native_setNetworkTuning(currentAccount, BrinaConfig.downloadWindowMb(), BrinaConfig.fastIpv4Fallback);
+    }
+
+    public void resetConnections() {
+        native_resetConnections(currentAccount);
     }
 
     public void setPushConnectionEnabled(boolean value) {
@@ -689,6 +700,7 @@ public class ConnectionsManager extends BaseController {
         }
 
         native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
+        applyNetworkTuning();
         checkConnection();
     }
 
@@ -1006,6 +1018,8 @@ public class ConnectionsManager extends BaseController {
     public static native void native_moveDatacenter(int currentAccount, int datacenterId);
     public static native void native_setNetworkAvailable(int currentAccount, boolean value, int networkType, boolean slow);
     public static native void native_resumeNetwork(int currentAccount, boolean partial);
+    public static native void native_setNetworkTuning(int currentAccount, int downloadWindowMb, boolean ipv4Fallback);
+    public static native void native_resetConnections(int currentAccount);
     public static native long native_getCurrentTimeMillis(int currentAccount);
     public static native int native_getCurrentTime(int currentAccount);
     public static native int native_getCurrentPingTime(int currentAccount);

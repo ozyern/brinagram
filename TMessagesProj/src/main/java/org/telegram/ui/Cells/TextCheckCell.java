@@ -19,6 +19,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.text.Layout;
 import android.text.TextUtils;
 import android.util.Property;
 import android.util.TypedValue;
@@ -37,6 +38,7 @@ import org.telegram.ui.AvatarSpan;
 import org.telegram.ui.Components.AnimationProperties;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.RLottieImageView;
 import org.telegram.ui.Components.Switch;
 
@@ -145,12 +147,16 @@ public class TextCheckCell extends FrameLayout {
         return checkBox;
     }
 
+    private boolean titleWraps(int width) {
+        return textView.getMaxLines() > 1 && Layout.getDesiredWidth(textView.getText(), textView.getPaint()) > width - AndroidUtilities.dp(padding + 70);
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (isMultiline) {
             super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         } else {
-            super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(valueTextView.getVisibility() == VISIBLE ? 64 : height) + (needDivider ? 1 : 0), MeasureSpec.EXACTLY));
+            super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(valueTextView.getVisibility() == VISIBLE ? 64 : titleWraps(MeasureSpec.getSize(widthMeasureSpec)) ? Math.max(height, 72) : height) + (needDivider ? 1 : 0), MeasureSpec.EXACTLY));
         }
     }
 
@@ -173,6 +179,8 @@ public class TextCheckCell extends FrameLayout {
         checkBox.setChecked(checked, attached);
         needDivider = divider;
         valueTextView.setVisibility(GONE);
+        textView.setSingleLine(false);
+        textView.setMaxLines(2);
         LayoutParams layoutParams = (LayoutParams) textView.getLayoutParams();
         layoutParams.height = LayoutParams.MATCH_PARENT;
         layoutParams.topMargin = 0;
@@ -232,6 +240,7 @@ public class TextCheckCell extends FrameLayout {
         checkBox.setChecked(checked, false);
         needDivider = divider;
         valueTextView.setVisibility(VISIBLE);
+        textView.setSingleLine(true);
         isMultiline = multiline;
         if (multiline) {
             valueTextView.setLines(0);
@@ -260,6 +269,7 @@ public class TextCheckCell extends FrameLayout {
         checkBox.setVisibility(View.GONE);
         needDivider = divider;
         valueTextView.setVisibility(VISIBLE);
+        textView.setSingleLine(true);
         isMultiline = multiline;
         if (multiline) {
             valueTextView.setLines(0);
@@ -396,10 +406,11 @@ public class TextCheckCell extends FrameLayout {
         if (needDivider) {
             Paint dividerPaint = resourcesProvider != null ? resourcesProvider.getPaint(Theme.key_paint_divider) : Theme.dividerPaint;
             if (dividerPaint != null) {
+                final int dividerEnd = RecyclerListView.getDividerEndInset(this);
                 if (imageView != null) {
-                    canvas.drawLine(LocaleController.isRTL ? 0 : padding, getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? padding : 0), getMeasuredHeight() - 1, dividerPaint);
+                    canvas.drawLine(LocaleController.isRTL ? dividerEnd : padding, getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? padding : dividerEnd), getMeasuredHeight() - 1, dividerPaint);
                 } else {
-                    canvas.drawLine(LocaleController.isRTL ? 0 : AndroidUtilities.dp(20), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? AndroidUtilities.dp(20) : 0), getMeasuredHeight() - 1, dividerPaint);
+                    canvas.drawLine(LocaleController.isRTL ? dividerEnd : AndroidUtilities.dp(20), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? AndroidUtilities.dp(20) : dividerEnd), getMeasuredHeight() - 1, dividerPaint);
                 }
             }
         }

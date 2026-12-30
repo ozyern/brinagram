@@ -292,7 +292,11 @@ void Connection::connect() {
     if (strategy == USE_IPV6_ONLY) {
         ipv6 = TcpAddressFlagIpv6;
     } else if (strategy == USE_IPV4_IPV6_RANDOM) {
-        if (ConnectionsManager::getInstance(currentDatacenter->instanceNum).lastProtocolUsefullData) {
+        ConnectionsManager &manager = ConnectionsManager::getInstance(currentDatacenter->instanceNum);
+        if (manager.fastIpv4Fallback && manager.getCurrentTimeMonotonicMillis() < manager.ipv4FallbackUntil) {
+            ipv6 = 0;
+            manager.lastProtocolIsIpv6 = false;
+        } else if (ConnectionsManager::getInstance(currentDatacenter->instanceNum).lastProtocolUsefullData) {
             ipv6 = ConnectionsManager::getInstance(currentDatacenter->instanceNum).lastProtocolIsIpv6 ? TcpAddressFlagIpv6 : 0;
         } else {
             uint8_t value;
@@ -364,6 +368,7 @@ void Connection::connect() {
     lastPacketLength = 0;
     wasConnected = false;
     hasSomeDataSinceLastConnect = false;
+    connectedOverIpv6 = ipv6 != 0 && strategy == USE_IPV4_IPV6_RANDOM;
     openConnection(hostAddress, hostPort, secret, ipv6 != 0, ConnectionsManager::getInstance(currentDatacenter->instanceNum).currentNetworkType);
     if (connectionType == ConnectionTypeProxy) {
         setTimeout(5);
@@ -385,6 +390,9 @@ void Connection::connect() {
         } else {
             setTimeout(12);
         }
+    }
+    if (connectedOverIpv6 && ConnectionsManager::getInstance(currentDatacenter->instanceNum).fastIpv4Fallback) {
+        setTimeout(3);
     }
     connectionInProcess = false;
 }
@@ -662,6 +670,10 @@ void Connection::onDisconnectedInternal(int32_t reason, int32_t error) {
         if (wasConnected && reason == 2 && currentTimeout < 16) {
             currentTimeout += 2;
         }
+    }
+    if (connectedOverIpv6 && !hasSomeDataSinceLastConnect) {
+        ConnectionsManager &manager = ConnectionsManager::getInstance(currentDatacenter->instanceNum);
+        manager.ipv4FallbackUntil = manager.getCurrentTimeMonotonicMillis() + IPV4_FALLBACK_TIME;
     }
     generation++;
     firstPacketSent = false;

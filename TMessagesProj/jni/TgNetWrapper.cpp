@@ -270,6 +270,14 @@ void resumeNetwork(JNIEnv *env, jclass c, jint instanceNum, jboolean partial) {
     ConnectionsManager::getInstance(instanceNum).resumeNetwork(partial);
 }
 
+void setNetworkTuning(JNIEnv *env, jclass c, jint instanceNum, jint downloadWindowMb, jboolean ipv4Fallback) {
+    ConnectionsManager::getInstance(instanceNum).setNetworkTuning(downloadWindowMb, ipv4Fallback);
+}
+
+void resetConnections(JNIEnv *env, jclass c, jint instanceNum) {
+    ConnectionsManager::getInstance(instanceNum).resetConnections();
+}
+
 void updateDcSettings(JNIEnv *env, jclass c, jint instanceNum) {
     ConnectionsManager::getInstance(instanceNum).updateDcSettings(0, false, false);
 }
@@ -547,6 +555,8 @@ static JNINativeMethod ConnectionsManagerMethods[] = {
         {"native_switchBackend", "(IZ)V", (void *) switchBackend},
         {"native_pauseNetwork", "(I)V", (void *) pauseNetwork},
         {"native_resumeNetwork", "(IZ)V", (void *) resumeNetwork},
+        {"native_setNetworkTuning", "(IIZ)V", (void *) setNetworkTuning},
+        {"native_resetConnections", "(I)V", (void *) resetConnections},
         {"native_updateDcSettings", "(I)V", (void *) updateDcSettings},
         {"native_moveDatacenter", "(II)V", (void *) moveDatacenter},
         {"native_setIpStrategy", "(IB)V", (void *) setIpStrategy},

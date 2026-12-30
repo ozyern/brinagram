@@ -849,8 +849,9 @@ public class FileLoadOperation {
                 totalBytesCount > 0 && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
         if (useDownloadByteBudget) {
             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
-            downloadConnectionsCount = premium ? ConnectionsManager.DownloadConnectionsCount : 2;
-            int byteBudget = (premium ? 16 : 2) * 1024 * 1024;
+            final int windowMb = Math.max(premium ? 16 : 2, BrinaConfig.downloadWindowMb());
+            downloadConnectionsCount = Math.min(ConnectionsManager.DownloadConnectionsCount, windowMb);
+            int byteBudget = windowMb * 1024 * 1024;
             currentMaxDownloadRequests = byteBudget / currentDownloadChunkSize;
         }
     }

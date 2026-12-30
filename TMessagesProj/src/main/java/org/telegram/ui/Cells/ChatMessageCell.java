@@ -18435,17 +18435,21 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         final TLRPC.Message message = messageObject.messageOwner;
         return messageObject.type == MessageObject.TYPE_TEXT
             && (message.media == null || message.media instanceof TLRPC.TL_messageMediaEmpty)
-            && !messageObject.isSending() && !messageObject.isSendError() && !messageObject.scheduled
+            && (messageObject.isOutOwner() || !messageObject.isSending() && !messageObject.isSendError()) && !messageObject.scheduled
             && (message.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) == 0
             && !messageObject.hasReactions() && !messageObject.hasReplies() && !isPinned && !messageObject.isSponsored();
     }
 
     private void measureTime(MessageObject messageObject) {
         measureTimeInternal(messageObject);
-        timeHidden = shouldHideTime(messageObject);
-        if (timeHidden) {
+        final boolean hideTime = shouldHideTime(messageObject);
+        timeHidden = hideTime && !messageObject.isOutOwner();
+        if (hideTime) {
             timeWidth = 0;
             timeTextWidth = 0;
+            if (!timeHidden) {
+                currentTimeString = "";
+            }
         }
     }
 

@@ -98,8 +98,8 @@ public abstract class UniversalFragment extends BaseFragment {
             if (view != null) {
                 savedScrollPosition = position;
                 savedScrollOffset = view.getTop();
-                if (savedScrollPosition == 0 && savedScrollOffset > AndroidUtilities.dp(88)) {
-                    savedScrollOffset = AndroidUtilities.dp(88);
+                if (savedScrollPosition == 0 && savedScrollOffset > listView.getPaddingTop() + AndroidUtilities.dp(88)) {
+                    savedScrollOffset = listView.getPaddingTop() + AndroidUtilities.dp(88);
                 }
                 listView.layoutManager.scrollToPositionWithOffset(position, view.getTop() - listView.getPaddingTop());
             }

@@ -654,7 +654,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
     private int getDialogWidth() {
         if (glassDialog && brinaCentered && customView == null && items == null) {
-            return Math.min(dp(272), AndroidUtilities.displaySize.x - dp(48)) + backgroundPaddings.left + backgroundPaddings.right;
+            return Math.min(dp(312), AndroidUtilities.displaySize.x - dp(48)) + backgroundPaddings.left + backgroundPaddings.right;
         }
         final int calculatedWidth = AndroidUtilities.displaySize.x - dp(48) - additioanalHorizontalPadding * 2;
         int maxWidth;
@@ -720,7 +720,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     containerView.setBackground(shadowDrawable);
                 }
 
-                containerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), glassDialog ? dp(16) : dp(20)));
+                containerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), dp(28)));
                 containerView.setClipToOutline(true);
 
                 drawBackground = false;
@@ -1182,7 +1182,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     @Override
                     public void setTextColor(int color) {
                         super.setTextColor(color);
-                        setBackground(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        if (!(getBackground() instanceof PillDrawable)) {
+                            setBackground(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        }
                     }
                 };
                 textView.setMinWidth(dp(64));
@@ -1221,7 +1223,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     @Override
                     public void setTextColor(int color) {
                         super.setTextColor(color);
-                        setBackground(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        if (!(getBackground() instanceof PillDrawable)) {
+                            setBackground(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        }
                     }
                 };
                 textView.setMinWidth(dp(64));
@@ -1262,7 +1266,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     @Override
                     public void setTextColor(int color) {
                         super.setTextColor(color);
-                        setBackground(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        if (!(getBackground() instanceof PillDrawable)) {
+                            setBackground(Theme.getRoundRectSelectorDrawable(dp(20), color));
+                        }
                     }
                 };
                 textView.setMinWidth(dp(64));
@@ -1783,76 +1789,81 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
     }
 
+    private static final int PILL_HEIGHT_DP = 44, PILL_GAP_DP = 8;
+
     private void applyBrinaButtons() {
         final LinearLayout layout = (LinearLayout) buttonsLayout;
-        final View positive = layout.findViewWithTag(Dialog.BUTTON_POSITIVE);
-        if (positive != null && layout.indexOfChild(positive) != 0) {
-            layout.removeView(positive);
-            layout.addView(positive, 0);
-        }
-        final int textColor = getThemedColor(Theme.key_dialogTextBlack);
-        final int hairline = androidx.core.graphics.ColorUtils.setAlphaComponent(textColor, 0x26);
-        final int pressed = androidx.core.graphics.ColorUtils.setAlphaComponent(textColor, 0x14);
-        final android.graphics.drawable.GradientDrawable divider = new android.graphics.drawable.GradientDrawable();
-        divider.setColor(hairline);
-        divider.setSize(1, Math.max(1, AndroidUtilities.dp(0.5f)));
-        layout.setDividerDrawable(divider);
-        layout.setShowDividers(LinearLayout.SHOW_DIVIDER_BEGINNING | LinearLayout.SHOW_DIVIDER_MIDDLE);
-        layout.setPadding(0, dp(12), 0, 0);
+        final TextView positive = layout.findViewWithTag(Dialog.BUTTON_POSITIVE);
+        final boolean two = layout.getChildCount() == 2;
+        final float cell = (getDialogWidth() - backgroundPaddings.left - backgroundPaddings.right - dp(32 + PILL_GAP_DP)) / 2f - dp(24);
+        boolean fits = two;
         for (int i = 0; i < layout.getChildCount(); i++) {
             final View child = layout.getChildAt(i);
             if (!(child instanceof TextView)) {
+                fits = false;
                 continue;
             }
             final TextView button = (TextView) child;
-            final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) button.getLayoutParams();
-            lp.width = LayoutHelper.MATCH_PARENT;
-            lp.height = dp(glassDialog ? 45 : 50);
-            lp.topMargin = 0;
-            button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, glassDialog ? 15 : 17);
-            button.setTypeface(child == positive ? AndroidUtilities.bold() : android.graphics.Typeface.DEFAULT);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            button.setTypeface(AndroidUtilities.bold());
             if (button.getCurrentTextColor() == getThemedColor(dialogButtonColorKey)) {
-                button.setTextColor(textColor);
+                button.setTextColor(button == positive ? 0xFFFFFFFF : getThemedColor(Theme.key_dialogTextBlack));
             }
-            button.setBackground(Theme.createSimpleSelectorRoundRectDrawable(0, 0, pressed, pressed));
+            button.setBackground(new PillDrawable(button, button == positive));
+            button.setPadding(dp(12), 0, dp(12), 0);
+            ScaleStateListAnimator.apply(button, 0.03f, 1.4f);
+            fits &= button.getPaint().measureText(button.getText().toString()) <= cell;
         }
-        if (glassDialog && layout.getChildCount() == 2) {
-            final float cell = (getDialogWidth() - backgroundPaddings.left - backgroundPaddings.right) / 2f - dp(24);
-            for (int i = 0; i < 2; i++) {
-                final View child = layout.getChildAt(i);
-                if (!(child instanceof TextView) || ((TextView) child).getPaint().measureText(((TextView) child).getText().toString()) > cell) {
-                    return;
-                }
+        if (positive != null) {
+            layout.removeView(positive);
+            layout.addView(positive, fits ? 1 : 0);
+        }
+        layout.setOrientation(fits ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        layout.setPadding(dp(16), dp(16), dp(16), dp(16));
+        for (int i = 0; i < layout.getChildCount(); i++) {
+            final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) layout.getChildAt(i).getLayoutParams();
+            lp.width = fits ? 0 : LayoutHelper.MATCH_PARENT;
+            lp.weight = fits ? 1f : 0f;
+            lp.height = dp(PILL_HEIGHT_DP);
+            lp.leftMargin = fits && i > 0 ? dp(PILL_GAP_DP) : 0;
+            lp.topMargin = !fits && i > 0 ? dp(PILL_GAP_DP) : 0;
+            lp.rightMargin = lp.bottomMargin = 0;
+        }
+    }
+
+    /** Callers recolor button text after creation, so the fill is resolved on every draw. */
+    private final class PillDrawable extends Drawable {
+        private final TextView button;
+        private final boolean primary;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        private PillDrawable(TextView button, boolean primary) {
+            this.button = button;
+            this.primary = primary;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            final int text = button.getCurrentTextColor();
+            if (primary && text == 0xFFFFFFFF) {
+                paint.setColor(getThemedColor(Theme.key_featuredStickers_addButton));
+            } else {
+                paint.setColor(Theme.multAlpha(text, text == getThemedColor(Theme.key_dialogTextBlack) ? 0.07f : 0.13f));
             }
-            layout.setOrientation(LinearLayout.HORIZONTAL);
-            layout.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
-            final int thickness = Math.max(1, dp(0.5f));
-            divider.setSize(thickness, thickness);
-            final Paint line = new Paint();
-            line.setColor(hairline);
-            layout.setBackground(new Drawable() {
-                @Override
-                public void draw(@NonNull Canvas canvas) {
-                    final Rect b = getBounds();
-                    canvas.drawRect(b.left, b.top + dp(12) - thickness, b.right, b.top + dp(12), line);
-                }
+            final Rect b = getBounds();
+            final float r = b.height() / 2f;
+            canvas.drawRoundRect(b.left, b.top, b.right, b.bottom, r, r, paint);
+        }
 
-                @Override
-                public void setAlpha(int alpha) {}
+        @Override
+        public void setAlpha(int alpha) {}
 
-                @Override
-                public void setColorFilter(@Nullable ColorFilter colorFilter) {}
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {}
 
-                @Override
-                public int getOpacity() {
-                    return android.graphics.PixelFormat.TRANSLUCENT;
-                }
-            });
-            for (int i = 0; i < 2; i++) {
-                final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) layout.getChildAt(i).getLayoutParams();
-                lp.width = 0;
-                lp.weight = 1f;
-            }
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
         }
     }
 

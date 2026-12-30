@@ -2875,6 +2875,21 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private boolean ignoreLayout;
+    private int headerInset;
+
+    /** Space kept above the first row; screens keep setting their own padding without knowing about it. */
+    public void setHeaderInset(int inset) {
+        if (headerInset != inset) {
+            final int top = getPaddingTop() - headerInset;
+            headerInset = inset;
+            super.setPadding(getPaddingLeft(), top + inset, getPaddingRight(), getPaddingBottom());
+        }
+    }
+
+    @Override
+    public void setPadding(int left, int top, int right, int bottom) {
+        super.setPadding(left, top < headerInset ? top + headerInset : top, right, bottom);
+    }
 
     public void setPadding(int left, int top, int right, int bottom, boolean doNotRequestLayout) {
         if (doNotRequestLayout) {
@@ -3302,6 +3317,10 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         return null;
     }
 
+    public static int getDividerEndInset(View cell) {
+        return cell.getParent() instanceof RecyclerListView && ((RecyclerListView) cell.getParent()).hasSections() ? dp(16) : 0;
+    }
+
     public boolean hasSections() {
         return sectionsItemDecoration != null;
     }
@@ -3400,6 +3419,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             roundRadius, roundRadius,
             roundRadius, roundRadius
         };
+        setInsetGrouped(false);
         this.drawSectionBackground = drawSectionBackground;
         if (sectionsItemDecoration != null) {
             removeItemDecoration(sectionsItemDecoration);

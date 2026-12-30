@@ -514,7 +514,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean canShowStoryHint;
     private boolean storyHintShown;
     private FragmentFloatingButton floatingButton3;
-    private FragmentFloatingButton floatingButtonStories;
     private ButtonWithCounterView addChatsToCommunityButton;
     private ChatActivityFadeView communityBottomFadeView;
     private ChatAvatarContainer avatarContainer;
@@ -4784,14 +4783,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         searchTabsAndFiltersLayout.addView(filtersView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP));
 
-        floatingButtonStories = new FragmentFloatingButton(context, resourceProvider, true);
-        floatingButtonStories.setContentDescription(getString(R.string.StoryPrivacyButtonPost));
-        floatingButtonStories.setImageResource(R.drawable.outline_fab_story_24);
-        floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
-        contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
-
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
-        contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
+        floatingButton3.setGlassBackground(iBlur3FactoryLiquidGlass.create(floatingButton3, BlurredBackgroundProviderImpl.topPanel(resourceProvider)));
+        contentView.addView(floatingButton3, LayoutHelper.createFrame(FragmentFloatingButton.GLASS_SIZE_DP, FragmentFloatingButton.GLASS_SIZE_DP, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM, 11, 0, 11, 9));
+        floatingButton3.setOnLongClickListener(v -> {
+            if (initialDialogsType != DIALOGS_TYPE_DEFAULT || !storiesEnabled) {
+                return false;
+            }
+            openStoriesRecorder();
+            return true;
+        });
         floatingButton3.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {
                 finishPreviewFragment();
@@ -4823,7 +4824,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         .setCloseButton(true)
                         .setMaxWidth(165)
                         .setMultilineText(true)
-                        .setText(AndroidUtilities.replaceCharSequence("%s", LocaleController.getString(R.string.StoryCameraHint), StoryRecorder.cameraBtnSpan(context)))
+                        .setText(getString(R.string.BrinaStoryHint))
                         .setJoint(1, -40)
                         .setBgColor(getThemedColor(Theme.key_undo_background))
                         .setOnHiddenListener(() -> MessagesController.getInstance(currentAccount).getMainSettings().edit().putBoolean("storyhint", false).commit());
@@ -6158,6 +6159,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             ), dialogsHintCell.titleView, this::updateDialogsHint),
                 LocaleController.formatString(users.size() == 1 ? R.string.BirthdayTodaySingleMessage2 : R.string.BirthdayTodayMultipleMessage2)
             );
+            dialogsHintCell.setAction(getString(R.string.BrinaHintGift));
             dialogsHintCell.setOnCloseListener(v -> {
                 BirthdayController.getInstance(currentAccount).hide();
                 MessagesController.getInstance(currentAccount).removeSuggestion(0, "BIRTHDAY_CONTACTS_TODAY");
@@ -6232,6 +6234,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }, false, false, getResourceProvider()).create());
             });
             dialogsHintCell.setText(Emoji.replaceWithRestrictedEmoji(LocaleController.getString(R.string.BirthdaySetupTitle), dialogsHintCell.titleView, this::updateDialogsHint), LocaleController.formatString(R.string.BirthdaySetupMessage));
+            dialogsHintCell.setIcon(R.drawable.brina_hint_cake, 0xFFFF7700);
+            dialogsHintCell.setAction(getString(R.string.Add));
             dialogsHintCell.setOnCloseListener(v -> {
                 MessagesController.getInstance(currentAccount).removeSuggestion(0, "BIRTHDAY_SETUP");
                 updateDialogsHint();
@@ -8905,9 +8909,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (floatingButton3 != null) {
             floatingButton3.setButtonVisible(isVisible, animated);
         }
-        if (floatingButtonStories != null) {
-            floatingButtonStories.setButtonVisible(isVisible, animated);
-        }
     }
 
     private void updateFloatingButtonOffset() {
@@ -8918,11 +8919,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (floatingButton3 != null) {
             floatingButton3.setTranslationY(baseTranslationY);
         }
-        if (floatingButtonStories != null) {
-            floatingButtonStories.setTranslationY(baseTranslationY - dp(52));
-            if (storyHint != null) {
-                storyHint.setTranslationY(baseTranslationY - dp(52));
-            }
+        if (storyHint != null) {
+            storyHint.setTranslationY(baseTranslationY);
         }
     }
 
@@ -12196,9 +12194,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             if (floatingButton3 != null) {
                 floatingButton3.updateColors();
-            }
-            if (floatingButtonStories != null) {
-                floatingButtonStories.updateColors();
             }
 
             iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));

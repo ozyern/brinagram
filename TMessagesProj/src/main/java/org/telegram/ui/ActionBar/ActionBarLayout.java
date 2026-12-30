@@ -333,7 +333,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     child.measure(
                         MeasureSpec.makeMeasureSpec(width - getPaddingLeft() - getPaddingRight(), MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(height, MeasureSpec.UNSPECIFIED));
-                    actionBarHeight = child.getMeasuredHeight();
+                    actionBarHeight = ((ActionBar) child).isOverPage() ? 0 : child.getMeasuredHeight();
                     break;
                 }
             }
@@ -362,8 +362,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             for (int a = 0; a < count; a++) {
                 View child = getChildAt(a);
                 if (child instanceof ActionBar) {
-                    actionBarHeight = child.getMeasuredHeight();
-                    child.layout(paddingLeft, 0, paddingLeft + child.getMeasuredWidth(), actionBarHeight);
+                    actionBarHeight = ((ActionBar) child).isOverPage() ? 0 : child.getMeasuredHeight();
+                    child.layout(paddingLeft, 0, paddingLeft + child.getMeasuredWidth(), child.getMeasuredHeight());
                     break;
                 }
             }

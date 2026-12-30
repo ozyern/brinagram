@@ -205,7 +205,7 @@ public class AnimatedLinearLayout extends LinearLayout {
 
     }
 
-    protected int getEntriesCount() {
+    public int getEntriesCount() {
         return listAnimator.size();
     }
 

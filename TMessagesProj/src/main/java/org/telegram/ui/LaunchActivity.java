@@ -6254,6 +6254,14 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     private void checkPreviewSetup(Intent intent) {
+        final String popup = intent == null ? null : intent.getStringExtra(PopupPreviewActivity.EXTRA_TYPE);
+        if (popup != null) {
+            intent.removeExtra(PopupPreviewActivity.EXTRA_TYPE);
+            if (actionBarLayout != null && UserConfig.getInstance(currentAccount).isClientActivated()) {
+                actionBarLayout.presentFragment(new PopupPreviewActivity(popup), false, true, true, false);
+            }
+            return;
+        }
         final String extra = org.telegram.ui.setup.SetupWizardActivity.EXTRA_PREVIEW;
         if (intent == null || !intent.getBooleanExtra(extra, false) || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
             return;

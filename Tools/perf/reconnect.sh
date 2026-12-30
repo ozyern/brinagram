@@ -10,8 +10,8 @@ OUT="${OUT:-$HOME/bgb/perf}"
 LABEL="${1:?label}"; ROUNDS="${2:-3}"
 mkdir -p "$OUT/$LABEL"
 [ "$(timeout 10 "$ADB" shell settings get global wifi_on | tr -d '\r')" != 0 ] || { echo "turn Wi-Fi on first"; exit 1; }
-trap 'timeout 10 "$ADB" shell "svc wifi enable; svc power stayon false"' EXIT
-timeout 15 "$ADB" shell "svc power stayon usb; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; am start -n $PKG/org.telegram.messenger.DefaultIcon >/dev/null; sleep 5"
+trap 'timeout 10 "$ADB" shell "svc wifi enable"' EXIT
+timeout 15 "$ADB" shell "am start -n $PKG/org.telegram.messenger.DefaultIcon >/dev/null; sleep 5"
 for i in $(seq "$ROUNDS"); do
     timeout 60 "$ADB" shell "su -c '
         u=\$(stat -c %u /data/data/$PKG)

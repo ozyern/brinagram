@@ -576,7 +576,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 view = new TextCheckCell2(context);
                 break;
         }
-        if (shouldApplyBackground(viewType)) {
+        if (shouldApplyBackground(viewType) && !isDetachedHeader(view)) {
             view.setBackgroundColor(getThemedColor(key_background));
         }
         return new RecyclerListView.Holder(view);
@@ -754,7 +754,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 if (viewType == VIEW_TYPE_SHADOW || viewType == VIEW_TYPE_LARGE_SHADOW) {
                     TextInfoPrivacyCell cell2 = (TextInfoPrivacyCell) holder.itemView;
                     if (TextUtils.isEmpty(item.text)) {
-                        cell2.setFixedSize(viewType == VIEW_TYPE_LARGE_SHADOW ? 220 : 12);
+                        cell2.setFixedSize(viewType == VIEW_TYPE_LARGE_SHADOW ? 220 : 16);
                         cell2.setText("");
                     } else {
                         cell2.setFixedSize(0);
@@ -1087,6 +1087,10 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
     public void onViewAttachedToWindow(@NonNull RecyclerView.ViewHolder holder) {
         updateReorder(holder, allowReorder);
         updateColors(holder);
+    }
+
+    private boolean isDetachedHeader(View view) {
+        return view instanceof HeaderCell && listView.hasSections();
     }
 
     private void updateColors(RecyclerView.ViewHolder holder) {

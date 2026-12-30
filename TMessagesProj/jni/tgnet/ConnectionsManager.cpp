@@ -288,6 +288,13 @@ void ConnectionsManager::select() {
         if (LOGS_ENABLED) DEBUG_D("resume network and timers");
     }
 
+    if (wakeProbeTime != 0 && now - wakeProbeTime >= WAKE_PROBE_TIMEOUT) {
+        if (lastReceiveTime < wakeProbeTime) {
+            resetConnectionsInternal();
+        }
+        wakeProbeTime = 0;
+    }
+
     if (delegate != nullptr) {
         delegate->onUpdate(instanceNum);
     }
@@ -829,6 +836,7 @@ void ConnectionsManager::onConnectionQuickAckReceived(Connection *connection, in
 }
 
 void ConnectionsManager::onConnectionDataReceived(Connection *connection, NativeByteBuffer *data, uint32_t length) {
+    lastReceiveTime = getCurrentTimeMonotonicMillis();
     bool error = false;
     if (length <= 24 + 32) {
         int32_t code = data->readInt32(&error);
@@ -1409,6 +1417,9 @@ void ConnectionsManager::processServerResponse(TLObject *message, int64_t messag
                                     discardResponse = false;
                                 }
                                 request->premiumFloodWait = isPremiumFloodWait;
+                                if ((request->connectionType & 0xffff) == ConnectionTypeDownload) {
+                                    stepDownDownloads(request->datacenterId == DEFAULT_DATACENTER_ID ? currentDatacenterId : request->datacenterId);
+                                }
                                 request->failedByFloodWait = waitTime;
                                 request->startTime = 0;
                                 request->startTimeMillis = 0;
@@ -2708,7 +2719,19 @@ void ConnectionsManager::processRequestQueue(uint32_t connectionTypes, uint32_t 
 
     // Snapshot after retries/migrations, which can remove or requeue requests.
     // No persistent reservations to leak on cancellation or DC changes.
-    DownloadRequestBudget downloadBudget(currentUserPremium);
+    DownloadRequestBudget downloadBudget(std::max(downloadWindowBytes, (currentUserPremium ? 16u : 2u) * 1024 * 1024));
+    for (auto iter = downloadStepDowns.begin(); iter != downloadStepDowns.end();) {
+        const int64_t now = getCurrentTimeMonotonicMillis();
+        if (now >= iter->second.recoverTime) {
+            if (--iter->second.shift == 0) {
+                iter = downloadStepDowns.erase(iter);
+                continue;
+            }
+            iter->second.recoverTime = now + 30000;
+        }
+        downloadBudget.setStepDown(iter->first, iter->second.shift);
+        iter++;
+    }
     for (const auto &request : runningRequests) {
         if (!request->cancelled && (request->connectionType & 0xffff) == ConnectionTypeDownload) {
             uint32_t datacenterId = request->datacenterId == DEFAULT_DATACENTER_ID ? currentDatacenterId : request->datacenterId;
@@ -3822,6 +3845,10 @@ void ConnectionsManager::setSystemLangCode(std::string langCode) {
 
 void ConnectionsManager::resumeNetwork(bool partial) {
     scheduleTask([&, partial] {
+        if (!partial && lastPauseTime != 0 && getCurrentTimeMonotonicMillis() - lastPauseTime > 5000) {
+            wakeProbeTime = getCurrentTimeMonotonicMillis();
+            lastPingTime = 0;
+        }
         if (lastMonotonicPauseTime != 0) {
             int64_t diff = (getCurrentTimeMonotonicMillis() - lastMonotonicPauseTime) / 1000;
             int64_t systemDiff = getCurrentTime() - lastSystemPauseTime;
@@ -3889,6 +3916,57 @@ void ConnectionsManager::setNetworkAvailable(bool value, int32_t type, bool slow
             delegate->onConnectionStateChanged(connectionState, instanceNum);
         }
     });
+}
+
+void ConnectionsManager::stepDownDownloads(uint32_t datacenterId) {
+    DownloadStepDown &step = downloadStepDowns[datacenterId];
+    const int64_t now = getCurrentTimeMonotonicMillis();
+    // Requests sent together fail together; count them as one signal.
+    if (step.shift != 0 && step.recoverTime - now > 55000) {
+        return;
+    }
+    step.shift = std::min(step.shift + 1, 4u);
+    step.recoverTime = now + 60000;
+    if (LOGS_ENABLED) DEBUG_D("account%u dc%u download window step down %u", instanceNum, datacenterId, step.shift);
+}
+
+void ConnectionsManager::setNetworkTuning(int32_t downloadWindowMb, bool ipv4Fallback) {
+    scheduleTask([&, downloadWindowMb, ipv4Fallback] {
+        downloadWindowBytes = (uint32_t) std::min(std::max(downloadWindowMb, 0), 16) * 1024 * 1024;
+        fastIpv4Fallback = ipv4Fallback;
+        if (!ipv4Fallback) {
+            ipv4FallbackUntil = 0;
+        }
+    });
+}
+
+void ConnectionsManager::resetConnections() {
+    scheduleTask([&] {
+        resetConnectionsInternal();
+    });
+}
+
+void ConnectionsManager::resetConnectionsInternal() {
+    wakeProbeTime = 0;
+    if (!networkAvailable || networkPaused) {
+        return;
+    }
+    if (LOGS_ENABLED) DEBUG_D("account%u reset all connections", instanceNum);
+    ipv4FallbackUntil = 0;
+    for (auto & datacenter : datacenters) {
+        datacenter.second->suspendConnections(true);
+    }
+    for (auto & datacenter : datacenters) {
+        if (datacenter.second->isHandshaking(false)) {
+            datacenter.second->createGenericConnection()->connect();
+        } else if (datacenter.second->isHandshaking(true)) {
+            datacenter.second->createGenericMediaConnection()->connect();
+        }
+    }
+    lastPingTime = 0;
+    lastPushPingTime = 0;
+    sendingPushPing = false;
+    processRequestQueue(0, 0);
 }
 
 void ConnectionsManager::setIpStrategy(uint8_t value) {

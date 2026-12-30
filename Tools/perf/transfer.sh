@@ -6,7 +6,7 @@ ADB=${ADB:-$HOME/AppData/Local/Android/Sdk/platform-tools/adb.exe}
 OUT=${OUT:-$HOME/bgb/net}; export MSYS_NO_PATHCONV=1
 label=$1 dir=$2 size=$3 max=${4:-240}
 mkdir -p "$OUT"
-"$ADB" shell "i=0; while [ \$i -le $max ]; do echo \$(cut -d' ' -f1 /proc/uptime) \$(cat /sys/class/net/wlan0/statistics/${dir}_bytes); i=\$((i+1)); sleep 1; done" | tr -d '\r' |
+"$ADB" shell "i=0; while [ \$i -le $max ]; do echo \$(cut -d' ' -f1 /proc/uptime) \$(cat /sys/class/net/wlan0/statistics/${dir}_bytes); i=\$((i+1)); sleep 1; done" |
 python -I -u -c '
 import sys
 size=float(sys.argv[1])*1048576; f=open(sys.argv[2],"w"); rows=[]; idle=0; begun=None

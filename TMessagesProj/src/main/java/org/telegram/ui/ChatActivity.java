@@ -289,6 +289,7 @@ import org.telegram.ui.Components.chat.layouts.ChatActivityActionsButtonsLayout;
 import org.telegram.ui.Components.chat.layouts.ChatActivityChannelButtonsLayout;
 import org.telegram.ui.Components.chat.ChatInputViewsContainer;
 import org.telegram.ui.Components.chat.ChatListViewPaddingsAnimator;
+import org.telegram.ui.Components.chat.TypingBubbleView;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Components.chat.WallpaperBitmapProvider;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
@@ -469,6 +470,8 @@ public class ChatActivity extends BaseFragment implements
     private ClippingImageView animatingImageView;
     private ThanosEffect chatListThanosEffect;
     private ChatListViewPaddingsAnimator chatListViewPaddingsAnimator;
+    private TypingBubbleView typingBubble;
+    private boolean previewTyping;
     private ChatListRecyclerView chatListView;
     private ChatListItemAnimator chatListItemAnimator;
     private GridLayoutManagerFixed chatLayoutManager;
@@ -2718,6 +2721,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public boolean onFragmentCreate() {
         final long chatId = arguments.getLong("chat_id", 0);
+        previewTyping = arguments.getBoolean("preview_typing", false);
         final long userId = arguments.getLong("user_id", 0);
         final int encId = arguments.getInt("enc_id", 0);
         dialogFolderId = arguments.getInt("dialog_folder_id", 0);
@@ -7031,6 +7035,9 @@ public class ChatActivity extends BaseFragment implements
         });
 
         contentView.addView(chatListView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        typingBubble = new TypingBubbleView(context, chatListView, themeDelegate, this::checkUi_typingBubbleSpace);
+        contentView.addView(typingBubble, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
 
         chatActivityFadeView = new ChatActivityFadeView(context);
         chatActivityFadeView.setup(navbarContentDrawableFactory);
@@ -12130,6 +12137,32 @@ public class ChatActivity extends BaseFragment implements
         checkUi_chatListViewPaddings();
     }
 
+    private void checkUi_typingBubbleSpace() {
+        if (chatListView == null || chatListViewPaddingsAnimator == null) {
+            return;
+        }
+        final boolean atBottom = !chatListView.canScrollVertically(1);
+        checkUi_chatListViewPaddings();
+        if (atBottom) {
+            AndroidUtilities.doOnLayout(chatListView, () -> {
+                final View newest = chatLayoutManager == null ? null : chatLayoutManager.findViewByPosition(0);
+                if (newest != null) {
+                    chatListView.scrollBy(0, newest.getBottom() - (chatListView.getHeight() - chatListView.getPaddingBottom()));
+                }
+            });
+        }
+    }
+
+    private void updateTypingBubble() {
+        if (typingBubble == null) {
+            return;
+        }
+        final Integer type = getMessagesController().getPrintingStringType(dialog_id, getThreadId());
+        final boolean typing = previewTyping || type != null && type == 0 && getMessagesController().getPrintingString(dialog_id, getThreadId(), false) != null;
+        final boolean show = typing && chatMode == MODE_DEFAULT && forwardEndReached[0] && !ChatObject.isChannelAndNotMegaGroup(currentChat);
+        typingBubble.show(show, show && currentChat != null ? getMessagesController().getFirstTypingUser(dialog_id, getThreadId()) : null);
+    }
+
     private void checkUi_chatListViewPaddings() {
         if (chatListView == null) {
             return;
@@ -12142,7 +12175,8 @@ public class ChatActivity extends BaseFragment implements
             paddingBottom = blurredViewBottomOffset + dp(9 + 7)
                 + inputIslandHeightCurrent
                 + getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
-                + windowInsetsStateHolder.getAnimatedMaxBottomInset();
+                + windowInsetsStateHolder.getAnimatedMaxBottomInset()
+                + (typingBubble != null ? typingBubble.getSpace() : 0);
         }
 
         final int paddingTop = (int) chatListViewPaddingTop;
@@ -22243,6 +22277,7 @@ public class ChatActivity extends BaseFragment implements
             }
             if ((updateMask & MessagesController.UPDATE_MASK_USER_PRINT) != 0) {
                 updateSubtitle = true;
+                updateTypingBubble();
             }
             if ((updateMask & MessagesController.UPDATE_MASK_CHAT) != 0 && currentChat != null) {
                 boolean fwdBefore = isPeerNoForwards();
@@ -30076,6 +30111,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        updateTypingBubble();
         if (actionBar != null && !inPreviewMode) {
             actionBar.setBackCounter(getMessagesStorage().getMainUnreadCount());
         }

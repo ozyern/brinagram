@@ -78,6 +78,8 @@ public class SeekBarView extends FrameLayout {
     private int transitionThumbX;
     private int separatorsCount;
     private int lineWidthDp = 5;
+    private boolean pillStyle;
+    private final AnimatedFloat pillPressed = new AnimatedFloat(this, 0, 200, CubicBezierInterpolator.EASE_OUT_QUINT);
 
     private boolean twoSided;
     private final Theme.ResourcesProvider resourcesProvider;
@@ -447,6 +449,10 @@ public class SeekBarView extends FrameLayout {
             float step = (getMeasuredWidth() - selectorWidth) / ((float) delegate.getStepsCount() - 1f);
             thumbX = (int) (Math.round((thumbX) / step) * step);
         }
+        if (pillStyle) {
+            drawPill(canvas, thumbX);
+            return;
+        }
         int y = (getMeasuredHeight() - thumbSize) / 2;
         innerPaint1.setColor(getThemedColor(Theme.key_player_progressBackground));
 
@@ -535,6 +541,32 @@ public class SeekBarView extends FrameLayout {
         if (needInvalidate) {
             postInvalidateOnAnimation();
         }
+    }
+
+    public void setPillStyle() {
+        pillStyle = true;
+        invalidate();
+    }
+
+    private void drawPill(Canvas canvas, int thumbX) {
+        final float cy = getMeasuredHeight() / 2f, cx = thumbX + selectorWidth / 2f;
+        final float r = AndroidUtilities.dpf2(10);
+        final float left = selectorWidth / 2f - r, right = getMeasuredWidth() - selectorWidth / 2f + r;
+        innerPaint1.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), 0.08f));
+        rect.set(left, cy - r, right, cy + r);
+        canvas.drawRoundRect(rect, r, r, innerPaint1);
+        outerPaint1.setColor(getThemedColor(Theme.key_player_progress));
+        rect.right = cx + r;
+        if (minProgress >= 0) {
+            final int alpha = outerPaint1.getAlpha();
+            outerPaint1.setAlpha(alpha / 2);
+            canvas.drawRoundRect(rect, r, r, outerPaint1);
+            outerPaint1.setAlpha(alpha);
+            rect.left = Math.min(cx - r, left + minProgress * (right - left - 2 * r));
+        }
+        canvas.drawRoundRect(rect, r, r, outerPaint1);
+        innerPaint1.setColor(0xFFFFFFFF);
+        canvas.drawCircle(cx, cy, AndroidUtilities.dpf2(6) + AndroidUtilities.dpf2(1.5f) * pillPressed.set(pressed ? 1f : 0f), innerPaint1);
     }
 
     private final GlassDrop drop = new GlassDrop();

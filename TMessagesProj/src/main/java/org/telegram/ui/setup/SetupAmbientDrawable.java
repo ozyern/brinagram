@@ -7,6 +7,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
@@ -36,7 +37,7 @@ public final class SetupAmbientDrawable extends Drawable {
         this.dark = dark;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
-                shader = Shaders.create(dark);
+                shader = new Shaders(dark);
             } catch (Throwable e) {
                 FileLog.e(e);
             }
@@ -92,7 +93,11 @@ public final class SetupAmbientDrawable extends Drawable {
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
-            Shaders.update(shader, paint, b.width(), b.height(), glow, phase);
+            if (canvas.isHardwareAccelerated()) {
+                Shaders.drawLayer((Shaders) shader, canvas, b, paint, glow, phase, alpha);
+                return;
+            }
+            ((Shaders) shader).update(paint, b.width(), b.height(), glow, phase);
         }
         paint.setAlpha(alpha);
         canvas.drawRect(b, paint);
@@ -117,15 +122,32 @@ public final class SetupAmbientDrawable extends Drawable {
     /** A separate class, so that older Android versions never load RuntimeShader. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private static final class Shaders {
-        static Object create(boolean dark) {
-            final RuntimeShader shader = new RuntimeShader(AndroidUtilities.readRes(R.raw.brina_setup_ambient));
+        private final RuntimeShader shader = new RuntimeShader(AndroidUtilities.readRes(R.raw.brina_setup_ambient));
+        private final RenderNode layer = new RenderNode("ambient");
+        private float layerGlow = Float.NaN, layerPhase;
+
+        Shaders(boolean dark) {
             shader.setFloatUniform("dark", dark ? 1f : 0f);
             shader.setFloatUniform("arc", 1f);
-            return shader;
+            layer.setUseCompositingLayer(true, null);
         }
 
-        static void update(Object object, Paint paint, float w, float h, float glow, float phase) {
-            final RuntimeShader shader = (RuntimeShader) object;
+        static void drawLayer(Shaders shaders, Canvas canvas, Rect b, Paint paint, float glow, float phase, int alpha) {
+            final RenderNode layer = shaders.layer;
+            final boolean resized = layer.setPosition(b);
+            if (resized || !layer.hasDisplayList() || shaders.layerGlow != glow || shaders.layerPhase != phase) {
+                shaders.update(paint, b.width(), b.height(), glow, phase);
+                paint.setAlpha(255);
+                layer.beginRecording().drawRect(0, 0, b.width(), b.height(), paint);
+                layer.endRecording();
+                shaders.layerGlow = glow;
+                shaders.layerPhase = phase;
+            }
+            layer.setAlpha(alpha / 255f);
+            canvas.drawRenderNode(layer);
+        }
+
+        void update(Paint paint, float w, float h, float glow, float phase) {
             shader.setFloatUniform("extent", w, h);
             shader.setFloatUniform("glow", glow);
             shader.setFloatUniform("phase", phase);

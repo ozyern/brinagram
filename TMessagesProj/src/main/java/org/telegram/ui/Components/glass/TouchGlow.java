@@ -1,4 +1,4 @@
-package org.telegram.ui.setup;
+package org.telegram.ui.Components.glass;
 
 import android.graphics.Canvas;
 import android.graphics.Matrix;
@@ -16,12 +16,13 @@ import androidx.dynamicanimation.animation.SpringForce;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
 
-final class TouchGlow {
+public final class TouchGlow {
 
     private static final float PRESSED_SCALE = 0.965f;
     private static final float GLOW_RADIUS_DP = 110f;
 
     private final View view;
+    private final boolean scales;
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG), film = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RadialGradient light;
     private final Matrix matrix = new Matrix();
@@ -29,7 +30,12 @@ final class TouchGlow {
     private final SpringAnimation spring;
     private float press, x, y;
 
-    TouchGlow(View view, int color) {
+    public TouchGlow(View view, int color) {
+        this(view, color, true);
+    }
+
+    public TouchGlow(View view, int color, boolean scales) {
+        this.scales = scales;
         this.view = view;
         final int rgb = color & 0xFFFFFF;
         light = new RadialGradient(0, 0, AndroidUtilities.dp(GLOW_RADIUS_DP),
@@ -54,13 +60,15 @@ final class TouchGlow {
 
     private void setPress(float value) {
         press = value;
-        final float scale = 1f - (1f - PRESSED_SCALE) * value;
-        view.setScaleX(scale);
-        view.setScaleY(scale);
+        if (scales) {
+            final float scale = 1f - (1f - PRESSED_SCALE) * value;
+            view.setScaleX(scale);
+            view.setScaleY(scale);
+        }
         view.invalidate();
     }
 
-    void onTouch(MotionEvent event) {
+    public void onTouch(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (!view.isEnabled()) {
@@ -86,7 +94,7 @@ final class TouchGlow {
         }
     }
 
-    void draw(Canvas canvas, float radius) {
+    public void draw(Canvas canvas, float radius) {
         final float shown = Math.max(0f, Math.min(1f, press));
         if (shown <= 0.01f || !LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
             return;
@@ -102,7 +110,7 @@ final class TouchGlow {
         canvas.drawRoundRect(rect, radius - inset, radius - inset, rim);
     }
 
-    void release() {
+    public void release() {
         spring.cancel();
         setPress(0f);
     }

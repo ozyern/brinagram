@@ -143,12 +143,33 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         imageView.setImageResource(drawable);
     }
 
+    public static final int GLASS_SIZE_DP = 60;
+    private static final int GLASS_INSET_DP = 5;
+    private boolean glass;
+
+    public void setGlassBackground(BlurredBackgroundDrawable drawable) {
+        glass = true;
+        iBlur3Background = drawable;
+        drawable.setPadding(dp(GLASS_INSET_DP));
+        drawable.setRadius(dp(GLASS_SIZE_DP / 2f - GLASS_INSET_DP));
+        setOutlineProvider(null);
+        setTranslationZ(0);
+        updateColors();
+    }
+
     private BlurredBackgroundSourceColor iBlur3SourceColor;
     private BlurredBackgroundDrawable iBlur3Background;
     private BlurredBackgroundColorProviderThemed iBlur3ColorProviderTabs;
 
     public void updateColors() {
-        if (isSubButton) {
+        if (glass) {
+            final int color = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
+            imageView.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+            progressView.setProgressColor(color);
+            iBlur3Background.updateColors();
+            setBackground(Theme.createInsetRoundRectDrawable(Theme.getColor(Theme.key_listSelector, resourcesProvider), dp(GLASS_SIZE_DP / 2f), dp(GLASS_INSET_DP)));
+            invalidate();
+        } else if (isSubButton) {
             imageView.setColorFilter(Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider), PorterDuff.Mode.SRC_IN);
             progressView.setProgressColor(Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider));
 

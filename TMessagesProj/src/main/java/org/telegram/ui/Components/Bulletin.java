@@ -809,7 +809,7 @@ public class Bulletin {
         }
 
         protected void setBackground(int color) {
-            setBackground(color, 16);
+            setBackground(color, 24);
         }
 
         public void setBackground(int color, int rounding) {

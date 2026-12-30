@@ -89,7 +89,7 @@ public class HintView2 extends View {
     private boolean closeButton;
 
     private boolean roundWithCornerEffect = true;
-    protected float rounding = dp(8);
+    protected float rounding = dp(14);
     private final RectF innerPadding = new RectF(dp(11), dp(6), dp(11), dp(7));
     private float closeButtonMargin = dp(2);
     private float arrowHalfWidth = dp(7);
@@ -146,7 +146,7 @@ public class HintView2 extends View {
         super(context);
         this.direction = direction;
 
-        backgroundPaint.setColor(0xe6282828);
+        backgroundPaint.setColor(0xEB2A2A2C);
         backgroundPaint.setPathEffect(new CornerPathEffect(rounding));
 
         textDrawable = new AnimatedTextView.AnimatedTextDrawable(true, true, false);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <utility>
@@ -8,7 +9,12 @@
 // retries and DC migration cannot leak reservations.
 class DownloadRequestBudget {
 public:
-    explicit DownloadRequestBudget(bool premium) : limit((premium ? 16u : 2u) * 1024 * 1024) {
+    explicit DownloadRequestBudget(uint32_t limitBytes) : limit(limitBytes) {
+    }
+
+    // Never below one 1 MB window, so a single large part always fits.
+    void setStepDown(uint32_t dc, uint32_t shift) {
+        limits[dc] = std::max(limit >> shift, 1024u * 1024u);
     }
 
     void account(uint32_t dc, bool small, uint32_t bytes) {
@@ -20,7 +26,9 @@ public:
             return true; // Control requests must not wait behind file data.
         }
         auto &current = used[{dc, small}];
-        if (bytes > limit || current > limit - bytes) {
+        auto stepped = limits.find(dc);
+        const uint32_t dcLimit = stepped != limits.end() ? stepped->second : limit;
+        if (bytes > dcLimit || current > dcLimit - bytes) {
             return false;
         }
         current += bytes;
@@ -29,5 +37,6 @@ public:
 
 private:
     const uint32_t limit;
+    std::map<uint32_t, uint32_t> limits;
     std::map<std::pair<uint32_t, bool>, uint64_t> used;
 };

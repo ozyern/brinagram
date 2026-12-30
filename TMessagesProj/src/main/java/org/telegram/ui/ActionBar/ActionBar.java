@@ -58,6 +58,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.Adapters.FiltersView;
+import org.telegram.ui.Components.glass.CollapsingHeader;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.ChatAvatarContainer;
@@ -97,6 +98,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private INavigationLayout.BackButtonState backButtonState = INavigationLayout.BackButtonState.BACK;
     public ImageView backButtonImageView;
     public boolean brinaLargeTitle;
+    private CollapsingHeader collapsingHeader;
+    private RecyclerView collapsingHeaderList;
     private BackupImageView avatarSearchImageView;
     private Drawable backButtonDrawable;
     private final SimpleTextView[] titleTextView = new SimpleTextView[2];
@@ -425,6 +428,19 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return true;
         }
 
+        if (collapsingHeader != null && (child == titleTextView[0] || child == titleTextView[1] || child == titlesContainer)) {
+            final float progress = isSubtitleVisible() ? 1f : collapsingHeader.getTitleProgress();
+            if (progress <= 0f) {
+                return false;
+            }
+            if (progress < 1f) {
+                final int layer = canvas.saveLayerAlpha(child.getLeft(), child.getTop(), child.getRight(), child.getBottom(), (int) (255 * progress));
+                final boolean drawn = super.drawChild(canvas, child, drawingTime);
+                canvas.restoreToCount(layer);
+                return drawn;
+            }
+        }
+
         boolean clip = shouldClipChild(child);
         if (clip) {
             canvas.save();
@@ -600,6 +616,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (titleTextView[0] != null) {
             titleTextView[0].setVisibility(value != null && !isSearchFieldVisible ? VISIBLE : INVISIBLE);
             titleTextView[0].setText(lastTitle = value);
+            if (collapsingHeader != null) {
+                collapsingHeader.onTitleChanged();
+            }
             if (attached && lastRightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) {
                 ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) lastRightDrawable).setParentView(null);
             }
@@ -1180,7 +1199,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     public void setBackgroundColor(int color) {
         actionBarColor = color;
         if (!blurredBackground) {
-            super.setBackgroundColor(actionBarColor);
+            super.setBackgroundColor(collapsingHeader != null ? 0 : actionBarColor);
         }
         if (backButtonImageView != null) {
             Drawable drawable = backButtonImageView.getDrawable();
@@ -1215,6 +1234,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public void onSearchFieldVisibilityChanged(boolean visible) {
         isSearchFieldVisible = visible;
+        if (collapsingHeader != null) {
+            collapsingHeader.setSearching(visible);
+        }
         checkMenuItemsWidth();
         if (searchVisibleAnimator != null) {
             searchVisibleAnimator.cancel();
@@ -1403,6 +1425,50 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         super.onViewAdded(child);
     }
 
+    private boolean isSubtitleVisible() {
+        return subtitleTextView != null && subtitleTextView.getVisibility() == VISIBLE;
+    }
+
+    private int centeredTitleSide() {
+        final int menuWidth = menu == null || menu.getVisibility() == GONE ? 0 : menu.getMeasuredWidth() - (isSearchFieldVisible ? 0 : menu.getClosingSearchFieldWidth());
+        return Math.max(dp(64), menuWidth + dp(8));
+    }
+
+    private boolean isTitleCentered() {
+        return adaptiveBackground && !brinaLargeTitle && !glassMode && !isSubtitleVisible()
+            && parentFragment != null && getParent() instanceof ActionBarLayout.LayoutContainer
+            && getMeasuredWidth() - 2 * centeredTitleSide() >= dp(120);
+    }
+
+    /** The page runs under the bar instead of starting below it. */
+    public boolean isOverPage() {
+        return collapsingHeader != null;
+    }
+
+    public CharSequence getOwnTitle() {
+        return lastTitle;
+    }
+
+    public int getTitleColor() {
+        return titleColorToSet != 0 ? titleColorToSet : getThemedColor(Theme.key_actionBarDefaultTitle);
+    }
+
+    private void attachCollapsingHeader() {
+        if (collapsingHeaderList == null || collapsingHeader != null || brinaLargeTitle || glassMode || parentFragment == null
+            || !(getParent() instanceof ActionBarLayout.LayoutContainer)) {
+            return;
+        }
+        collapsingHeader = CollapsingHeader.attach(this, collapsingHeaderList, parentFragment.getFragmentView(), !adaptiveBackgroundHideTitle && !isSubtitleVisible());
+        if (collapsingHeader != null) {
+            if (titlesContainer != null) {
+                titlesContainer.setAlpha(1f);
+            } else if (titleTextView[0] != null) {
+                titleTextView[0].setAlpha(1f);
+            }
+            adaptive_updateColor();
+        }
+    }
+
     private int additionalTextLeft;
 
     public void setAdditionalTextLeft(int x) {
@@ -1428,6 +1494,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         ignoreLayoutRequest = false;
 
         setMeasuredDimension(width, actionBarHeight + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0) + extraHeight);
+        if (collapsingHeader != null) {
+            collapsingHeader.setBarHeight(getMeasuredHeight());
+        }
 
         int textLeft;
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
@@ -1470,6 +1539,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 int titleMenuWidth = menu != null ? menu.getMeasuredWidth() - (isSearchFieldVisible ? 0 : menu.getClosingSearchFieldWidth()) : 0;
                 int availableWidth = width - titleMenuWidth - dp(16) - textLeft - titleRightMargin;
                 availableWidth = Math.max(availableWidth, 0);
+                if (isTitleCentered()) {
+                    availableWidth = Math.min(availableWidth, width - 2 * centeredTitleSide());
+                }
 
                 if (((fromBottom && i == 0) || (!fromBottom && i == 1)) && overlayTitleAnimation && titleAnimationRunning) {
                     titleTextView[i].setTextSize(brinaLargeTitle ? 28 : glassMode ? 17 : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
@@ -1496,6 +1568,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 }
 
                 if (titleTextView[i] != null && titleTextView[i].getVisibility() != GONE) {
+                    if (adaptiveBackground) {
+                        final boolean centered = isTitleCentered();
+                        titleTextView[i].setGravity(centered || isCenterTitle ? Gravity.CENTER : Gravity.LEFT | Gravity.CENTER_VERTICAL);
+                        if (centered) {
+                            titleTextView[i].setTextSize(18);
+                            titleTextView[i].setTypeface(CollapsingHeader.titleTypeface());
+                        }
+                    }
                     titleTextView[i].measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24) + titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom(), MeasureSpec.AT_MOST));
                     if (centerScale) {
                         CharSequence text = titleTextView[i].getText();
@@ -1575,7 +1655,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         textTop = (getCurrentActionBarHeight() - titleTextView[i].getTextHeight()) / 2;
                     }
                 }
-                titleTextView[i].layout(textLeft, additionalTop + textTop - titleTextView[i].getPaddingTop(), textLeft + titleTextView[i].getMeasuredWidth(), additionalTop + textTop + titleTextView[i].getTextHeight() - titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom());
+                final int titleLeft = isTitleCentered() ? (getMeasuredWidth() - titleTextView[i].getMeasuredWidth()) / 2 : textLeft;
+                titleTextView[i].layout(titleLeft, additionalTop + textTop - titleTextView[i].getPaddingTop(), titleLeft + titleTextView[i].getMeasuredWidth(), additionalTop + textTop + titleTextView[i].getTextHeight() - titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom());
             }
         }
         if (additionalSubTitleOverlayContainer != null) {
@@ -2027,6 +2108,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         attached = true;
+        attachCollapsingHeader();
         updateAttachState();
         if (actionModeVisible) {
             final int color = actionModeColor == 0 ? actionBarColor : actionModeColor;
@@ -2505,6 +2587,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         });
         this.adaptiveBackgroundHideTitle = hideTitle;
+        if (collapsingHeaderList != list) {
+            if (collapsingHeader != null) {
+                collapsingHeader.detach();
+                collapsingHeader = null;
+            }
+            collapsingHeaderList = list;
+        }
+        if (attached) {
+            attachCollapsingHeader();
+        }
         if (this.adaptiveBackground) {
             checkScroll.run();
         } else {
@@ -2552,6 +2644,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
     private void adaptive_updateColor() {
         if (!adaptiveBackground) return;
+        if (collapsingHeader != null) {
+            final int color = Theme.getColor(adaptive_topColorKey == -1 ? Theme.key_windowBackgroundGray : adaptive_topColorKey, resourcesProvider);
+            setBackgroundColor(color);
+            setShadowAlpha(0);
+            collapsingHeader.setPageColor(color);
+            return;
+        }
         if (adaptiveBackgroundHideTitle) {
             if (titlesContainer != null) {
                 titlesContainer.setAlpha(1.0f - onTopAnimated);

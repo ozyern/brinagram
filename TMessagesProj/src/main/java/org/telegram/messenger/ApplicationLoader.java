@@ -247,6 +247,7 @@ public class ApplicationLoader extends Application {
         SharedConfig.loadConfig();
         BrinaConfig.load();
         SharedPrefsHelper.init(applicationContext);
+        AndroidUtilities.runOnUIThread(TransferMonitor::getInstance);
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
             UserConfig.getInstance(a).loadConfig();
             MessagesController.getInstance(a);
@@ -428,6 +429,19 @@ public class ApplicationLoader extends Application {
         lastNetworkCheck = now;
     }
 
+    /** Sockets bound to the previous network stay half-open until they time out, so drop them right away. */
+    private static void onDefaultNetworkMoved() {
+        AndroidUtilities.runOnUIThread(() -> {
+            ensureCurrentNetworkGet(true);
+            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                if (UserConfig.getInstance(a).isClientActivated()) {
+                    ConnectionsManager.getInstance(a).checkConnection();
+                    ConnectionsManager.getInstance(a).resetConnections();
+                }
+            }
+        });
+    }
+
     private static void ensureCurrentNetworkGet(boolean force) {
         if (force || currentNetworkInfo == null) {
             try {
@@ -438,9 +452,16 @@ public class ApplicationLoader extends Application {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     if (networkCallback == null) {
                         networkCallback = new ConnectivityManager.NetworkCallback() {
+                            private Network current;
+
                             @Override
                             public void onAvailable(@NonNull Network network) {
                                 lastKnownNetworkType = -1;
+                                final boolean moved = current != null && !current.equals(network);
+                                current = network;
+                                if (moved) {
+                                    onDefaultNetworkMoved();
+                                }
                             }
 
                             @Override

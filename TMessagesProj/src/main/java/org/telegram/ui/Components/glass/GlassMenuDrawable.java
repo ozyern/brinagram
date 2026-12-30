@@ -54,7 +54,7 @@ public class GlassMenuDrawable extends Drawable {
         invalidateSelf();
     }
 
-    private static final float CORNER_DP = 40f, DIALOG_CORNER_DP = 16f;
+    private static final float CORNER_DP = 40f, DIALOG_CORNER_DP = 28f;
     private static final float DROPLET_RADIUS_DP = 22f, NECK_DP = 26f, BEAD_DP = 40f;
     private static final float SWELL_BY = 0.06f, LAND_BY = 0.42f, SPREAD_FROM = 0.14f;
 

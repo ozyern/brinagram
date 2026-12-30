@@ -31,6 +31,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.Switch;
 
 public class NotificationsCheckCell extends FrameLayout {
@@ -208,10 +209,11 @@ public class NotificationsCheckCell extends FrameLayout {
     @Override
     protected void onDraw(Canvas canvas) {
         if (needDivider) {
+            final int dividerEnd = RecyclerListView.getDividerEndInset(this);
             canvas.drawLine(
-                LocaleController.isRTL ? 0 : dp(imageView != null ? 64 : 20),
+                LocaleController.isRTL ? dividerEnd : dp(imageView != null ? 64 : 20),
                 getMeasuredHeight() - 1,
-                getMeasuredWidth() - (LocaleController.isRTL ? dp(imageView != null ? 64 : 20) : 0),
+                getMeasuredWidth() - (LocaleController.isRTL ? dp(imageView != null ? 64 : 20) : dividerEnd),
                 getMeasuredHeight() - 1,
                 Theme.dividerPaint
             );

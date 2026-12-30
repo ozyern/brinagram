@@ -25,6 +25,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Path;
@@ -126,6 +127,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Business.TimezonesController;
 import org.telegram.ui.CacheControlActivity;
 import org.telegram.ui.Cells.AccountSelectCell;
+import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Cells.CheckBoxCell;
 import org.telegram.ui.Cells.RadioColorCell;
 import org.telegram.ui.Cells.TextColorCell;
@@ -141,7 +143,6 @@ import org.telegram.ui.NotificationsSettingsActivity;
 import org.telegram.ui.PhotoViewer;
 import org.telegram.ui.PremiumFeatureCell;
 import org.telegram.ui.PremiumPreviewFragment;
-import org.telegram.ui.PrivacyControlActivity;
 import org.telegram.ui.ProfileActivity;
 import org.telegram.ui.ProfileNotificationsActivity;
 import org.telegram.ui.SelectChatUserSheet;
@@ -5043,7 +5044,20 @@ public class AlertsCreator {
         titleLayout.addView(titleView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 12, 0, 0));
         titleView.setOnTouchListener((v, event) -> true);
 
-        LinearLayout linearLayout = new LinearLayout(context);
+        final Paint selectionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        selectionPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider), 0.06f));
+        LinearLayout linearLayout = new LinearLayout(context) {
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                final float cy = getHeight() / 2f, h = dp(NumberPicker.DEFAULT_SIZE_PER_COUNT) / 2f;
+                AndroidUtilities.rectTmp.set(dp(16), cy - h, getWidth() - dp(16), cy + h);
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(14), dp(14), selectionPaint);
+                super.dispatchDraw(canvas);
+            }
+        };
+        dayPicker.setDrawDividers(false);
+        monthPicker.setDrawDividers(false);
+        yearPicker.setDrawDividers(false);
         linearLayout.setGravity(Gravity.CENTER);
         linearLayout.setOrientation(LinearLayout.HORIZONTAL);
         linearLayout.setWeightSum(1.0f);
@@ -5164,44 +5178,31 @@ public class AlertsCreator {
         check.run();
 
         if (addPrivacyText != null) {
-            FrameLayout frameLayout = new FrameLayout(context);
-            LinkSpanDrawable.LinksTextView textView = new LinkSpanDrawable.LinksTextView(context);
-            textView.setPadding(dp(8), 0, dp(8), 0);
-            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            textView.setTextColor(Theme.getColor(Theme.key_dialogTextGray2, resourcesProvider));
-            textView.setLinkTextColor(Theme.getColor(Theme.key_chat_messageLinkIn, resourcesProvider));
-            textView.setGravity(Gravity.CENTER);
-            frameLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));;
-            container.addView(frameLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            final TextSettingsCell privacyCell = new TextSettingsCell(context, resourcesProvider);
+            privacyCell.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(16), selectionPaint.getColor(), Theme.getColor(Theme.key_listSelector, resourcesProvider)));
+            container.addView(privacyCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 16, 0, 16, 0));
 
             final int currentAccount = UserConfig.selectedAccount;
-            Runnable setText = () -> {
-                ArrayList<TLRPC.PrivacyRule> rules = ContactsController.getInstance(currentAccount).getPrivacyRules(ContactsController.PRIVACY_RULES_TYPE_BIRTHDAY);
-                String string = getString(R.string.EditProfileBirthdayInfoContacts);
-                if (rules != null && !rules.isEmpty()) {
-                    for (int i = 0; i < rules.size(); ++i) {
-                        if (rules.get(i) instanceof TLRPC.TL_privacyValueAllowContacts) {
-                            string = getString(R.string.EditProfileBirthdayInfoContacts);
-                            break;
-                        }
-                        if (rules.get(i) instanceof TLRPC.TL_privacyValueAllowAll || rules.get(i) instanceof TLRPC.TL_privacyValueDisallowAll) {
-                            string = getString(R.string.EditProfileBirthdayInfo);
-                        }
+            final Runnable updatePrivacy = () -> {
+                final ArrayList<TLRPC.PrivacyRule> rules = ContactsController.getInstance(currentAccount).getPrivacyRules(ContactsController.PRIVACY_RULES_TYPE_BIRTHDAY);
+                int value = R.string.LastSeenContacts;
+                for (int i = 0; rules != null && i < rules.size(); ++i) {
+                    final TLRPC.PrivacyRule rule = rules.get(i);
+                    if (rule instanceof TLRPC.TL_privacyValueAllowContacts) {
+                        value = R.string.LastSeenContacts;
+                        break;
+                    } else if (rule instanceof TLRPC.TL_privacyValueAllowAll) {
+                        value = R.string.LastSeenEverybody;
+                    } else if (rule instanceof TLRPC.TL_privacyValueDisallowAll) {
+                        value = R.string.LastSeenNobody;
                     }
                 }
-                textView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(string, () -> {
-                    if (rules == null) return;
-                    BaseFragment fragment = LaunchActivity.getLastFragment();
-                    if (fragment == null) return;
-                    BaseFragment.BottomSheetParams bottomSheetParams = new BaseFragment.BottomSheetParams();
-                    bottomSheetParams.transitionFromLeft = true;
-                    bottomSheetParams.allowNestedScroll = false;
-                    fragment.showAsSheet(new PrivacyControlActivity(PrivacyControlActivity.PRIVACY_RULES_TYPE_BIRTHDAY), bottomSheetParams);
-                }), true, dp(8f / 3f), dp(.66f)));
+                privacyCell.setTextAndValue(getString(R.string.BrinaBirthdayVisibleTo), getString(value), false);
             };
-            setText.run();
+            updatePrivacy.run();
+            privacyCell.setOnClickListener(v -> addPrivacyText.run());
 
-            NotificationCenter.getInstance(currentAccount).listen(frameLayout, NotificationCenter.privacyRulesUpdated, args -> setText.run());
+            NotificationCenter.getInstance(currentAccount).listen(privacyCell, NotificationCenter.privacyRulesUpdated, args -> updatePrivacy.run());
             ContactsController.getInstance(currentAccount).loadPrivacySettings();
         }
 

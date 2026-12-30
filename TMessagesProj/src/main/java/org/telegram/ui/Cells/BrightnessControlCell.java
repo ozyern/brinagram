@@ -57,6 +57,7 @@ public class BrightnessControlCell extends FrameLayout {
             }
         };
         seekBarView.setReportChanges(true);
+        seekBarView.setPillStyle();
         seekBarView.setDelegate(new SeekBarView.SeekBarViewDelegate() {
             @Override
             public void onSeekBarDrag(boolean stop, float progress) {

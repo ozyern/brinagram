@@ -439,6 +439,7 @@ public class SaveToGallerySettingsActivity extends BaseFragment {
                         currentValue = SaveToGallerySettingsHelper.MAX_VIDEO_LIMIT;
                     }
                     slideChooseView.setReportChanges(true);
+                    slideChooseView.setPillStyle();
                     slideChooseView.setDelegate(new SeekBarView.SeekBarViewDelegate() {
                         @Override
                         public void onSeekBarDrag(boolean stop, float progress) {

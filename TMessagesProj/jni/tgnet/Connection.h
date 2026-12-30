@@ -88,6 +88,7 @@ private:
     NativeByteBuffer *restOfTheData = nullptr;
     uint32_t lastPacketLength = 0;
     bool hasSomeDataSinceLastConnect = false;
+    bool connectedOverIpv6 = false;
     bool isTryingNextPort = false;
     bool wasConnected = false;
     uint32_t willRetryConnectCount = 5;

@@ -42,6 +42,7 @@ public class FileUploadOperation {
     private static final int initialRequestsCount = 8;
     private static final int initialRequestsSlowNetworkCount = 1;
     private static final int maxUploadingKBytes = 1024 * 2;
+    private static final int maxUploadingBoostKBytes = 1024 * 4;
     private static final int maxUploadingSlowNetworkKBytes = 32;
 
     private int maxRequestsCount;
@@ -187,6 +188,7 @@ public class FileUploadOperation {
         }
         preferences.edit().remove(fileKey + "_time").
                 remove(fileKey + "_size").
+                remove(fileKey + "_chunk").
                 remove(fileKey + "_uploaded").
                 remove(fileKey + "_id").
                 remove(fileKey + "_iv").
@@ -239,6 +241,7 @@ public class FileUploadOperation {
         SharedPreferences.Editor editor = preferences.edit();
         editor.putInt(fileKey + "_time", uploadStartTime);
         editor.putLong(fileKey + "_size", totalFileSize);
+        editor.putInt(fileKey + "_chunk", uploadChunkSize);
         editor.putLong(fileKey + "_id", currentFileId);
         editor.remove(fileKey + "_uploaded");
         if (isEncrypted) {
@@ -310,6 +313,10 @@ public class FileUploadOperation {
                     maxUploadParts = MessagesController.getInstance(currentAccount).uploadMaxFilePartsPremium;
                 }
                 uploadChunkSize = (int) Math.max(slowNetwork ? minUploadChunkSlowNetworkSize : minUploadChunkSize, (totalFileSize + 1024L * maxUploadParts - 1) / (1024L * maxUploadParts));
+                final boolean boost = BrinaConfig.uploadBoost && isBigFile && !slowNetwork;
+                if (boost) {
+                    uploadChunkSize = Math.max(uploadChunkSize, 512);
+                }
                 if (1024 % uploadChunkSize != 0) {
                     int chunkSize = 64;
                     while (uploadChunkSize > chunkSize) {
@@ -317,7 +324,7 @@ public class FileUploadOperation {
                     }
                     uploadChunkSize = chunkSize;
                 }
-                maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : maxUploadingKBytes) / uploadChunkSize);
+                maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : boost ? maxUploadingBoostKBytes : maxUploadingKBytes) / uploadChunkSize);
 
                 if (isEncrypted) {
                     freeRequestIvs = new ArrayList<>(maxRequestsCount);
@@ -334,7 +341,7 @@ public class FileUploadOperation {
                 long fileSize = preferences.getLong(fileKey + "_size", 0);
                 uploadStartTime = (int)(System.currentTimeMillis() / 1000);
                 boolean rewrite = false;
-                if (!uploadFirstPartLater && !nextPartFirst && estimatedSize == 0 && fileSize == totalFileSize) {
+                if (!uploadFirstPartLater && !nextPartFirst && estimatedSize == 0 && fileSize == totalFileSize && preferences.getInt(fileKey + "_chunk", 0) == uploadChunkSize) {
                     currentFileId = preferences.getLong(fileKey + "_id", 0);
                     int date = preferences.getInt(fileKey + "_time", 0);
                     long uploadedSize = preferences.getLong(fileKey + "_uploaded", 0);

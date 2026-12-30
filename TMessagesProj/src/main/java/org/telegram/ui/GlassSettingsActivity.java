@@ -72,9 +72,22 @@ public class GlassSettingsActivity extends UniversalFragment {
     }
 
     @Override
+    public boolean isSupportEdgeToEdge() {
+        return true;
+    }
+
+    @Override
+    public void onInsets(int left, int top, int right, int bottom) {
+        listView.setPadding(0, 0, 0, bottom);
+        listView.setClipToPadding(false);
+    }
+
+    @Override
     public View createView(Context context) {
         intensityView = advanced ? null : createIntensityView(context);
         final FrameLayout content = (FrameLayout) super.createView(context);
+        listView.setSections();
+        actionBar.setAdaptiveBackground(listView);
         preview = new GlassPreviewView(context);
         content.addView(preview, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 190, Gravity.TOP, 16, 12, 16, 0));
         ((FrameLayout.LayoutParams) listView.getLayoutParams()).topMargin = dp(12 + 190 + 8);
@@ -95,7 +108,6 @@ public class GlassSettingsActivity extends UniversalFragment {
     private View createIntensityView(Context context) {
         final LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         layout.setPadding(dp(21), dp(14), dp(21), dp(14));
 
         final FrameLayout top = new FrameLayout(context);
@@ -110,6 +122,7 @@ public class GlassSettingsActivity extends UniversalFragment {
 
         final SeekBarView slider = new SeekBarView(context);
         slider.setReportChanges(true);
+        slider.setPillStyle();
         slider.setProgress(GlassConfig.intensity);
         slider.setDelegate((stop, progress) -> {
             GlassConfig.intensity = progress;
@@ -312,6 +325,7 @@ public class GlassSettingsActivity extends UniversalFragment {
 
         final SeekBarView slider = new SeekBarView(context);
         slider.setReportChanges(true);
+        slider.setPillStyle();
         slider.setProgress((before - min) / (max - min));
         slider.setDelegate((stop, progress) -> {
             set.set(min + (max - min) * progress);

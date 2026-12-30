@@ -82,15 +82,15 @@ public class ThemeColors {
         defaultColors[key_windowBackgroundCheckText] = 0xffffffff;
         defaultColors[key_progressCircle] = 0xff1c93e3;
         defaultColors[key_windowBackgroundWhiteGrayIcon] = 0xff1a1d21;
-        defaultColors[key_windowBackgroundWhiteBlueText] = 0xff4092cd;
-        defaultColors[key_windowBackgroundWhiteBlueText2] = 0xff3a95d5;
-        defaultColors[key_windowBackgroundWhiteBlueText3] = 0xff2678b6;
-        defaultColors[key_windowBackgroundWhiteBlueText4] = 0xff1c93e3;
-        defaultColors[key_windowBackgroundWhiteBlueText5] = 0xff4c8eca;
-        defaultColors[key_windowBackgroundWhiteBlueText6] = 0xff3a8ccf;
-        defaultColors[key_windowBackgroundWhiteBlueText7] = 0xff377aae;
-        defaultColors[key_windowBackgroundWhiteBlueButton] = 0xff1e88d3;
-        defaultColors[key_windowBackgroundWhiteBlueIcon] = 0xff379de5;
+        defaultColors[key_windowBackgroundWhiteBlueText] = 0xFF0080FF;
+        defaultColors[key_windowBackgroundWhiteBlueText2] = 0xFF0080FF;
+        defaultColors[key_windowBackgroundWhiteBlueText3] = 0xFF0080FF;
+        defaultColors[key_windowBackgroundWhiteBlueText4] = 0xFF0080FF;
+        defaultColors[key_windowBackgroundWhiteBlueText5] = 0xFF0080FF;
+        defaultColors[key_windowBackgroundWhiteBlueText6] = 0xFF0080FF;
+        defaultColors[key_windowBackgroundWhiteBlueText7] = 0xFF0080FF;
+        defaultColors[key_windowBackgroundWhiteBlueButton] = 0xFF0080FF;
+        defaultColors[key_windowBackgroundWhiteBlueIcon] = 0xFF0080FF;
         defaultColors[key_windowBackgroundWhiteGreenText] = 0xff26972c;
         defaultColors[key_windowBackgroundWhiteGreenText2] = 0xff37a818;
         defaultColors[key_text_RedRegular] = 0xffcc2929;
@@ -106,8 +106,8 @@ public class ThemeColors {
         defaultColors[key_windowBackgroundWhiteGrayText8] = 0xff6d6d72;
         defaultColors[key_windowBackgroundWhiteBlackText] = DEFAULT_BLACK_TEXT;
         defaultColors[key_windowBackgroundWhiteHintText] = 0xffa8a8a8;
-        defaultColors[key_windowBackgroundWhiteValueText] = TELEGRAM_COLOR_TEXT;
-        defaultColors[key_windowBackgroundWhiteLinkText] = TELEGRAM_COLOR_TEXT;
+        defaultColors[key_windowBackgroundWhiteValueText] = 0xFF0080FF;
+        defaultColors[key_windowBackgroundWhiteLinkText] = 0xFF0080FF;
         defaultColors[key_windowBackgroundWhiteLinkSelection] = 0x3362a9e3;
         defaultColors[key_windowBackgroundWhiteBlueHeader] = TELEGRAM_COLOR_TEXT;
         defaultColors[key_windowBackgroundWhiteInputField] = 0xffdbdbdb;
@@ -129,7 +129,7 @@ public class ThemeColors {
         defaultColors[key_listSelector] = 0x0f000000;
         defaultColors[key_settings_listSelector] = 0x1d000010;
         defaultColors[key_radioBackground] = 0xffb3b3b3;
-        defaultColors[key_radioBackgroundChecked] = TELEGRAM_COLOR;
+        defaultColors[key_radioBackgroundChecked] = 0xFF0080FF;
         defaultColors[key_windowBackgroundGray] = 0xffF0F1F2;
         defaultColors[key_windowBackgroundGrayShadow] = 0xff000000;
         defaultColors[key_emptyListPlaceholder] = 0xff73787b;
@@ -506,7 +506,7 @@ public class ThemeColors {
         defaultColors[key_chat_recordTime] = 0xff8e959b;
         defaultColors[key_chat_emojiPanelNewTrending] = 0xff4da6ea;
         defaultColors[key_chat_gifSaveHintText] = 0xffffffff;
-        defaultColors[key_chat_gifSaveHintBackground] = 0xE21f2b38;
+        defaultColors[key_chat_gifSaveHintBackground] = 0xEB2A2A2C;
         defaultColors[key_chat_goDownButton] = 0xffffffff;
         defaultColors[key_chat_goDownButtonCounter] = 0xffffffff;
         defaultColors[key_chat_goDownButtonCounterBackground] = TELEGRAM_COLOR;
@@ -559,7 +559,7 @@ public class ThemeColors {
         defaultColors[key_player_time] = 0xff8c9296;
         defaultColors[key_player_progressBackground] = 0xffEBEDF0;
         defaultColors[key_player_progressCachedBackground] = 0xffC5DCF0;
-        defaultColors[key_player_progress] = 0xff54AAEB;
+        defaultColors[key_player_progress] = 0xFF0080FF;
         defaultColors[key_player_button] = 0xff333333;
         defaultColors[key_player_buttonActive] = 0xff4ca8ea;
 
@@ -596,7 +596,7 @@ public class ThemeColors {
 
         defaultColors[key_featuredStickers_addedIcon] = TELEGRAM_COLOR;
         defaultColors[key_featuredStickers_buttonProgress] = 0xffffffff;
-        defaultColors[key_featuredStickers_addButton] = TELEGRAM_COLOR;
+        defaultColors[key_featuredStickers_addButton] = 0xFF0080FF;
         defaultColors[key_featuredStickers_addButton2] = 0xFF56baf0;
         defaultColors[key_featuredStickers_addButtonPressed] = 0xff2288d1;
         defaultColors[key_featuredStickers_removeButtonText] = 0xff5093d3;
@@ -650,7 +650,7 @@ public class ThemeColors {
 
         defaultColors[key_chat_botSwitchToInlineText] = 0xff4391cc;
 
-        defaultColors[key_undo_background] = 0xea272f38;
+        defaultColors[key_undo_background] = 0xEB2A2A2C;
         defaultColors[key_undo_cancelColor] = 0xff85caff;
         defaultColors[key_undo_infoColor] = 0xffffffff;
 
@@ -873,8 +873,8 @@ public class ThemeColors {
         defaultColors[key_glass_defaultText] = 0x991B2227; //0xFF737876;
         defaultColors[key_glass_targetMainTabs] = 0xFFFFFFFF;
         defaultColors[key_glass_targetMainTopPanel] = 0xFFFFFFFF;
-        defaultColors[key_glass_tabSelected] = 0xFFFA2D48;
-        defaultColors[key_glass_tabSelectedText] = 0xFFFA2D48;
+        defaultColors[key_glass_tabSelected] = 0xFF0080FF;
+        defaultColors[key_glass_tabSelectedText] = 0xFF0080FF;
         defaultColors[key_glass_tabUnselected] = 0xFF1A1D21;
 
         defaultColors[key_botKeyboard_button_danger] = 0xFFdb4646;

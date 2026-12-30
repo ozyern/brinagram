@@ -626,7 +626,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final boolean dark = Theme.isCurrentThemeDark();
         final GradientDrawable d = new GradientDrawable();
         d.setCornerRadius(dp(SEARCH_HEIGHT_DP / 2f));
-        d.setColor(dark ? 0xE61E1E1E : 0x8CFFFFFF);
+        final int color = dark ? 0xE61E1E1E : 0x8CFFFFFF;
+        d.setColor(SharedConfig.chatBlurEnabled() ? color : Theme.blendOver(getThemedColor(Theme.key_windowBackgroundGray), color));
         d.setStroke(Math.max(1, dp(dark ? 0.66f : 1f)), dark ? 0x24FFFFFF : 0xE6FFFFFF);
         return d;
     }
@@ -1280,7 +1281,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
-            chevronView.setColorFilter(new PorterDuffColorFilter(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), 0.45f), PorterDuff.Mode.SRC_IN));
+            chevronView.setColorFilter(new PorterDuffColorFilter(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), 0.32f), PorterDuff.Mode.SRC_IN));
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
         }
 
