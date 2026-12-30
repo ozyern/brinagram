@@ -15,6 +15,11 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.bots.AffiliateProgramFragment.percents;
 
+import org.telegram.messenger.MemoryTrimmer;
+import org.telegram.ui.Components.blur3.capture.IBlur3Hash;
+import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
+import org.telegram.ui.Components.ButtonBounce;
+import org.telegram.ui.Brinagram.motion.MotionTokens;
 import org.telegram.messenger.BrinaConfig;
 import org.telegram.ui.Components.chat.ReturnPillView;
 import org.telegram.ui.Components.chat.FormattingStripView;
@@ -3427,6 +3432,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
+        MemoryTrimmer.onScreenClosed();
         if (messageMetricsView != null) {
             messageMetricsView.finish();
         }
@@ -7162,12 +7168,28 @@ public class ChatActivity extends BaseFragment implements
                 if (getAlpha() == 0 || actionBar.isActionModeShowed() || isReport()) {
                     return false;
                 }
-                return super.onTouchEvent(event);
+                final boolean handled = super.onTouchEvent(event);
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    press.setPressed(handled && getCapsuleRect().contains(event.getX(), event.getY()));
+                } else if (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    press.setPressed(false);
+                }
+                return handled;
             }
+
+            private final ButtonBounce press = new ButtonBounce(this);
 
             @Override
             protected void onDraw(Canvas canvas) {
                 if (scrimBlurBitmap != null) return;
+                final float scale = AndroidUtilities.lerp(0.92f, 1f, getAlpha()) * press.getScale(0.04f);
+                final int saved = canvas.save();
+                canvas.scale(scale, scale, getMeasuredWidth() / 2f, getMeasuredHeight() / 2f);
+                drawClipped(canvas);
+                canvas.restoreToCount(saved);
+            }
+
+            private void drawClipped(Canvas canvas) {
                 float clipTop = chatListView.getY() + chatListViewPaddingTop - getY();
                 clipTop -= AndroidUtilities.dp(4);
                 if (clipTop > 0) {
@@ -7193,19 +7215,15 @@ public class ChatActivity extends BaseFragment implements
         floatingDateView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         floatingDateView.setInvalidateColors(true);
         contentView.addView(floatingDateView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 4, 0, 0));
+        if (glassBackgroundDrawableFactory != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            floatingDateView.setFloatingGlass(glassBackgroundDrawableFactory.create(floatingDateView, blurredBackgroundColorProviderWhite));
+        }
         floatingDateView.setOnActionClickListener(view -> {
-            if (floatingDateView.getAlpha() == 0 || actionBar.isActionModeShowed() || isReport()) {
+            if (floatingDateView.getAlpha() == 0 || actionBar.isActionModeShowed() || isReport() || getParentActivity() == null) {
                 return;
             }
-            Calendar calendar = Calendar.getInstance();
-            calendar.setTimeInMillis((long) floatingDateView.getCustomDate() * 1000);
-            int year = calendar.get(Calendar.YEAR);
-            int monthOfYear = calendar.get(Calendar.MONTH);
-            int dayOfMonth = calendar.get(Calendar.DAY_OF_MONTH);
-
-            calendar.clear();
-            calendar.set(year, monthOfYear, dayOfMonth);
-            jumpToDate((int) (calendar.getTime().getTime() / 1000));
+            Haptics.tick(view);
+            showDialog(AlertsCreator.createCalendarPickerDialog(getParentActivity(), 1375315200000L, floatingDateView.getCustomDate(), this::jumpToDate, themeDelegate).create());
         });
 
         if (currentChat != null && chatMode != MODE_WELCOME_MESSAGES) {
@@ -12258,7 +12276,8 @@ public class ChatActivity extends BaseFragment implements
         }
 
         if (floatingDateView != null) {
-            floatingDateView.setTranslationY(chatListView.getTranslationY() - searchExpandOffset + chatListViewPaddingTop + floatingDateViewOffset - dp(4));
+            floatingDateView.setTranslationY(chatListView.getTranslationY() - searchExpandOffset + chatListViewPaddingTop + floatingDateViewOffset - dp(4) + dp(FLOATING_DATE_GAP));
+            fadeOutPushedDate();
         }
         updateFloatingTopicView();
 
@@ -13945,6 +13964,16 @@ public class ChatActivity extends BaseFragment implements
         return chatMode == MODE_QUICK_REPLIES || chatMode == MODE_WELCOME_MESSAGES;
     }
 
+    private static final int FLOATING_DATE_GAP = 7;
+
+    /** The date that the next one pushes away fades before it can touch the header. */
+    private void fadeOutPushedDate() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            final float height = Math.max(1, floatingDateView.getMeasuredHeight());
+            floatingDateView.setTransitionAlpha(Math.max(0f, 1f + floatingDateViewOffset / (height * 0.7f)));
+        }
+    }
+
     private void showFloatingDateView(boolean scroll) {
         if (floatingDateView == null || isQuickRepliesOrWelcomeMessagesMode()) {
             return;
@@ -13955,7 +13984,7 @@ public class ChatActivity extends BaseFragment implements
             }
             floatingDateView.setTag(1);
             floatingDateAnimation = new AnimatorSet();
-            floatingDateAnimation.setDuration(150);
+            MotionTokens.MICRO.applyTo(floatingDateAnimation);
             floatingDateAnimation.playTogether(ObjectAnimator.ofFloat(floatingDateView, View.ALPHA, 1.0f));
             floatingDateAnimation.addListener(new AnimatorListenerAdapter() {
                 @Override
@@ -13978,7 +14007,7 @@ public class ChatActivity extends BaseFragment implements
             floatingDateView.setTag(null);
             if (animated) {
                 floatingDateAnimation = new AnimatorSet();
-                floatingDateAnimation.setDuration(150);
+                MotionTokens.MICRO.applyTo(floatingDateAnimation);
                 floatingDateAnimation.playTogether(ObjectAnimator.ofFloat(floatingDateView, View.ALPHA, 0.0f));
                 floatingDateAnimation.addListener(new AnimatorListenerAdapter() {
                     @Override
@@ -16805,7 +16834,7 @@ public class ChatActivity extends BaseFragment implements
         currentFloatingTopIsNotMessage = !(minChild instanceof ChatMessageCell || minChild instanceof ChatActionCell);
         if (minDateChild != null) {
             boolean showFloatingView = false;
-            if (minDateChild.getY() > clipTop || currentFloatingTopIsNotMessage) {
+            if (minDateChild.getY() > clipTop + dp(FLOATING_DATE_GAP) || currentFloatingTopIsNotMessage) {
                 if (minDateChild.getAlpha() != 1.0f) {
                     minDateChild.setAlpha(1.0f);
                 }
@@ -16829,7 +16858,7 @@ public class ChatActivity extends BaseFragment implements
                 }
                 showFloatingView = true;
             }
-            float offset = minDateChild.getY() + minDateChild.getMeasuredHeight() - clipTop;
+            float offset = minDateChild.getY() + minDateChild.getMeasuredHeight() - clipTop - dp(FLOATING_DATE_GAP);
             if (offset > floatingDateView.getMeasuredHeight() && offset < floatingDateView.getMeasuredHeight() * 2) {
                 if (chatListView.getChildAdapterPosition(minDateChild) == chatAdapter.messagesStartRow + (reversed ? 0 : messages.size() - 1)) {
                     showFloatingView = false;
@@ -16985,7 +17014,8 @@ public class ChatActivity extends BaseFragment implements
         }
         if (floatingDateView != null) {
             floatingDateView.setTranslationX(getSideMenuWidth() / 2f);
-            floatingDateView.setTranslationY(chatListView.getTranslationY() + chatListViewPaddingTop + floatingDateViewOffset - dp(4));
+            floatingDateView.setTranslationY(chatListView.getTranslationY() + chatListViewPaddingTop + floatingDateViewOffset - dp(4) + dp(FLOATING_DATE_GAP));
+            fadeOutPushedDate();
         }
         updateFloatingTopicView();
         invalidateChatListViewTopPadding();
@@ -17816,6 +17846,46 @@ public class ChatActivity extends BaseFragment implements
                 chatListView.drawChatForegroundElements(blurCanvas, position);
             }
         }
+
+        private final RectF capturedArea = new RectF();
+        final IBlur3Capture listCapture = new IBlur3Capture() {
+            @Override
+            public void capture(Canvas canvas, RectF position) {
+                drawList(canvas, position);
+            }
+
+            /** Lets the header and the input keep their finished blur while nothing behind them was drawn again. */
+            @Override
+            public void captureCalculateHash(IBlur3Hash builder, RectF position) {
+                if (parentChatActivity != null || animatorSearchResultAsListVisibility.getFloatValue() > 0 || chatListView.getAlpha() != 1f
+                    || searchViewPager != null && searchViewPager.getVisibility() == View.VISIBLE
+                    || chatListView.hasActiveEdgeEffects() || chatListItemAnimator != null && chatListItemAnimator.isRunning()) {
+                    builder.unsupported();
+                    return;
+                }
+                capturedArea.set(position);
+                capturedArea.offset(-chatListView.getX(), -chatListView.getY());
+                builder.addF(chatListView.getX());
+                builder.addF(chatListView.getY());
+                for (int i = 0, count = chatListView.getChildCount(); i < count; i++) {
+                    final View child = chatListView.getChildAt(i);
+                    if (quickRejectChild(child, capturedArea)) {
+                        continue;
+                    }
+                    if (!(child instanceof BaseCell)) {
+                        builder.unsupported();
+                        return;
+                    }
+                    builder.add(child);
+                    builder.add(((BaseCell) child).drawCount);
+                    builder.addF(child.getX());
+                    builder.addF(child.getY());
+                    builder.addF(child.getAlpha());
+                    builder.addF(child.getScaleX());
+                    builder.add(child.getHeight());
+                }
+            }
+        };
 
         public void drawList(Canvas blurCanvas, RectF position) {
             final ViewGroup parent = parentChatActivity != null ? parentChatActivity.contentView : contentView;
@@ -44619,7 +44689,7 @@ public class ChatActivity extends BaseFragment implements
                     actionBackgroundSelectedPaint.setColorFilter(new ColorMatrixColorFilter(colorMatrix));
                     actionBackgroundSelectedPaint.setShader(serviceShaderSource);
                     actionBackgroundSelectedPaint.setFilterBitmap(true);
-                    darkenPaint.setAlpha(0);
+                    darkenPaint.setAlpha(Theme.serviceVeilAlpha(serviceBitmapSource, 0.9f));
                 } else {
                     actionBackgroundPaint.setColorFilter(null);
                     actionBackgroundPaint.setShader(null);
@@ -47889,7 +47959,7 @@ public class ChatActivity extends BaseFragment implements
 
         //if (BitwiseUtils.hasFlag(flags, BLUR_INVALIDATE_FLAG_POSITIONS | BLUR_INVALIDATE_FLAG_SCROLL)) {
         scrollableViewNoiseSuppressor.setEdgeFade(getThemedColor(Theme.key_windowBackgroundWhite), actionBar == null ? 0 : actionBar.getMeasuredHeight(), dp(64));
-        final boolean hasChanges = scrollableViewNoiseSuppressor.invalidateResultRenderNodes(contentView::drawList, contentView.getWidth(), contentView.getHeight());
+        final boolean hasChanges = scrollableViewNoiseSuppressor.invalidateResultRenderNodes(contentView.listCapture, contentView.getWidth(), contentView.getHeight());
         if (hasChanges) {
             if (glassBackgroundSourceRenderNode != null) {
                 glassBackgroundSourceRenderNode.invalidateDisplayListForDrawables();

@@ -4,6 +4,8 @@
 #include <unistd.h>
 #include <atomic>
 #include <dirent.h>
+#include <dlfcn.h>
+#include <malloc.h>
 #include <sched.h>
 #include <cstdio>
 #include <cstdlib>
@@ -96,30 +98,32 @@ static bool chooseCores(cpu_set_t &cores, bool fastOnly) {
 
 static cpu_set_t fastCores, allCores;
 static std::atomic<bool> coresKnown(false);
+static std::atomic<int> renderThread(0);
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_org_telegram_messenger_RenderCores_placeCaller(JNIEnv *env, jclass clazz, jboolean fastOnly) {
-    if (coresKnown.load(std::memory_order_acquire)) {
-        sched_setaffinity(0, sizeof(cpu_set_t), fastOnly ? &fastCores : &allCores);
+Java_org_telegram_messenger_RenderCores_place(JNIEnv *env, jclass clazz, jboolean fastOnly) {
+    const int renderer = renderThread.load(std::memory_order_acquire);
+    if (renderer > 0) {
+        const cpu_set_t &cores = fastOnly ? fastCores : allCores;
+        sched_setaffinity(0, sizeof(cpu_set_t), &cores);
+        sched_setaffinity(renderer, sizeof(cpu_set_t), &cores);
     }
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_org_telegram_messenger_RenderCores_place(JNIEnv *env, jclass clazz, jboolean fastOnly) {
+Java_org_telegram_messenger_RenderCores_prepare(JNIEnv *env, jclass clazz) {
     if (!coresKnown.load(std::memory_order_acquire)) {
         if (!chooseCores(fastCores, true) || !chooseCores(allCores, false)) {
             return JNI_FALSE;
         }
         coresKnown.store(true, std::memory_order_release);
     }
-    const cpu_set_t cores = fastOnly ? fastCores : allCores;
     DIR *tasks = opendir("/proc/self/task");
     if (tasks == nullptr) {
         return JNI_FALSE;
     }
-    bool placed = false;
     while (dirent *task = readdir(tasks)) {
         const int tid = atoi(task->d_name);
         char path[64], name[32] = {0};
@@ -129,10 +133,20 @@ Java_org_telegram_messenger_RenderCores_place(JNIEnv *env, jclass clazz, jboolea
             continue;
         }
         if (fgets(name, sizeof(name), file) != nullptr && strncmp(name, "RenderThread", 12) == 0) {
-            placed = sched_setaffinity(tid, sizeof(cores), &cores) == 0;
+            renderThread.store(tid, std::memory_order_release);
         }
         fclose(file);
     }
     closedir(tasks);
-    return placed;
+    return renderThread.load(std::memory_order_acquire) > 0;
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_org_telegram_messenger_MemoryTrimmer_returnFreePages(JNIEnv *env, jclass clazz) {
+    typedef int (*Mallopt)(int, int);
+    static const auto option = (Mallopt) dlsym(RTLD_DEFAULT, "mallopt");
+    if (option != nullptr) {
+        option(M_PURGE, 0);
+    }
 }

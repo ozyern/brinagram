@@ -6404,6 +6404,10 @@ public class AlertsCreator {
     }
 
     public static BottomSheet.Builder createCalendarPickerDialog(Context context, long minDate, final MessagesStorage.IntCallback callback, Theme.ResourcesProvider resourcesProvider) {
+        return createCalendarPickerDialog(context, minDate, 0, callback, resourcesProvider);
+    }
+
+    public static BottomSheet.Builder createCalendarPickerDialog(Context context, long minDate, int selectedDate, final MessagesStorage.IntCallback callback, Theme.ResourcesProvider resourcesProvider) {
         if (context == null) {
             return null;
         }
@@ -6530,6 +6534,12 @@ public class AlertsCreator {
         dayPicker.setValue(31);
         monthPicker.setValue(12);
         yearPicker.setValue(maxYear);
+        if (selectedDate > 0) {
+            calendar.setTimeInMillis(selectedDate * 1000L);
+            yearPicker.setValue(calendar.get(Calendar.YEAR));
+            monthPicker.setValue(calendar.get(Calendar.MONTH));
+            dayPicker.setValue(calendar.get(Calendar.DAY_OF_MONTH));
+        }
 
         checkCalendarDate(minDate, dayPicker, monthPicker, yearPicker);
 

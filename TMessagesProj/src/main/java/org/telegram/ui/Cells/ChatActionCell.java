@@ -16,6 +16,8 @@ import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.ui.Stars.StarsController.findAttribute;
 
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.glass.ServiceCapsule;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -3679,6 +3681,12 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
             }
             backgroundPath.close();
 
+            capsule = count == 1 && !isMessageActionSuggestedPostApproval();
+            if (capsule) {
+                backgroundPath.computeBounds(capsuleRect, true);
+                capsuleRect.inset(-dp(1.5f), 0);
+            }
+
             if (isMessageActionSuggestedPostApproval() && !isNewStyleButtonLayout()) {
                 rect.left = x - textWidth / 2f - dp(17);
                 rect.top = y;
@@ -3705,26 +3713,46 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
         if (fromParent && (getAlpha() != 1f || isFloating())) {
             oldAlpha = backgroundPaint.getAlpha();
             oldAlpha2 = darkenBackgroundPaint.getAlpha();
-            backgroundPaint.setAlpha((int) (oldAlpha * getAlpha() * (isFloating() ? .75f : 1f)));
-            darkenBackgroundPaint.setAlpha((int) (oldAlpha2 * getAlpha() * (isFloating() ? .75f : 1f)));
+            backgroundPaint.setAlpha((int) (oldAlpha * getAlpha() * (isFloating() ? floatingGlass != null ? .5f : .75f : 1f)));
+            darkenBackgroundPaint.setAlpha((int) (oldAlpha2 * getAlpha() * (isFloating() ? floatingGlass != null ? .5f : .75f : 1f)));
         } else if (isFloating()) {
             oldAlpha = backgroundPaint.getAlpha();
             oldAlpha2 = darkenBackgroundPaint.getAlpha();
-            backgroundPaint.setAlpha((int) (oldAlpha * (isFloating() ? .75f : 1f)));
-            darkenBackgroundPaint.setAlpha((int) (oldAlpha2 * (isFloating() ? .75f : 1f)));
+            backgroundPaint.setAlpha((int) (oldAlpha * (isFloating() ? floatingGlass != null ? .5f : .75f : 1f)));
+            darkenBackgroundPaint.setAlpha((int) (oldAlpha2 * (isFloating() ? floatingGlass != null ? .5f : .75f : 1f)));
         }
         if (currentMessageObject == null || !currentMessageObject.isRepostPreview) {
-            canvas.drawPath(backgroundPath, backgroundPaint);
+            final boolean framed = overrideBackground < 0 && textLayout != null && textLayout.getLineCount() > 0;
+            final boolean dark = ColorUtils.calculateLuminance(textPaint.getColor() | 0xFF000000) > 0.5f;
+            final float frameAlpha = fromParent ? getAlpha() : 1f;
+            final float radius = capsuleRect.height() / 2f;
+            if (framed && capsule) {
+                if (floatingGlass != null && canvas.isHardwareAccelerated()) {
+                    final int pad = dp(GLASS_SHADOW_DP);
+                    floatingGlass.setBounds((int) capsuleRect.left - pad, (int) capsuleRect.top - pad, (int) Math.ceil(capsuleRect.right) + pad, (int) Math.ceil(capsuleRect.bottom) + pad);
+                    floatingGlass.draw(canvas);
+                } else if (!hasGradientService()) {
+                    ServiceCapsule.drawShadow(canvas, capsuleRect, radius, dark, frameAlpha);
+                }
+            }
+            drawCapsule(canvas, backgroundPaint);
             if (hasGradientService() && darkenBackgroundPaint.getAlpha() > 0) {
-                canvas.drawPath(backgroundPath, darkenBackgroundPaint);
+                drawCapsule(canvas, darkenBackgroundPaint);
             }
             if (dimAmount > 0) {
                 int wasAlpha = dimPaint.getAlpha();
                 if (fromParent) {
                     dimPaint.setAlpha((int) (wasAlpha * getAlpha()));
                 }
-                canvas.drawPath(backgroundPath, dimPaint);
+                drawCapsule(canvas, dimPaint);
                 dimPaint.setAlpha(wasAlpha);
+            }
+            if (framed) {
+                if (capsule) {
+                    ServiceCapsule.drawRim(canvas, capsuleRect, radius, dark, frameAlpha);
+                } else {
+                    ServiceCapsule.drawRim(canvas, backgroundPath, 0, getHeight(), dark, frameAlpha);
+                }
             }
         }
 
@@ -3827,6 +3855,31 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
         if (oldAlpha >= 0) {
             backgroundPaint.setAlpha(oldAlpha);
             darkenBackgroundPaint.setAlpha(oldAlpha2);
+        }
+    }
+
+    public static final int GLASS_SHADOW_DP = 6;
+
+    private final RectF capsuleRect = new RectF();
+    private boolean capsule;
+    private @Nullable BlurredBackgroundDrawable floatingGlass;
+
+    /** The capsule that floats above the messages shows them through this glass. */
+    public void setFloatingGlass(BlurredBackgroundDrawable glass) {
+        floatingGlass = glass;
+        glass.setPadding(dp(GLASS_SHADOW_DP));
+        glass.setRadius(dp(16));
+    }
+
+    public RectF getCapsuleRect() {
+        return capsuleRect;
+    }
+
+    private void drawCapsule(Canvas canvas, Paint paint) {
+        if (capsule) {
+            canvas.drawRoundRect(capsuleRect, capsuleRect.height() / 2f, capsuleRect.height() / 2f, paint);
+        } else {
+            canvas.drawPath(backgroundPath, paint);
         }
     }
 

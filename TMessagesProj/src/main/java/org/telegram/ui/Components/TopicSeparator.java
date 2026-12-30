@@ -4,6 +4,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.ui.Components.Forum.ForumUtilities.createGeneralTopicDrawable;
 import static org.telegram.ui.Components.Forum.ForumUtilities.createTopicDrawable;
 
+import androidx.core.graphics.ColorUtils;
+import org.telegram.ui.Components.glass.ServiceCapsule;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -180,6 +182,9 @@ public class TopicSeparator {
         backgroundPaint.setAlpha((int) (oldAlpha * alpha * bgAlpha));
         canvas.drawPath(path, backgroundPaint);
         backgroundPaint.setAlpha(oldAlpha);
+        if (withCenter) {
+            ServiceCapsule.drawRim(canvas, path, 0, 0, ColorUtils.calculateLuminance(Theme.getColor(Theme.key_chat_serviceText, resourcesProvider) | 0xFF000000) > 0.5f, alpha);
+        }
         if (resourcesProvider == null ? Theme.hasGradientService() : resourcesProvider.hasGradientService()) {
             final Paint darkenPaint = Theme.getThemePaint(Theme.key_paint_chatActionBackgroundDarken, resourcesProvider);
             oldAlpha = darkenPaint.getAlpha();

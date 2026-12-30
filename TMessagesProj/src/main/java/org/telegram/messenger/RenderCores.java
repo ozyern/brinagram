@@ -4,15 +4,16 @@ import android.content.Context;
 import android.os.PowerManager;
 import android.os.SystemClock;
 
-/** Keeps the drawing thread off the slowest cores, where one frame takes longer than the display allows. */
+/**
+ * Moves the UI and drawing threads to the fast cores while something moves, because on the slowest cores one frame
+ * takes longer than the display allows. Calm screens stay on whatever cores the system prefers.
+ */
 public final class RenderCores {
 
-    private static final long AFTER_FIRST_FRAME_MS = 120;
-
-    private static final long HOLD_MS = 600;
-
-    private static volatile Boolean fast;
+    private static final long AFTER_FIRST_FRAME_MS = 120, HOLD_MS = 600;
     private static final Runnable RELEASE = RenderCores::release;
+
+    private static volatile boolean available;
     private static boolean held;
     private static long heldAt;
 
@@ -21,23 +22,20 @@ public final class RenderCores {
     public static void update() {
         Utilities.globalQueue.postRunnable(() -> {
             final PowerManager power = (PowerManager) ApplicationLoader.applicationContext.getSystemService(Context.POWER_SERVICE);
-            final boolean wanted = power == null || !power.isPowerSaveMode();
-            if ((fast == null || fast != wanted) && place(wanted)) {
-                fast = wanted;
-            }
+            available = (power == null || !power.isPowerSaveMode()) && prepare();
         }, AFTER_FIRST_FRAME_MS);
     }
 
     /** Called on the UI thread while something moves. The hold runs out by itself, because threads started meanwhile inherit these cores. */
     public static void holdFast() {
         final long now = SystemClock.uptimeMillis();
-        if (held && now - heldAt < HOLD_MS / 3 || !Boolean.TRUE.equals(fast)) {
+        if (held && now - heldAt < HOLD_MS / 3 || !available) {
             return;
         }
         heldAt = now;
         if (!held) {
             held = true;
-            placeCaller(true);
+            place(true);
         }
         AndroidUtilities.cancelRunOnUIThread(RELEASE);
         AndroidUtilities.runOnUIThread(RELEASE, HOLD_MS);
@@ -45,10 +43,10 @@ public final class RenderCores {
 
     private static void release() {
         held = false;
-        placeCaller(false);
+        place(false);
     }
 
-    private static native void placeCaller(boolean fastOnly);
+    private static native void place(boolean fastOnly);
 
-    private static native boolean place(boolean fastOnly);
+    private static native boolean prepare();
 }

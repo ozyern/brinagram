@@ -356,6 +356,7 @@ public class ApplicationLoader extends Application {
 
         LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
+        MemoryTrimmer.start();
         ForegroundDetector.getInstance().addListener(new ForegroundDetector.Listener() {
             private final Runnable trim = AutoDeleteMediaTask::trimWhenIdle;
 

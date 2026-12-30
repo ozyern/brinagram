@@ -136,6 +136,15 @@ public abstract class BaseCell extends ViewGroup implements SizeNotifierFrameLay
         invalidateCallback = callback;
     }
 
+    /** Grows with every recording of this cell. */
+    public int drawCount;
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        drawCount++;
+        super.dispatchDraw(canvas);
+    }
+
     public void invalidateLite() {
         super.invalidate();
     }

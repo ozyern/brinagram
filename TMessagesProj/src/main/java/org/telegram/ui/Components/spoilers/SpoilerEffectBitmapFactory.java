@@ -1,5 +1,8 @@
 package org.telegram.ui.Components.spoilers;
 
+import org.telegram.messenger.utils.Choreographer60FpsContent;
+import android.graphics.drawable.Drawable;
+import java.util.HashSet;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -131,11 +134,35 @@ public class SpoilerEffectBitmapFactory {
         if (right > size && bottom > size) clipRegion.union(0, 0, right - size, bottom - size);
     }
 
-    private final Choreographer.FrameCallback postFrameCallback = frameTimeNanos -> {
+    private static final long UPDATE_INTERVAL_MS = 33;
+
+    private final HashSet<Drawable> waiting = new HashSet<>();
+
+    /** The dust changes less often than the display refreshes, so its owners are drawn again only when there is something new. */
+    void redrawWhenUpdated(Drawable drawable) {
+        waiting.add(drawable);
+    }
+
+    private final Choreographer.FrameCallback postFrameCallback = frameTimeNanos -> onFrame();
+
+    private void onFrame() {
+        final long early = UPDATE_INTERVAL_MS - (System.currentTimeMillis() - lastUpdateTime);
+        if (isRunning || early > 0) {
+            Choreographer.getInstance().postFrameCallbackDelayed(postFrameCallback, Math.max(1, Math.min(early, UPDATE_INTERVAL_MS) - 8));
+            return;
+        }
         checkUpdateImpl();
         clipRegion.set(0, 0, 0, 0);
         invalidated = false;
-    };
+    }
+
+    /** Shares its ticks with animated emoji, so both cost one frame. */
+    private void redrawWaiting() {
+        for (Drawable drawable : waiting) {
+            Choreographer60FpsContent.getInstance().postInvalidateDrawable30fps(drawable);
+        }
+        waiting.clear();
+    }
 
     private final Rect clipRegionDump = new Rect();
     private boolean isDrawnWithClipRegion;
@@ -165,6 +192,7 @@ public class SpoilerEffectBitmapFactory {
                     shaderPaint.setShader(bitmapBuffers[currentBitmapBuffer].shader);
                     isRunning = false;
                     isDrawnWithClipRegion = true;
+                    redrawWaiting();
                 });
             });
         }

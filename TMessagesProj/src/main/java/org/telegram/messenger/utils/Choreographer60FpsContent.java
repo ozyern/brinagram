@@ -1,5 +1,6 @@
 package org.telegram.messenger.utils;
 
+import org.telegram.ui.Components.ForegroundDetector;
 import android.graphics.drawable.Drawable;
 import android.os.Looper;
 import android.view.Choreographer;
@@ -96,21 +97,25 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
     public void post(FrameCallback callback) {
         checkMainThread();
         mOneShot.add(callback);
+        wake();
     }
 
     public void postInvalidateDrawable(Drawable drawable) {
         checkMainThread();
         mDrawablesToInvalidate.add(drawable);
+        wake();
     }
 
     public void postInvalidateDrawable30fps(Drawable drawable) {
         checkMainThread();
         mDrawablesToInvalidate30fps.add(drawable);
+        wake();
     }
 
     public void postInvalidateView(View view) {
         checkMainThread();
         mViewsToInvalidate.add(view);
+        wake();
     }
 
     /**
@@ -139,6 +144,7 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
             group.runnableCallbacksOnce = new ReferenceList<>();
         }
         group.runnableCallbacksOnce.add(callback);
+        wake();
     }
 
 
@@ -156,6 +162,7 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
         fps = Math.max(1, Math.min(fps, TARGET_FPS));
         removeFrameCallback(callback); // remove from any existing group first
         getOrCreateGroup(fps).runnableCallbacks.add(callback);
+        wake();
     }
 
     /**
@@ -173,6 +180,7 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
         fps = Math.max(1, Math.min(fps, TARGET_FPS));
         removeFrameCallback(callback); // remove from any existing group first
         getOrCreateGroup(fps).callbacks.add(callback);
+        wake();
     }
 
     /**
@@ -224,8 +232,43 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
 
     // ── Private implementation ────────────────────────────────────────────────
 
+    private boolean mAwake;
+
     private Choreographer60FpsContent() {
-        mChoreographer.postFrameCallback(this);
+        ForegroundDetector.getInstance().addListener(new ForegroundDetector.Listener() {
+            @Override
+            public void onBecameForeground() {
+                wake();
+            }
+
+            @Override
+            public void onBecameBackground() {}
+        });
+    }
+
+    private void wake() {
+        if (!mAwake && hasWork()) {
+            mAwake = true;
+            mLastVsyncNs = 0;
+            mAccumulatedNs = 0;
+            mChoreographer.postFrameCallback(this);
+        }
+    }
+
+    /** Requests for a single frame are always served, repeating ones only while the app is visible. */
+    private boolean hasWork() {
+        if (!mOneShot.isEmpty() || !mDrawablesToInvalidate.isEmpty() || !mDrawablesToInvalidate30fps.isEmpty() || !mViewsToInvalidate.isEmpty()) {
+            return true;
+        }
+        final boolean visible = !ForegroundDetector.getInstance().isBackground();
+        for (int i = 0; i < mGroups.size(); i++) {
+            final CallbackGroup group = mGroups.valueAt(i);
+            if (group.runnableCallbacksOnce != null && !group.runnableCallbacksOnce.isEmpty()
+                || visible && (!group.callbacks.isEmpty() || !group.runnableCallbacks.isEmpty())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -242,7 +285,10 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
             }
         }
 
-        mChoreographer.postFrameCallback(this);
+        mAwake = hasWork();
+        if (mAwake) {
+            mChoreographer.postFrameCallback(this);
+        }
     }
 
     private void dispatchFrame(long frameTimeNanos) {

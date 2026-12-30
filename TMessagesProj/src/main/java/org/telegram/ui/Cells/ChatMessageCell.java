@@ -19,6 +19,7 @@ import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.messenger.MessageObject.getMedia;
 import static org.telegram.messenger.MessageObject.replaceWithLink;
 
+import org.telegram.ui.Components.glass.ServiceCapsule;
 import org.telegram.messenger.BrinaConfig;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -20954,6 +20955,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public void drawServiceBackground(Canvas canvas, RectF rect, float radius, float alpha) {
+        final boolean dark = ColorUtils.calculateLuminance(getThemedColor(Theme.key_chat_serviceText) | 0xFF000000) > 0.5f;
+        if (!hasGradientService()) {
+            ServiceCapsule.drawShadow(canvas, rect, radius, dark, alpha);
+        }
+        fillServiceBackground(canvas, rect, radius, alpha);
+        ServiceCapsule.drawRim(canvas, rect, radius, dark, alpha);
+    }
+
+    private void fillServiceBackground(Canvas canvas, RectF rect, float radius, float alpha) {
         applyServiceShaderMatrix();
         if (alpha != 1f) {
             int oldAlpha = getThemedPaint(Theme.key_paint_chatActionBackground).getAlpha();

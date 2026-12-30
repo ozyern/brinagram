@@ -12,6 +12,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.LocaleController.getString;
 
+import org.telegram.ui.Components.glass.ServiceCapsule;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
@@ -8652,9 +8653,29 @@ public class Theme {
         applyChatServiceMessageColor(custom, wallpaperOverride, wallpaper);
     }
 
-    /** Date pills and share buttons on the plain chat background, dark enough for their white text. */
     public static int plainServiceColor(boolean dark) {
-        return dark ? 0xFF2C2E33 : 0xFF737A85;
+        return ServiceCapsule.fill(dark);
+    }
+
+    private static boolean isServiceInk(int key) {
+        return key == key_chat_serviceText || key == key_chat_serviceLink || key == key_chat_serviceIcon || key == key_chat_botButtonText
+            || key == key_chat_stickerReplyLine || key == key_chat_stickerReplyNameText || key == key_chat_stickerReplyMessageText;
+    }
+
+    /** Average luminance of a small blurred wallpaper after the paint's own brightness change. */
+    public static int serviceVeilAlpha(Bitmap wallpaper, float brightness) {
+        if (wallpaper == null || wallpaper.isRecycled()) {
+            return 0;
+        }
+        double sum = 0;
+        final int steps = 6;
+        for (int x = 0; x < steps; x++) {
+            for (int y = 0; y < steps; y++) {
+                final int color = wallpaper.getPixel(x * (wallpaper.getWidth() - 1) / (steps - 1), y * (wallpaper.getHeight() - 1) / (steps - 1));
+                sum += ColorUtils.calculateLuminance(color | 0xFF000000);
+            }
+        }
+        return ServiceCapsule.veilAlpha((float) (sum / (steps * steps) * Math.pow(brightness, 2.2)));
     }
 
     public static void applyChatServiceMessageColor(int[] custom, Drawable wallpaperOverride, Drawable currentWallpaper) {
@@ -8690,7 +8711,7 @@ public class Theme {
         if (BrinaConfig.plainChatBackground) {
             drawable = null;
             serviceColor = serviceMessageColor = plainServiceColor(isCurrentThemeDark());
-            servicePressedColor = serviceSelectedMessageColor = ColorUtils.blendARGB(serviceColor, 0xFF000000, 0.15f);
+            servicePressedColor = serviceSelectedMessageColor = ColorUtils.blendARGB(serviceColor, 0xFF000000, 0.08f);
         }
         boolean drawServiceGradient = (drawable instanceof MotionBackgroundDrawable || drawable instanceof BitmapDrawable) && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND);
         if (drawServiceGradient) {
@@ -8741,6 +8762,7 @@ public class Theme {
             setDrawableColorByKey(chat_msgStickerRepliesDrawable, key_chat_serviceText);
             chat_actionTextPaint.setColor(getColor(key_chat_serviceText));
             chat_actionTextPaint2.setColor(getColor(key_chat_serviceText));
+            chat_actionTextPaint3.setColor(getColor(key_chat_serviceText));
             chat_actionTextPaint.linkColor = getColor(key_chat_serviceLink);
             chat_unlockExtendedMediaTextPaint.setColor(getColor(key_chat_serviceText));
             setDrawableColorByKey(chat_commentStickerDrawable, key_chat_serviceIcon);
@@ -8791,7 +8813,7 @@ public class Theme {
             chat_actionBackgroundSelectedPaint.setColorFilter(new ColorMatrixColorFilter(colorMatrix));
             chat_actionBackgroundSelectedPaint.setAlpha(0xff);
 
-            chat_actionBackgroundGradientDarkenPaint.setAlpha(0);
+            chat_actionBackgroundGradientDarkenPaint.setAlpha(serviceVeilAlpha(serviceBitmap, 0.9f));
         } else {
             chat_actionBackgroundPaint.setColorFilter(null);
             chat_actionBackgroundPaint.setShader(null);
@@ -9022,6 +9044,9 @@ public class Theme {
         if (serviceBitmapShader != null && (key_chat_serviceText == key || key_chat_serviceLink == key || key_chat_serviceIcon == key
                 || key_chat_stickerReplyLine == key || key_chat_stickerReplyNameText == key || key_chat_stickerReplyMessageText == key)) {
             return 0xffffffff;
+        }
+        if (serviceBitmapShader == null && BrinaConfig.plainChatBackground && isServiceInk(key)) {
+            return ServiceCapsule.ink(isCurrentThemeDark());
         }
         if (currentTheme == defaultTheme) {
             boolean useDefault;
