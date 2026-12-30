@@ -13,6 +13,7 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.Utilities.clamp01;
 
+import org.telegram.messenger.RenderCores;
 import android.view.Choreographer;
 import org.telegram.ui.Brinagram.motion.ParallelTransitionCoordinator;
 import org.telegram.ui.Brinagram.motion.MotionTokens;
@@ -1837,6 +1838,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if (first) {
             animationProgress = 0.0f;
             lastFrameTime = 0;
+            RenderCores.holdFast();
             pageOpens = open;
             pageIsPreview = preview;
             if (preview) {

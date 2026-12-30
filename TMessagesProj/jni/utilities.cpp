@@ -2,6 +2,7 @@
 #include <sys/stat.h>
 #include <climits>
 #include <unistd.h>
+#include <atomic>
 #include <dirent.h>
 #include <sched.h>
 #include <cstdio>
@@ -74,26 +75,47 @@ static long maxFrequency(int core) {
     return frequency;
 }
 
-extern "C"
-JNIEXPORT jboolean JNICALL
-Java_org_telegram_messenger_RenderCores_place(JNIEnv *env, jclass clazz, jboolean fastOnly) {
+static bool chooseCores(cpu_set_t &cores, bool fastOnly) {
     const int count = (int) sysconf(_SC_NPROCESSORS_CONF);
     long slowest = LONG_MAX;
     for (int i = 0; i < count; i++) {
         const long frequency = maxFrequency(i);
         if (frequency <= 0) {
-            return JNI_FALSE;
+            return false;
         }
         slowest = frequency < slowest ? frequency : slowest;
     }
-    cpu_set_t cores;
     CPU_ZERO(&cores);
     for (int i = 0; i < count; i++) {
         if (!fastOnly || maxFrequency(i) > slowest) {
             CPU_SET(i, &cores);
         }
     }
-    DIR *tasks = CPU_COUNT(&cores) >= 2 ? opendir("/proc/self/task") : nullptr;
+    return CPU_COUNT(&cores) >= 2;
+}
+
+static cpu_set_t fastCores, allCores;
+static std::atomic<bool> coresKnown(false);
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_org_telegram_messenger_RenderCores_placeCaller(JNIEnv *env, jclass clazz, jboolean fastOnly) {
+    if (coresKnown.load(std::memory_order_acquire)) {
+        sched_setaffinity(0, sizeof(cpu_set_t), fastOnly ? &fastCores : &allCores);
+    }
+}
+
+extern "C"
+JNIEXPORT jboolean JNICALL
+Java_org_telegram_messenger_RenderCores_place(JNIEnv *env, jclass clazz, jboolean fastOnly) {
+    if (!coresKnown.load(std::memory_order_acquire)) {
+        if (!chooseCores(fastCores, true) || !chooseCores(allCores, false)) {
+            return JNI_FALSE;
+        }
+        coresKnown.store(true, std::memory_order_release);
+    }
+    const cpu_set_t cores = fastOnly ? fastCores : allCores;
+    DIR *tasks = opendir("/proc/self/task");
     if (tasks == nullptr) {
         return JNI_FALSE;
     }
