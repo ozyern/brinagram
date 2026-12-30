@@ -2166,6 +2166,10 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (scrollOnly) {
+            onTouchEvent(ev);
+            return true;
+        }
         final int action = ev.getAction();
         if (action == MotionEvent.ACTION_DOWN) {
             if (activeTouches == 0 && adaptiveOverScroll) {
@@ -2876,6 +2880,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     private boolean ignoreLayout;
     private int headerInset;
+
+    /** Lists scroll but never react to taps, so a scroll benchmark cannot open a chat. Lasts until the process ends. */
+    public static boolean scrollOnly;
 
     /** Space kept above the first row; screens keep setting their own padding without knowing about it. */
     public void setHeaderInset(int inset) {

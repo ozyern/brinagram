@@ -428,16 +428,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-        if (child == avatarImageView && !drawingClippedAvatar && isBrinaStacked() && !stackedPillPath.isEmpty()) {
-            // The bar paints the pill behind this view, so it is cut out of the avatar.
-            canvas.save();
-            org.telegram.ui.Components.glass.GlassMetrics.clipOut(canvas, stackedPillPath);
-            drawingClippedAvatar = true;
-            final boolean result = drawChild(canvas, child, drawingTime);
-            drawingClippedAvatar = false;
-            canvas.restore();
-            return result;
-        }
         if (child == avatarImageView) {
             final boolean hasTimer = timeItem != null && timeItem.getVisibility() == VISIBLE;
             final boolean hasCommunity = communityItem != null && communityItem.getVisibility() == VISIBLE;
@@ -769,16 +759,13 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private boolean glassMode;
 
     public boolean brinaStacked = true;
-    public static final int STACKED_AVATAR_DP = 44;
+    public static final int STACKED_AVATAR_DP = 36;
     public static final int STACKED_PILL_TOP_DP = 6;
     public static final int STACKED_PILL_HEIGHT_DP = 24;
-    private static final int STACKED_OVERLAP_DP = 8;
+    private static final int STACKED_OVERLAP_DP = -2;
     private static final int STACKED_CHEVRON_DP = 12;
     private static final int STACKED_PILL_PADDING_DP = 12;
     private float stackedChevronX;
-    private final android.graphics.RectF stackedPillRect = new android.graphics.RectF();
-    private final android.graphics.Path stackedPillPath = new android.graphics.Path();
-    private boolean drawingClippedAvatar;
     private float stackedStatus;
     private boolean stackedStatusTarget;
     private boolean stackedStatusApplied;
@@ -867,9 +854,6 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final int pillTop = cy + dp(STACKED_PILL_TOP_DP);
         final int ay = pillTop + dp(STACKED_OVERLAP_DP) - aw;
         avatarImageView.layout(ax, ay, ax + aw, ay + aw);
-        stackedPillRect.set(pillLeft, pillTop, pillLeft + visualWidth, pillTop + dp(STACKED_PILL_HEIGHT_DP));
-        stackedPillPath.rewind();
-        stackedPillPath.addRoundRect(stackedPillRect, dp(STACKED_PILL_HEIGHT_DP) / 2f, dp(STACKED_PILL_HEIGHT_DP) / 2f, android.graphics.Path.Direction.CW);
 
         final int pillCenter = pillTop + dp(STACKED_PILL_HEIGHT_DP) / 2;
         final int tw = titleTextView.getMeasuredWidth();

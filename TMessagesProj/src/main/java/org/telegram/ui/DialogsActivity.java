@@ -504,6 +504,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean downloadsItemVisible;
     public ActionBarMenuItem searchItem;
     private ActionBarMenuItem optionsItem;
+    private ActionBarMenuItem composeItem;
     private ActionBarMenuItem speedItem;
     public static boolean switchingTheme;
     private ActionBarMenuItem doneItem;
@@ -885,7 +886,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         private Rect blurBounds = new Rect();
 
         private static final int HEADER_FADE_DP = 26;
-        private final Paint headerFadeMask = new Paint();
+        private final Paint headerFadePaint = new Paint();
+        private int headerFadeColor;
         private boolean headerFadePending;
 
         private int getHeaderFade() {
@@ -901,18 +903,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (fade <= 0 || bottom - fade < 0) {
                 return;
             }
-            if (headerFadeMask.getShader() == null) {
-                headerFadeMask.setShader(new android.graphics.LinearGradient(0, 0, 0, 1,
-                    new int[] {0xFF000000, 0xB0000000, 0x40000000, 0x00000000}, new float[] {0f, 0.4f, 0.75f, 1f}, android.graphics.Shader.TileMode.CLAMP));
-                headerFadeMask.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
+            final int color = getThemedColor(Theme.key_windowBackgroundWhite);
+            if (headerFadePaint.getShader() == null || headerFadeColor != color) {
+                headerFadeColor = color;
+                headerFadePaint.setShader(new android.graphics.LinearGradient(0, 0, 0, 1,
+                    new int[] {Theme.multAlpha(color, 0.85f), Theme.multAlpha(color, 0.6f), Theme.multAlpha(color, 0.2f), Theme.multAlpha(color, 0f)},
+                    new float[] {0f, 0.4f, 0.75f, 1f}, android.graphics.Shader.TileMode.CLAMP));
             }
-            final int save = canvas.saveLayer(0, bottom - fade, getMeasuredWidth(), bottom, null);
-            blurBounds.set(0, bottom - fade, getMeasuredWidth(), bottom);
-            drawBlurRect(canvas, 0, blurBounds, actionBarDefaultPaint, true);
+            canvas.save();
             canvas.translate(0, bottom - fade);
             canvas.scale(1f, fade);
-            canvas.drawRect(0, 0, getMeasuredWidth(), 1f, headerFadeMask);
-            canvas.restoreToCount(save);
+            canvas.drawRect(0, 0, getMeasuredWidth(), 1f, headerFadePaint);
+            canvas.restore();
         }
 
         @Override
@@ -3488,6 +3490,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
+        if (isComposeInHeader()) {
+            composeItem = menu.addItem(COMPOSE_ITEM, R.drawable.menu_rewrite);
+            composeItem.setContentDescription(getString(R.string.NewMessageTitle));
+            composeItem.setOnClickListener(v -> floatingButton3.performClick());
+            composeItem.setOnLongClickListener(v -> floatingButton3.performLongClick());
+        }
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
             optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
             optionsItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
@@ -4816,7 +4824,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         });
 
-        if (!isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+        if (!isArchive() && !isComposeInHeader() && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
             if (MessagesController.getInstance(currentAccount).getMainSettings().getBoolean("storyhint", true)) {
                 storyHint = new HintView2(context, HintView2.DIRECTION_RIGHT)
                         .setRounding(8)
@@ -8903,8 +8911,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return false;
     }
 
+    private static final int COMPOSE_ITEM = 1201;
+
+    private boolean isComposeInHeader() {
+        return initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && folderId == 0 && communityId == 0 && !inPreviewMode;
+    }
+
     private void updateFloatingButtonVisibility(boolean animated) {
-        final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
+        final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden || isComposeInHeader());
 
         if (floatingButton3 != null) {
             floatingButton3.setButtonVisible(isVisible, animated);
@@ -14206,6 +14220,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
         final float factor = factor1 * factor2 * factor3 * (1f - getSearchPinnedFade());
         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
+        if (composeItem != null) {
+            FragmentFloatingButton.setAnimatedVisibility(composeItem, factor);
+        }
     }
 
     private void checkUi_itemPasscodeVisibility() {
@@ -14284,7 +14301,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
 
-        final int additionalList = dp(48);
+        final int additionalList = dp(24);
         final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
         final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
 
@@ -14317,6 +14334,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         scrollableViewNoiseSuppressor.setupRenderNodes(iBlur3Positions, hasBottomBlur ? 2 : 1);
+        scrollableViewNoiseSuppressor.setEdgeFade(getThemedColor(Theme.key_windowBackgroundWhite), actionBar == null ? 0 : actionBar.getMeasuredHeight(), hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0);
         scrollableViewNoiseSuppressor.invalidateResultRenderNodes(iBlur3Capture, fragmentView.getMeasuredWidth(), fragmentView.getMeasuredHeight());
 
         if (iBlur3SourceGlassFrosted != null) {

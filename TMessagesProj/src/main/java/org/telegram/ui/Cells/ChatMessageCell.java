@@ -21751,7 +21751,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 return;
             }
 
-            final int sponosoredAlpha = (int) (255 * (1f - isSponsoredMessageHidden.getFloatValue()));
+            final int sponosoredAlpha = (int) (255 * (1f - isSponsoredMessageHidden.getFloatValue()) * (1f - checkBoxAnimationProgress));
+            if (sponosoredAlpha == 0) {
+                sideButtonVisible = false;
+                return;
+            }
             int restoreToSponosoredAlpha = -1;
             if (sponosoredAlpha != 255) {
                 restoreToSponosoredAlpha = canvas.saveLayerAlpha(sideStartX, sideStartY, sideStartX + dp(32), sideStartY + dp(64), sponosoredAlpha);

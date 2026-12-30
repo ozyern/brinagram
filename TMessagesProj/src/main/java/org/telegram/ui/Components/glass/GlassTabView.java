@@ -16,6 +16,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
@@ -172,7 +173,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     public void drawLit(Canvas canvas, Paint accent) {
         final long time = getDrawingTime();
         final float viewWidth = hasVisualWidth ? visualWidth : getWidth();
-        canvas.saveLayer(0, 0, viewWidth, getHeight(), null);
+        canvas.save();
+        clipOutCounter(canvas, viewWidth);
         canvas.saveLayer(0, 0, viewWidth, getHeight(), accent);
         if (imageView.getVisibility() == VISIBLE) {
             drawChild(canvas, imageView, time);
@@ -182,20 +184,27 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (hasAvatar()) {
             drawChild(canvas, backupImageView, time);
         }
-        drawCounter(canvas, viewWidth);
         canvas.restore();
+        drawCounter(canvas, viewWidth);
     }
 
     public void drawFolded(Canvas canvas, float cx, float cy, float fold, float scale) {
         final View icon = hasAvatar() ? backupImageView : imageView;
         final float iconY = icon.getTop() + icon.getHeight() / 2f;
         final float viewWidth = hasVisualWidth ? visualWidth : getWidth();
-        canvas.saveLayerAlpha(cx - viewWidth, cy - getHeight(), cx + viewWidth, cy + getHeight(), Math.round(255 * fold));
+        if (fold < 1f) {
+            canvas.saveLayerAlpha(cx - viewWidth, cy - getHeight(), cx + viewWidth, cy + getHeight(), Math.round(255 * fold));
+        } else {
+            canvas.save();
+        }
         canvas.translate(cx, cy);
         canvas.scale(scale, scale);
         canvas.translate(-viewWidth / 2f, -lerp(getHeight() / 2f, iconY, fold));
         final long time = getDrawingTime();
+        canvas.save();
+        clipOutCounter(canvas, viewWidth);
         drawChild(canvas, icon, time);
+        canvas.restore();
         if (fold < 1f) {
             canvas.saveLayerAlpha(0, 0, viewWidth, getHeight(), Math.round(255 * (1f - fold)));
             drawChild(canvas, textView, time);
@@ -342,21 +351,29 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             canvas.restore();
         }
 
-        final float hasCounter = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
-        final boolean saveLayer = hasCounter > 0;
-        if (saveLayer) {
-            canvas.saveLayer(0, 0, viewWidth, getHeight(), null);
-        }
-
+        canvas.save();
+        clipOutCounter(canvas, viewWidth);
         super.dispatchDraw(canvas);
+        canvas.restore();
         drawCounter(canvas, viewWidth);
-
-        if (saveLayer) {
-            canvas.restore();
-        }
     }
 
-    /** Requires a layer underneath: the badge is cut out of the icon. */
+    private final Path counterCutout = new Path();
+
+    /** Leaves a gap in the icon around the badge without an off-screen layer. */
+    private void clipOutCounter(Canvas canvas, float viewWidth) {
+        final float shown = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
+        if (shown <= 0) {
+            return;
+        }
+        final float cx = viewWidth / 2f + dpf2(11), cy = dpf2(10);
+        final float halfHeight = dpf2(9.333f) * shown;
+        final float halfWidth = Math.max(halfHeight, ((counter.getCurrentWidth() + dp(8)) / 2f + dpf2(1.33f)) * shown);
+        counterCutout.rewind();
+        counterCutout.addRoundRect(cx - halfWidth, cy - halfHeight, cx + halfWidth, cy + halfHeight, halfHeight, halfHeight, Path.Direction.CW);
+        GlassMetrics.clipOut(canvas, counterCutout);
+    }
+
     private void drawCounter(Canvas canvas, float viewWidth) {
         final float hasCounter = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
         if (hasCounter > 0) {
@@ -367,7 +384,6 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             final float cy = dpf2(10);
             final float height = dpf2(16);
             final float width = Math.max(height, counter.getCurrentWidth() + dp(8));
-            final float rOuter = dpf2(9.333f);
             final float rInner = dpf2(8f);
             tmpRectF.set(
                     cx - width / 2f - gap,
@@ -377,7 +393,6 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             );
 
             canvas.scale(hasCounter, hasCounter, cx, cy);
-            canvas.drawRoundRect(tmpRectF, rOuter, rOuter, Theme.PAINT_CLEAR);
             tmpRectF.inset(gap, gap);
 
             if (usePremiumCounter) {

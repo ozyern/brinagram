@@ -79,6 +79,7 @@ import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Bitmaps;
+import org.telegram.messenger.BrinaConfig;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
@@ -8651,6 +8652,11 @@ public class Theme {
         applyChatServiceMessageColor(custom, wallpaperOverride, wallpaper);
     }
 
+    /** Date pills and share buttons on the plain chat background, dark enough for their white text. */
+    public static int plainServiceColor(boolean dark) {
+        return dark ? 0xFF2C2E33 : 0xFF737A85;
+    }
+
     public static void applyChatServiceMessageColor(int[] custom, Drawable wallpaperOverride, Drawable currentWallpaper) {
         if (chat_actionBackgroundPaint == null) {
             return;
@@ -8680,6 +8686,12 @@ public class Theme {
             }
         }
         Drawable drawable = wallpaperOverride != null ? wallpaperOverride : currentWallpaper;
+        BrinaConfig.load();
+        if (BrinaConfig.plainChatBackground) {
+            drawable = null;
+            serviceColor = serviceMessageColor = plainServiceColor(isCurrentThemeDark());
+            servicePressedColor = serviceSelectedMessageColor = ColorUtils.blendARGB(serviceColor, 0xFF000000, 0.15f);
+        }
         boolean drawServiceGradient = (drawable instanceof MotionBackgroundDrawable || drawable instanceof BitmapDrawable) && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND);
         if (drawServiceGradient) {
             Bitmap newBitmap = null;

@@ -1210,6 +1210,16 @@ public class LocaleController {
         return getLocaleFileStrings(file, false);
     }
 
+    private static final java.util.regex.Pattern OFFICIAL_NAME = java.util.regex.Pattern.compile("Telegram(?! (Desktop|Web|account))");
+
+    /** Downloaded language packs name the official app. Links, the account and the official desktop and web apps keep theirs. */
+    private static String withOwnName(String key, String value) {
+        if (!value.contains("Telegram") || value.contains("://") || "WalletAddressNoLinkedAccount".equals(key)) {
+            return value;
+        }
+        return OFFICIAL_NAME.matcher(value).replaceAll("Brinagram");
+    }
+
     private HashMap<String, String> getLocaleFileStrings(File file, boolean preserveEscapes) {
         FileInputStream stream = null;
         reloadLastFile = false;
@@ -1259,7 +1269,7 @@ public class LocaleController {
                     name = null;
                 }
                 if (name != null && name.equals("string") && value != null && attrName != null && value.length() != 0 && attrName.length() != 0) {
-                    stringMap.put(attrName, value);
+                    stringMap.put(attrName, preserveEscapes ? value : withOwnName(attrName, value));
                     name = null;
                     value = null;
                     attrName = null;

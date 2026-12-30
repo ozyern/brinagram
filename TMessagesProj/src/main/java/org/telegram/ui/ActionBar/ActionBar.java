@@ -2393,7 +2393,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             final int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
             final int rightOffset = lerp(menuWidthWithPadding, Math.max(menuWidthWithPadding, p + s), chatAvatarContainer == null ? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
 
-            final int leftDefault = lerp(hasBackButton ? s + p + backCounterExtra() : 0, s + p, chatAvatarContainer == null? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
+            final int leftDefault = lerp(hasBackButton ? s + p + (int) (backCounterExtra() * (1f - actionModeFactor)) : 0, s + p, chatAvatarContainer == null? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
             final int rightDefault = getWidth() - rightOffset;
             final int widthDefault = rightDefault - leftDefault;
             final int left, right;
@@ -2437,11 +2437,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawable.draw(canvas);
         }
         if (glassDrawableBack != null && hasBackButton) {
-            final int extra = backCounterExtra();
+            final int extra = (int) (backCounterExtra() * (1f - actionModeFactor));
             glassDrawableBack.setBounds(0, t, s + p * 2 + extra, b);
             glassDrawableBack.draw(canvas);
             if (extra > 0) {
                 backCounterPaint.setColor(itemsColor != 0 ? itemsColor : Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider));
+                backCounterPaint.setAlpha((int) (backCounterPaint.getAlpha() * (1f - actionModeFactor)));
                 final float baseline = (t + b) / 2f - (backCounterPaint.descent() + backCounterPaint.ascent()) / 2f;
                 canvas.drawText(backCounterText, p + s - dp(6), baseline, backCounterPaint);
             }

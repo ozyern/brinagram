@@ -2081,6 +2081,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private boolean dontResetZoomOnFirstLayout;
 
     private boolean draggingDown;
+    private boolean pastDismiss;
     private float dragY;
     private float translationX;
     private float translationY;
@@ -18952,6 +18953,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     float longPressX;
     Runnable longPressRunnable = this::onLongPress;
 
+    private boolean isPastDismiss(float dragged) {
+        return Math.abs(dragged) > getContainerViewHeight() / 6.0f;
+    }
+
     private boolean onTouchEvent(MotionEvent ev) {
         lastX = ev.getX();
         if (currentEditMode == EDIT_MODE_PAINT && animationStartTime != 0 && (ev.getActionMasked() == MotionEvent.ACTION_DOWN || ev.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN)) {
@@ -19167,6 +19172,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     return true;
                 } else if (draggingDown) {
                     translationY = ev.getY() - dragY;
+                    final boolean past = isPastDismiss(translationY);
+                    if (past != pastDismiss) {
+                        pastDismiss = past;
+                        containerView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    }
                     containerView.invalidate();
                 } else if (!invalidCoords && animationStartTime == 0) {
                     float moveDx = moveStartX - ev.getX();
@@ -19284,7 +19294,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 zooming = false;
                 moving = false;
             } else if (draggingDown) {
-                if (Math.abs(dragY - ev.getY()) > getContainerViewHeight() / 6.0f) {
+                pastDismiss = false;
+                if (isPastDismiss(dragY - ev.getY())) {
                     if (enableSwipeToPiP() && (dragY - ev.getY() > 0)) {
                         switchToPip(true);
                     } else {

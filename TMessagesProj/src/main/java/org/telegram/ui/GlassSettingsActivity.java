@@ -6,6 +6,7 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.content.Context;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -53,6 +54,9 @@ public class GlassSettingsActivity extends UniversalFragment {
     private static final int ID_MENUS = 21;
     private static final int ID_DIALOGS = 22;
     private static final int ID_BARS = 23;
+    private static final int ID_REDUCED = 24;
+    private static final int ID_CONTRAST = 25;
+    private static final float DETENT = 0.02f;
 
     private final boolean advanced;
     private GlassPreviewView preview;
@@ -115,7 +119,7 @@ public class GlassSettingsActivity extends UniversalFragment {
         title.setTypeface(AndroidUtilities.bold());
         title.setText(getString(R.string.BrinaGlassIntensity));
         final TextView value = label(context, 14, Theme.key_windowBackgroundWhiteValueText);
-        value.setText(percent(GlassConfig.intensity));
+        value.setText(GlassConfig.intensity == GlassConfig.DEFAULT_INTENSITY ? getString(R.string.BrinaGlassBalanced) : percent(GlassConfig.intensity));
         top.addView(title, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
         top.addView(value, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL));
         layout.addView(top, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -125,8 +129,13 @@ public class GlassSettingsActivity extends UniversalFragment {
         slider.setPillStyle();
         slider.setProgress(GlassConfig.intensity);
         slider.setDelegate((stop, progress) -> {
-            GlassConfig.intensity = progress;
-            value.setText(percent(progress));
+            final boolean atDefault = Math.abs(progress - GlassConfig.DEFAULT_INTENSITY) < DETENT;
+            final float next = atDefault ? GlassConfig.DEFAULT_INTENSITY : progress;
+            if (atDefault && GlassConfig.intensity != next) {
+                slider.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            }
+            GlassConfig.intensity = next;
+            value.setText(atDefault ? getString(R.string.BrinaGlassBalanced) : percent(next));
             refresh(stop);
         });
         layout.addView(slider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 38, 0f, 0, -9, 4, -9, 0));
@@ -162,6 +171,10 @@ public class GlassSettingsActivity extends UniversalFragment {
         if (!advanced) {
             items.add(UItem.asCustom(intensityView));
             items.add(UItem.asShadow(getString(GlassConfig.enabled() ? R.string.BrinaLiquidGlassInfo : R.string.BrinaGlassOff)));
+            items.add(UItem.asHeader(getString(R.string.BrinaGlassAccessibility)));
+            items.add(UItem.asCheck(ID_REDUCED, getString(R.string.BrinaGlassReduced)).setChecked(GlassConfig.reducedTransparency));
+            items.add(UItem.asCheck(ID_CONTRAST, getString(R.string.BrinaGlassContrast)).setChecked(GlassConfig.highContrast));
+            items.add(UItem.asShadow(getString(R.string.BrinaGlassAccessibilityInfo)));
             items.add(UItem.asHeader(getString(R.string.BrinaGlassMore)));
             items.add(UItem.asButton(ID_ADVANCED, getString(R.string.BrinaGlassAdvanced)));
             items.add(UItem.asShadow(getString(R.string.BrinaGlassAdvancedInfo)));
@@ -279,6 +292,12 @@ public class GlassSettingsActivity extends UniversalFragment {
                 break;
             case ID_DIALOGS:
                 GlassConfig.dialogsEnabled = !GlassConfig.dialogsEnabled;
+                break;
+            case ID_REDUCED:
+                GlassConfig.reducedTransparency = !GlassConfig.reducedTransparency;
+                break;
+            case ID_CONTRAST:
+                GlassConfig.highContrast = !GlassConfig.highContrast;
                 break;
             case ID_BARS:
                 GlassConfig.barsEnabled = !GlassConfig.barsEnabled;

@@ -2760,7 +2760,7 @@
     <string name="AuthAnotherClientDownloadClientUrl">https://getdesktop.telegram.org/</string>
     <string name="AuthAnotherWebClientUrl">https://web.telegram.org/</string>
     <string name="AuthAnotherClientInfo1">Download Brinagram on your computer from *getdesktop.telegram.org*.</string>
-    <string name="AuthAnotherClientInfo2">Run Brinagram Desktop to get the QR code.</string>
+    <string name="AuthAnotherClientInfo2">Run Telegram Desktop to get the QR code.</string>
     <string name="AuthAnotherClientInfo3">Scan the QR code to connect your account.</string>
     <string name="AuthAnotherClientUrl">This code can be used to allow someone to log in to your Brinagram account.\n\nTo confirm Brinagram login, please go to Settings &gt; Devices &gt; Scan QR and scan the code.</string>
     <string name="QRCodePermissionNoCameraWithHint">**Brinagram** needs camera access so that you can scan QR codes. Tap Settings -> Permissions, and turn **Camera** on.</string>
@@ -5823,6 +5823,11 @@
     <string name="BrinaGlassIntensity">Glass</string>
     <string name="BrinaGlassClear">Clear</string>
     <string name="BrinaGlassTinted">Tinted</string>
+    <string name="BrinaGlassBalanced">Balanced</string>
+    <string name="BrinaGlassAccessibility">Accessibility</string>
+    <string name="BrinaGlassReduced">Reduce transparency</string>
+    <string name="BrinaGlassContrast">Increase contrast</string>
+    <string name="BrinaGlassAccessibilityInfo">Makes bars, menus and the dock nearly solid, or gives them a clear outline.</string>
     <string name="BrinaGlassMore">More controls</string>
     <string name="BrinaGlassAdvanced">Advanced glass settings</string>
     <string name="BrinaGlassAdvancedInfo">Style, color, highlights and per-component effects</string>

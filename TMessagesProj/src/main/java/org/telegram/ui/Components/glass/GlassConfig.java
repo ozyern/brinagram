@@ -49,6 +49,8 @@ public final class GlassConfig {
     public static boolean menusEnabled = true;
     public static boolean dialogsEnabled = true;
     public static boolean barsEnabled = true;
+    public static boolean reducedTransparency;
+    public static boolean highContrast;
 
     public static int version;
 
@@ -86,6 +88,8 @@ public final class GlassConfig {
         menusEnabled = p.getBoolean("menusEnabled", menusEnabled);
         dialogsEnabled = p.getBoolean("dialogsEnabled", dialogsEnabled);
         barsEnabled = p.getBoolean("barsEnabled", barsEnabled);
+        reducedTransparency = p.getBoolean("reducedTransparency", reducedTransparency);
+        highContrast = p.getBoolean("highContrast", highContrast);
     }
 
     public static void touch() {
@@ -116,6 +120,8 @@ public final class GlassConfig {
             .putBoolean("menusEnabled", menusEnabled)
             .putBoolean("dialogsEnabled", dialogsEnabled)
             .putBoolean("barsEnabled", barsEnabled)
+            .putBoolean("reducedTransparency", reducedTransparency)
+            .putBoolean("highContrast", highContrast)
             .apply();
     }
 
@@ -223,7 +229,7 @@ public final class GlassConfig {
         final Curve c = curve();
         int color = surfaceTint != 0 ? surfaceTint : defaultSurfaceTint(dark);
         final float share = surfaceTint != 0 ? 1f : DEFAULT_TINT_SHARE;
-        final float alpha = clamp(surfaceOpacity * share * c.tintScale, 0f, MAX_TINT_ALPHA);
+        final float alpha = Math.max(leastTintAlpha(), clamp(surfaceOpacity * share * c.tintScale, 0f, MAX_TINT_ALPHA));
         if (c.tintDepth > 0f) {
             final int behind = ColorUtils.blendARGB(dark ? 0xFF171717 : 0xFFF5F5F7, 0xFF000000, TINTED_DARKEN);
             color = ColorUtils.blendARGB(color | 0xFF000000, behind, c.tintDepth);
@@ -231,7 +237,14 @@ public final class GlassConfig {
         return ColorUtils.setAlphaComponent(color, Math.round(alpha * 255f));
     }
 
+    private static float leastTintAlpha() {
+        return reducedTransparency ? 0.94f : highContrast ? 0.8f : 0f;
+    }
+
     public static int barRim(boolean dark) {
+        if (highContrast) {
+            return dark ? 0xCCFFFFFF : 0x99000000;
+        }
         final float alpha = clamp((dark ? 0.30f : 0.40f) * highlightOpacity / EDGE_HIGHLIGHT_ALPHA * curve().rimScale * RIM_GAIN, 0f, 1f);
         return ColorUtils.setAlphaComponent(rimColor(), Math.round(alpha * 255f));
     }
@@ -284,6 +297,11 @@ public final class GlassConfig {
             o.rimAlpha *= 0.8f;
             o.shade = Math.min(o.shade + 0.06f, 0.92f);
             o.shadowAlpha = 0f;
+        }
+        o.shade = Math.max(o.shade, leastTintAlpha());
+        if (highContrast) {
+            o.rimAlpha = 1f;
+            o.legibility = Math.max(o.legibility, 0.6f);
         }
         return o;
     }

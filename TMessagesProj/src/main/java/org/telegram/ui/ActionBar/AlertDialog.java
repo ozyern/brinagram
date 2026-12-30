@@ -795,12 +795,12 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 topImageView.playAnimation();
             }
             topImageView.setScaleType(ImageView.ScaleType.CENTER);
-            if (topAnimationIsNew) {
+            if (topAnimationIsNew || topAnimationId != 0) {
                 GradientDrawable d = new GradientDrawable();
-                d.setColor(topBackgroundColor);
+                d.setColor(topAnimationIsNew ? topBackgroundColor : getThemedColor(Theme.key_featuredStickers_addButton));
                 d.setCornerRadius(dp(128));
                 topImageView.setBackground(new Drawable() {
-                    int size = topAnimationSize + dp(52);
+                    int size = topAnimationIsNew ? topAnimationSize + dp(52) : dp(topAnimationSize + 24);
 
                     @Override
                     public void draw(@NonNull Canvas canvas) {
@@ -823,7 +823,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                         return d.getOpacity();
                     }
                 });
-                topHeight = 92;
+                if (topAnimationIsNew) {
+                    topHeight = 92;
+                }
             } else {
                 topImageView.setBackground(Theme.createRoundRectDrawable(dp(10), 0, topBackgroundColor));
             }

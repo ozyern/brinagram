@@ -2078,6 +2078,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		iBlur3PositionMainTabs.inset(0, LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? -dp(12) : -dp(48));
 
 		scrollableViewNoiseSuppressor.setupRenderNodes(iBlur3Positions, hasMainTabs ? 2 : 1);
+		scrollableViewNoiseSuppressor.setEdgeFade(getThemedColor(Theme.key_windowBackgroundWhite), actionBar == null ? 0 : actionBar.getMeasuredHeight(), hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0);
 		scrollableViewNoiseSuppressor.invalidateResultRenderNodes(iBlur3Capture, fragmentView.getMeasuredWidth(), fragmentView.getMeasuredHeight());
 	}
 

@@ -170,6 +170,7 @@ import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.Cells.LanguageCell;
+import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ActivityWindowEmptyBackgroundDrawable;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
@@ -261,6 +262,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 public class LaunchActivity extends BasePermissionsActivity implements INavigationLayout.INavigationLayoutDelegate, NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate, IPipActivity {
+    private static final String EXTRA_SCROLL_ONLY = "brinagram_scroll_only";
     public final static String EXTRA_FORCE_NOT_INTERNAL_APPS = "force_not_internal_apps";
     public final static String EXTRA_FORCE_REQUEST = "force_request";
     public final static Pattern PREFIX_T_ME_PATTERN = Pattern.compile("^(?:http(?:s|)://|)([A-z0-9-]+?)\\.t\\.me");
@@ -6254,6 +6256,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     private void checkPreviewSetup(Intent intent) {
+        if (intent != null && intent.getBooleanExtra(EXTRA_SCROLL_ONLY, false)) {
+            RecyclerListView.scrollOnly = true;
+        }
         final String popup = intent == null ? null : intent.getStringExtra(PopupPreviewActivity.EXTRA_TYPE);
         if (popup != null) {
             intent.removeExtra(PopupPreviewActivity.EXTRA_TYPE);

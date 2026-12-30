@@ -44285,6 +44285,10 @@ public class ChatActivity extends BaseFragment implements
             drawServiceGradient = (backgroundDrawable instanceof MotionBackgroundDrawable || backgroundDrawable instanceof BitmapDrawable) && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
             final boolean forceRecolorServiceMessages = isGiftTheme() && isDark;
 
+            if (org.telegram.messenger.BrinaConfig.plainChatBackground) {
+                drawServiceGradient = false;
+                currentServiceColor = Theme.plainServiceColor(isDark);
+            }
             drawSelectedGradient = drawServiceGradient;
 
             if (drawServiceGradient) {
@@ -47638,6 +47642,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         //if (BitwiseUtils.hasFlag(flags, BLUR_INVALIDATE_FLAG_POSITIONS | BLUR_INVALIDATE_FLAG_SCROLL)) {
+        scrollableViewNoiseSuppressor.setEdgeFade(getThemedColor(Theme.key_windowBackgroundWhite), actionBar == null ? 0 : actionBar.getMeasuredHeight(), dp(64));
         final boolean hasChanges = scrollableViewNoiseSuppressor.invalidateResultRenderNodes(contentView::drawList, contentView.getWidth(), contentView.getHeight());
         if (hasChanges) {
             if (glassBackgroundSourceRenderNode != null) {

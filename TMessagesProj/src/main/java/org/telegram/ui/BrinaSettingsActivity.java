@@ -9,6 +9,7 @@ import org.telegram.messenger.BrinaConfig;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
@@ -126,6 +127,7 @@ public class BrinaSettingsActivity extends UniversalFragment {
                 break;
             case ID_PLAIN_CHAT_BACKGROUND:
                 BrinaConfig.toggle("plainChatBackground");
+                Theme.applyChatServiceMessageColor();
                 break;
             case ID_SHOW_MESSAGE_TIME:
                 BrinaConfig.toggle("showMessageTime");

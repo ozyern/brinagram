@@ -135,7 +135,7 @@ final class GlassPane {
         shader.setFloatUniform("gain", 1f);
         shader.setFloatUniform("body", o.innerShade * s.presence, o.depth ? 1f : 0f);
         // The window ends 8dp past the panel, so the shadow must end before that.
-        shader.setFloatUniform("shadow", dpf2(7f), o.shadowAlpha);
+        shader.setFloatUniform("shadow", dpf2(7f), dark ? o.shadowAlpha : o.shadowAlpha * 0.45f);
         shader.setFloatUniform("dark", dark ? 1f : 0f);
         shader.setFloatUniform("drawn", 1f);
         shader.setFloatUniform("glow", o.glow, dpf2(24f));

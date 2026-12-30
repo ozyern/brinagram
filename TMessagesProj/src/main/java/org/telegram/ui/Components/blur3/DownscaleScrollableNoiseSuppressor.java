@@ -3,6 +3,7 @@ package org.telegram.ui.Components.blur3;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -14,6 +15,7 @@ import android.os.Build;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.utils.RenderNodeEffects;
@@ -366,6 +368,27 @@ public class DownscaleScrollableNoiseSuppressor {
     private final RectF tmpRectF = new RectF();
     private final Blur3HashImpl builder = new Blur3HashImpl();
 
+    private static final float FADE_ALPHA = 0.62f;
+    private final Paint fadePaint = new Paint();
+    private int fadeColor, fadeTop, fadeBottom;
+
+    /** Glass samples the page through the same veil the reader sees at its edges, so dark content cannot muddy a bar. */
+    public void setEdgeFade(int color, int top, int bottom) {
+        fadeColor = color;
+        fadeTop = top;
+        fadeBottom = bottom;
+    }
+
+    private void drawEdgeFade(Canvas canvas, int width, int height) {
+        fadePaint.setColor(Theme.multAlpha(fadeColor, FADE_ALPHA));
+        if (fadeTop > 0) {
+            canvas.drawRect(0, 0, width, fadeTop, fadePaint);
+        }
+        if (fadeBottom > 0) {
+            canvas.drawRect(0, height - AndroidUtilities.navigationBarHeight - fadeBottom - AndroidUtilities.dp(24), width, height, fadePaint);
+        }
+    }
+
     public boolean invalidateResultRenderNodes(IBlur3Capture capture, int width, int height) {
         int updatedCount = 0;
         for (int a = 0; a < rectRenderNodesCount; a++) {
@@ -375,6 +398,9 @@ public class DownscaleScrollableNoiseSuppressor {
 
             builder.start();
             capture.captureCalculateHash(builder, tmpRectF);
+            builder.add(fadeColor);
+            builder.add(fadeTop);
+            builder.add(fadeBottom);
             final long hash = builder.get();
 
             final boolean glassChanged = sourcePart.applyGlassConfig();
@@ -389,6 +415,7 @@ public class DownscaleScrollableNoiseSuppressor {
             c.translate(-position.left, -position.top);
 
             capture.capture(c, tmpRectF);
+            drawEdgeFade(c, width, height);
             c.restore();
             endRecordingRect();
 
@@ -438,7 +465,7 @@ public class DownscaleScrollableNoiseSuppressor {
             }
             glassVersion = GlassConfig.version;
             final float frost = GlassConfig.frostDp();
-            final int scale = frost >= 6f ? 4 : frost >= 3f ? 2 : 1;
+            final int scale = frost >= 6f ? 4 : frost >= 0.5f ? 2 : 1;
             renderNodesForGlass.setScale(scale, scale);
             final RenderEffect vibrancy = RenderNodeEffects.createSaturationXRenderEffect(GlassConfig.saturation());
             if (frost < 0.5f) {
