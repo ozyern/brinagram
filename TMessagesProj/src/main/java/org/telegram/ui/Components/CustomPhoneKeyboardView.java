@@ -178,6 +178,15 @@ public class CustomPhoneKeyboardView extends ViewGroup {
         return (int) Math.ceil(px / org.telegram.messenger.AndroidUtilities.density);
     }
 
+    /** Space left between the last row of keys and the bottom of the pin keypad. */
+    public static int getPinFreeBottom() {
+        final int width = org.telegram.messenger.AndroidUtilities.displaySize.x;
+        final int screenHeight = org.telegram.ui.Components.glass.PinLayout.estimatedScreenHeight() + org.telegram.messenger.AndroidUtilities.navigationBarHeight;
+        final int keys = (int) (org.telegram.ui.Components.glass.PinLayout.KEY_SIZE * width)
+            + org.telegram.ui.Components.glass.PinLayout.rowStep(width, screenHeight) * 3;
+        return dp(getPinHeightDp()) - dp(org.telegram.ui.Components.glass.PinLayout.KEYPAD_TOP_INSET_DP) - keys;
+    }
+
     public void setPinLayout(boolean value) {
         if (pinLayout == value) {
             return;

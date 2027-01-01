@@ -361,6 +361,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
     private ImageView backButtonView;
     private org.telegram.ui.setup.SetupBar setupBar;
+    private Space barSpace;
+    private static final int SETUP_BAR_MARGIN_DP = 14;
+    private static final int SETUP_BAR_SPACE_DP = org.telegram.ui.setup.SetupStyle.BUTTON_HEIGHT + SETUP_BAR_MARGIN_DP;
     private final org.telegram.ui.setup.PageSlide pageSlide = new org.telegram.ui.setup.PageSlide();
     private RadialProgressView radialProgressView;
 
@@ -580,7 +583,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 } else {
                     marginLayoutParams.bottomMargin = dp(14) + keyboardOffset;
                 }
-                ((MarginLayoutParams) setupBar.getLayoutParams()).bottomMargin = marginLayoutParams.bottomMargin;
+                ((MarginLayoutParams) setupBar.getLayoutParams()).bottomMargin = isBarBelowKeypad(currentViewNum) ? dp(SETUP_BAR_MARGIN_DP) : marginLayoutParams.bottomMargin;
 
                 int statusBarHeight = AndroidUtilities.isTablet() ? 0 : AndroidUtilities.statusBarHeight;
                 marginLayoutParams = (MarginLayoutParams) backButtonView.getLayoutParams();
@@ -642,9 +645,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 super.onLayout(changed, left, top, right, bottom);
-                for (SlideView slideView : views) {
+                for (int i = 0; i < views.length; i++) {
+                    final SlideView slideView = views[i];
                     MarginLayoutParams params = (MarginLayoutParams) slideView.getLayoutParams();
-                    int childBottom = getHeight() + AndroidUtilities.dp(16);
+                    int childBottom = getHeight() + AndroidUtilities.dp(16) + barSpaceDifference(i);
                     if (!slideView.hasCustomKeyboard() && keyboardView.getVisibility() == VISIBLE) {
                         childBottom += AndroidUtilities.dp(keyboardHeightDp());
                     }
@@ -657,9 +661,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 int width = getMeasuredWidth(), height = getMeasuredHeight();
 
-                for (SlideView slideView : views) {
+                for (int i = 0; i < views.length; i++) {
+                    final SlideView slideView = views[i];
                     MarginLayoutParams params = (MarginLayoutParams) slideView.getLayoutParams();
-                    int childHeight = height - params.topMargin + AndroidUtilities.dp(16);
+                    int childHeight = height - params.topMargin + AndroidUtilities.dp(16) + barSpaceDifference(i);
                     if (!slideView.hasCustomKeyboard() && keyboardView.getVisibility() == VISIBLE) {
                         childHeight += AndroidUtilities.dp(keyboardHeightDp());
                     }
@@ -668,8 +673,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }
         };
         keyboardLinearLayout.addView(slideViewsContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f));
-        final Space barSpace = new Space(context);
-        barSpace.setMinimumHeight(dp(org.telegram.ui.setup.SetupStyle.BUTTON_HEIGHT + 14));
+        barSpace = new Space(context);
+        barSpace.setMinimumHeight(dp(SETUP_BAR_SPACE_DP));
         keyboardLinearLayout.addView(barSpace);
         keyboardView = new CustomPhoneKeyboardView(context);
         keyboardView.setViewToFindFocus(slideViewsContainer);
@@ -746,7 +751,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }
         }, this::onDoneButtonPressed);
         VerticalPositionAutoAnimator.attach(setupBar);
-        sizeNotifierFrameLayout.addView(setupBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, org.telegram.ui.setup.SetupStyle.BUTTON_HEIGHT, Gravity.BOTTOM, 34, 0, 34, 14));
+        sizeNotifierFrameLayout.addView(setupBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, org.telegram.ui.setup.SetupStyle.BUTTON_HEIGHT, Gravity.BOTTOM, 34, 0, 34, SETUP_BAR_MARGIN_DP));
+        AndroidUtilities.runOnUIThread(this::updateKeyboardLayout);
         floatingAutoAnimator.addUpdateListener((animation, value, velocity) -> {
             if (phoneNumberConfirmView != null) {
                 phoneNumberConfirmView.updateFabPosition();
@@ -872,6 +878,22 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         return true;
     }
 
+    /** Code pages keep the back button under the keypad, as long as the keys leave room for it. */
+    private boolean isBarBelowKeypad(int page) {
+        final SlideView view = views[page];
+        if (view == null || page == VIEW_PHONE_INPUT || !view.hasCustomKeyboard() || isCustomKeyboardForceDisabled()
+            || !org.telegram.ui.Components.glass.PinLayout.applies(view.getResources().getConfiguration())) {
+            return false;
+        }
+        return CustomPhoneKeyboardView.getPinFreeBottom() >= AndroidUtilities.dp(SETUP_BAR_SPACE_DP + 8);
+    }
+
+    /** Keeps a page that is sliding out at its own height while the current page decides where the bar goes. */
+    private int barSpaceDifference(int page) {
+        final boolean below = isBarBelowKeypad(page), currentBelow = barSpace != null && barSpace.getVisibility() == View.GONE;
+        return below == currentBelow ? 0 : AndroidUtilities.dp(below ? SETUP_BAR_SPACE_DP : -SETUP_BAR_SPACE_DP);
+    }
+
     private int keyboardHeightDp() {
         return isPinPage() ? CustomPhoneKeyboardView.getPinHeightDp() : CustomPhoneKeyboardView.KEYBOARD_HEIGHT_DP;
     }
@@ -881,6 +903,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             return;
         }
         keyboardView.setPinLayout(isPinPage());
+        barSpace.setVisibility(isBarBelowKeypad(currentViewNum) ? View.GONE : View.VISIBLE);
+        barSpace.requestLayout();
         final ViewGroup.LayoutParams params = keyboardView.getLayoutParams();
         final int height = AndroidUtilities.dp(keyboardHeightDp());
         if (params != null && params.height != height) {
@@ -1006,6 +1030,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         setCustomKeyboardVisible(views[currentViewNum].hasCustomKeyboard(), false);
+        AndroidUtilities.runOnUIThread(this::updateKeyboardLayout);
         if (phoneNumberConfirmView != null) {
             phoneNumberConfirmView.dismiss();
         }
@@ -4042,7 +4067,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
             if (centerContainer == null) {
                 bottomContainer = new FrameLayout(context);
-                bottomContainer.addView(errorViewSwitcher, LayoutHelper.createFrame(currentType == VIEW_CODE_FRAGMENT_SMS ? LayoutHelper.MATCH_PARENT : LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, 0, 0, usesPinLayout() ? 8 : 32));
+                bottomContainer.addView(errorViewSwitcher, LayoutHelper.createFrame(currentType == VIEW_CODE_FRAGMENT_SMS ? LayoutHelper.MATCH_PARENT : LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, 0, 0, usesPinLayout() ? 16 : 32));
                 addView(bottomContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f));
             } else {
                 centerContainer.addView(errorViewSwitcher, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, 0, 0, 32));
@@ -4345,9 +4370,29 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             final float top = pinLocation[1] - getTranslationY();
             final int screenHeight = getRootView().getHeight();
             final float dotsCenter = (codeFieldContainer.getTop() + codeFieldContainer.getBottom()) / 2f;
-            codeFieldContainer.setTranslationY(screenHeight * org.telegram.ui.Components.glass.PinLayout.DOTS_Y - top - dotsCenter);
+            float dotsShift = screenHeight * org.telegram.ui.Components.glass.PinLayout.DOTS_Y - top - dotsCenter;
             final float messageCenter = (titleTextView.getTop() + confirmTextView.getBottom()) / 2f;
-            final float messageShift = screenHeight * org.telegram.ui.Components.glass.PinLayout.MESSAGE_Y - top - messageCenter;
+            float messageShift = screenHeight * org.telegram.ui.Components.glass.PinLayout.MESSAGE_Y - top - messageCenter;
+
+            // Lift the message and the code together when they would cover the text below them.
+            float contentLimit = Float.MAX_VALUE;
+            if (bottomContainer != null && errorViewSwitcher != null) {
+                contentLimit = bottomContainer.getTop() + errorViewSwitcher.getTop();
+            }
+            if (prevTypeTextView != null && prevTypeTextView.getVisibility() == VISIBLE) {
+                contentLimit = Math.min(contentLimit, prevTypeTextView.getTop());
+            }
+            final float overlap = codeFieldContainer.getBottom() + dotsShift + AndroidUtilities.dp(8) - contentLimit;
+            if (overlap > 0) {
+                dotsShift -= overlap;
+                messageShift -= overlap;
+                if (titleTextView.getTop() + messageShift < 0) {
+                    // Not enough room for the pin positions: keep the plain stacked layout.
+                    dotsShift = messageShift = 0;
+                }
+            }
+
+            codeFieldContainer.setTranslationY(dotsShift);
             titleTextView.setTranslationY(messageShift);
             confirmTextView.setTranslationY(messageShift);
         }

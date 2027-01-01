@@ -1113,7 +1113,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         }
 
         int width = getWidth() - getPaddingLeft() - getPaddingRight();
-        int translationX = (int) innerTranslationX + getPaddingRight();
+        float pageTranslationX = innerTranslationX;
+        if (child == containerView && innerTranslationX > 0) {
+            // innerTranslationX stops at the page width, but a closing page keeps travelling past it.
+            pageTranslationX = Math.max(innerTranslationX, containerView.getTranslationX());
+        }
+        int translationX = (int) pageTranslationX + getPaddingRight();
         int clipLeft = getPaddingLeft();
         int clipRight = width + getPaddingLeft();
         int backOffset = 0;
@@ -1175,7 +1180,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     clipPath.rewind();
                     clipPath.addRoundRect(AndroidUtilities.rectTmp, radii, Path.Direction.CW);
                     canvas.clipPath(clipPath);
-                    pageLifted = translationX > 0;
+                    pageLifted = translationX > 0 && translationX < clipRight;
                 }
             } else if (child == containerViewBack) {
                 final WindowInsets insets = getRootWindowInsets();
